@@ -17,11 +17,23 @@ SKILL = Path(__file__).resolve().parents[1] / "integrations" / "skills" / "memo-
 
 
 def test_the_agents_and_where_they_keep_skills():
-    assert [a["id"] for a in AGENTS] == ["claude-code", "codex", "cursor", "gemini-cli", "github-copilot", "opencode",
+    assert [a["id"] for a in AGENTS] == ["claude-code", "codex", "cursor", "antigravity", "github-copilot", "opencode",
                                          "deepseek-harness", "codebuddy"]
     assert PROJECT_FOLDERS == (".claude/skills", ".agents/skills", ".dsh/skills", ".codebuddy/skills")
     assert {a["id"]: a["skills"] for a in AGENTS}["deepseek-harness"] == ".dsh/skills"
     assert {a["id"]: a["skills"] for a in AGENTS}["codebuddy"] == ".codebuddy/skills"
+    assert {a["id"]: a["skills"] for a in AGENTS}["antigravity"] == ".gemini/config/skills"
+    # Cursor is Grok Build now; its id is kept for the accesses and settings that name it.
+    assert {a["id"]: (a["name"], a["home"]) for a in AGENTS}["cursor"] == ("Grok Build", ".cursor")
+
+
+def test_antigravity_is_present_by_the_folder_of_its_cli_alone_and_not_by_one_of_gemini(tmp_path):
+    home, data = tmp_path / "home", tmp_path / "data"
+    (home / ".gemini").mkdir(parents=True)
+    assert SkillTargets(SKILL, data, home).targets()["agents"] == []
+    (home / ".gemini" / "antigravity-cli").mkdir()
+    [agent] = SkillTargets(SKILL, data, home).targets()["agents"]
+    assert (agent["id"], agent["path"]) == ("antigravity", str(home / ".gemini" / "config" / "skills" / "memo-research"))
 
 
 def test_the_skill_is_installed_for_every_agent_present(tmp_path):
@@ -55,6 +67,20 @@ def test_only_agents_on_this_computer_are_listed_and_an_old_copy_is_backed_up(tm
     assert backup.name.endswith("-codebuddy")
     assert (backup / "memo-research" / "SKILL.md").read_text(encoding="utf-8") == "old version\n"
     assert {a["id"]: a["state"] for a in targets.targets()["agents"]}["codebuddy"] == "current"
+
+
+def test_the_skill_taken_out_of_an_agent_goes_to_the_backups(tmp_path):
+    home, data = tmp_path / "home", tmp_path / "data"
+    targets = SkillTargets(SKILL, data, home)
+    targets.remove("codex")   # nothing there: nothing to do
+    assert not (data / "skill_backups").exists()
+    targets.install(agent="codex")
+    targets.remove("codex")
+    [backup] = (data / "skill_backups").iterdir()
+    assert not (home / ".codex" / "skills" / "memo-research").exists() and backup.name.endswith("-codex")
+    assert tree_hash(backup / "memo-research") == tree_hash(SKILL)
+    with pytest.raises(ValueError, match="SKILL_AGENT_UNKNOWN"):
+        targets.remove("gemini-cli")
 
 
 def test_a_chosen_folder_is_installed_into_and_remembered(tmp_path):

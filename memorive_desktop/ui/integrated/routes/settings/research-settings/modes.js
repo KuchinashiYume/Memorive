@@ -1,11 +1,12 @@
-/* Settings › Research Chat & Connections (#memo-settings-page) in its three modes, which the icons of the settings page switch:
-     normal     four things on one page, with presets: the chat model, sources, agents, memory
+/* Settings › Research Chat (#memo-settings-page) in its three modes, which the icons of the settings page switch:
+     normal     three things on one page, with presets: the chat model, sources, memory
      advanced   everything, in the tabs of research-navigation.js; the parts in them are those of routes/chat/workspace.js,
-                research-connections.js, developer-clients.js and skill-install.js
+                research-connections.js and memory-folder.js
      developer  the settings as one JSON document (memo.research_settings, memo.research_settings_save)
    What normal and advanced both show is one element (data-memo-part) that moves to the mode's place for it (data-memo-slot).
    Text changed in the developer mode and changes of the other modes are not kept beside each other: while one waits to be
-   saved, the other can only be read. Publishes Memorive.researchSettings (open, openPane, inspect). */
+   saved, the other can only be read. The agents have their own section, Settings › Agent 接入 (developer-clients.js): open()
+   takes the tabs they had here, 'agent' and 'access', there. Publishes Memorive.researchSettings (open, openPane, inspect). */
 (() => {
   'use strict';
   const page = document.getElementById('memo-settings-page');
@@ -110,135 +111,6 @@
   // The card whose pane is open.
   function showOpened() {
     for (const card of q('#memo-rs-sources').children) card.setAttribute('aria-expanded', String(pane?.name === card.dataset.provider));
-  }
-
-  // Agents: choosing one opens what it may do; connecting writes at once and shows what goes into the agent's own configuration.
-  // One at a time: while one is open, the others cannot be chosen.
-  const AGENTS = [['codex', 'Codex'], ['claude-code', 'Claude Code'], ['deepseek-harness', 'DeepSeek Harness']];
-  const agentName = (id) => AGENTS.find(([agent]) => agent === id)[1];
-  const clientOf = (id) => facts?.config.clients.find((client) => client.agent === id && client.enabled) || facts?.config.clients.find((client) => client.agent === id) || null;
-  const sameScopes = (a, b) => a.length === b.length && a.every((scope) => b.includes(scope));
-  const presetOf = (client) => facts.presets.access.find((preset) => sameScopes(preset.scopes, client.scopes)) || null;
-  let agent = null;   // the one opened
-  let access = null;  // the preset chosen for it
-  let form = null;    // { client, revision, format, file, text } of the one opened
-  const drawAgents = () => {
-    const on = AGENTS.filter(([id]) => clientOf(id)?.enabled).map(([, name]) => name);
-    i18n.set(q('#memo-rs-agents-state'), on.length ? 'rs.agents.some' : 'rs.agents.none', { names: on.join(', ') });
-    q('#memo-rs-agents').replaceChildren(...AGENTS.map(([id, name]) => {
-      const client = clientOf(id), other = agent !== null && agent !== id;
-      const card = tile({
-        name: plain(make('strong'), name),
-        about: client ? make('small', '', client.enabled ? 'rs.agent.on' : 'rs.agent.off') : null,
-        choose: () => {
-          if (other) return;
-          agent = agent === id ? null : id;
-          access = null;
-          form = null;
-          drawAgents();
-          q(`#memo-rs-agents [data-agent="${id}"]`).focus();
-          void loadForm();
-        },
-      });
-      card.dataset.agent = id;
-      card.dataset.on = String(Boolean(client?.enabled));
-      card.setAttribute('aria-expanded', String(agent === id));
-      if (other) {
-        card.setAttribute('aria-disabled', 'true');
-        i18n.set(card, 'rs.agent.other', { name: agentName(agent) }, 'tip');
-      }
-      return card;
-    }));
-    drawAccess();
-  };
-  const ACCESS_ICONS = { read: 'search', continue: 'history', draft: 'export' };
-  function drawAccess() {
-    const host = q('#memo-rs-access');
-    host.hidden = !agent || !facts;
-    if (host.hidden) return;
-    const client = clientOf(agent), now = client && presetOf(client);
-    const wanted = access ? facts.presets.access.find((preset) => preset.id === access) : client ? now : facts.presets.access[0];
-    const cards = make('div', 'memo-rs-tiles memo-rs-choice');
-    cards.setAttribute('role', 'group');
-    i18n.set(cards, 'rs.access', null, 'aria-label');
-    cards.append(...facts.presets.access.map((preset) => {
-      const card = tile({
-        icon: glyph(ACCESS_ICONS[preset.id]), name: make('strong', '', 'rs.access.' + preset.id), about: make('small', '', `rs.access.${preset.id}.about`),
-        pressed: preset === wanted,
-        choose: () => {
-          access = preset.id;
-          drawAccess();
-          q(`#memo-rs-access [data-preset="${preset.id}"]`).focus();
-        },
-      });
-      card.dataset.preset = preset.id;
-      return card;
-    }));
-    const line = make('div', 'memo-rs-line');
-    const label = !client ? 'connect' : wanted && wanted !== now ? 'change' : !client.enabled ? 'on' : null;
-    if (client && !wanted) line.append(make('span', '', 'rs.access.custom'));
-    else line.append(make('span', '', 'rs.access.project', {
-      project: (client?.projects || [project()]).map((id) => facts.names.projects[id] || id).join(', '),
-    }));
-    if (label) {
-      const button = make('button', 'primary-button', 'rs.access.' + label);
-      button.type = 'button';
-      button.id = 'memo-rs-connect';
-      button.addEventListener('click', () => Memorive.controls.busy(button, () => connect(wanted || now)).catch((error) => status(q('#memo-rs-access-status'), problem(error), true)));
-      line.append(button);
-    }
-    const said = make('p', 'memo-rs-status');
-    said.id = 'memo-rs-access-status';
-    said.hidden = true;
-    said.setAttribute('role', 'status');
-    host.replaceChildren(cards, line, said);
-    if (form && client?.enabled) host.append(formBlock(form, agent));
-  }
-  // What goes into the agent's configuration, where to, and a button that copies it.
-  function formBlock(shown, id) {
-    const block = make('div', 'memo-rs-form'), line = make('div', 'memo-rs-line'), copy = make('button', 'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-copy');
-    copy.type = 'button';
-    i18n.set(copy, 'rs.form.copy', null, 'aria-label');
-    i18n.set(copy, 'rs.form.copy', null, 'tip');
-    copy.addEventListener('click', () => {
-      copyText(shown.text);
-      i18n.set(copy, 'rs.form.copied', null, 'tip');
-    });
-    line.append(make('span', '', 'rs.form.where.' + id, { file: shown.file }), copy);
-    block.append(line, plain(make('pre'), shown.text));
-    return block;
-  }
-  function copyText(text) {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(area);
-    area.select();
-    const done = document.execCommand('copy');
-    area.remove();
-    if (!done) throw Error('COPY_FAILED');
-  }
-  async function loadForm() {
-    const client = agent && clientOf(agent);
-    if (!client?.enabled) return;
-    const revision = facts.revision.clients[client.id];
-    if (form?.client === client.id && form.revision === revision) return;
-    const asked = agent, { forms } = await call('memo.developer_config', { client_id: client.id });
-    if (asked !== agent) return;
-    form = { client: client.id, revision, ...forms[asked] };
-    drawAccess();
-  }
-  async function connect(preset) {
-    if (othersWait()) return status(q('#memo-rs-access-status'), 'rs.access.unsaved', true);
-    const id = agent, client = clientOf(id);
-    const config = client
-      ? { name: client.name, enabled: true, agent: id, projects: client.projects, connection_ids: client.connection_ids, scopes: preset ? preset.scopes : client.scopes }
-      : { name: agentName(id), enabled: true, agent: id, projects: [project()], connection_ids: [], scopes: preset.scopes };
-    await call('memo.developer_save', { config, client_id: client?.id || null, expected_revision: client ? facts.revision.clients[client.id] : 0 });
-    access = null;
-    form = null;
-    await Promise.all([load(), Memorive.developerClients.load()]);
-    return loadForm();
   }
 
   const drawMemory = () => {
@@ -360,7 +232,6 @@
     if (mode === 'normal') {
       drawAnswers();
       drawSources();
-      drawAgents();
       drawMemory();
     } else if (mode === 'developer') drawCode();
   }
@@ -371,9 +242,7 @@
     if (own !== loading) return;
     facts = settings;
     sources = connections.connections;
-    if (agent && form && form.revision !== facts.revision.clients[form.client]) form = null;
     view();
-    if (mode === 'normal') await loadForm();
   }
   let pane = null;  // { element, name, own }
   // A side pane of this page. It closes when the page or its mode is left and when another control of the page is used;
@@ -408,6 +277,7 @@
     if (control && !(pane.own && control.closest(pane.own))) closePane(false);
   }, true);
   function open(next, tab = null) {
+    if (tab === 'agent' || tab === 'access') return Memorive.agentAccess.open();
     mode = next;
     Memorive.app.activate('settings');
     document.getElementById('memo-settings-category').click();
@@ -439,13 +309,8 @@
   });
   view();
 
-  // What a client may do, as the presets call it.
-  const accessName = (client) => {
-    const preset = facts && presetOf(client);
-    return preset ? 'rs.access.' + preset.id : 'rs.access.own';
-  };
   Memorive.researchSettings = Object.freeze({
-    open, openPane, formBlock, copyText, accessName,
-    inspect: () => ({ mode, agent, dirty: code.text !== null, error: code.error, loaded: Boolean(facts) }),
+    open, openPane,
+    inspect: () => ({ mode, dirty: code.text !== null, error: code.error, loaded: Boolean(facts) }),
   });
 })();

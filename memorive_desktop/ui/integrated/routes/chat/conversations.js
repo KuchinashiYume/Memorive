@@ -144,10 +144,6 @@
       toggle.setAttribute('aria-expanded',String(!chat.collapsed.has(p.id)||!!chat.searchText||chat.showArchived));
       toggle.append(create('span',chat.collapsed.has(p.id)&&!chat.searchText&&!chat.showArchived?'›':'⌄','memo-tree-chevron'),create('span',p.name,'memo-project-name'),create('small',String(rows.length),'memo-project-count'));
       head.append(toggle);
-      const plus=button('＋',()=>newThread(p.id),'memo-icon-action');
-      plus.title=t('在此项目新建对话');
-      plus.setAttribute('aria-label',t('在此项目新建对话'));
-      head.append(plus);
       const projectMore=button('···',()=>projectMenu(p,projectMore),'memo-icon-action');
       projectMore.setAttribute('aria-label',t('项目操作'));
       head.append(projectMore);
@@ -160,7 +156,7 @@
           wrap.setAttribute('aria-current',String(chat.thread?.id===row.id));
           const b=button('',()=>selectThread(row),'memo-thread');
           b.append(create('span',(row.pinned?'· ':'')+row.title,'memo-thread-name'));
-          const meta=(chat.showArchived?p.name+' · ':'')+(row.excerpt||(row.temporary?t('临时对话'):t((row.question_count??Number((row.message_count/2).toFixed(0)))+' 轮对话')));
+          const meta=(chat.showArchived?p.name+' · ':'')+(row.excerpt||(row.temporary?t('临时对话'):t((row.question_count??Number((row.message_count/2).toFixed(0)))+' 轮')));
           b.append(create('small',meta));
           b.setAttribute('aria-current',String(chat.thread?.id===row.id));
           b.title=row.title;
@@ -177,22 +173,20 @@
           }};
           list.append(wrap);
         }
-        if(!rows.length)list.append(button('＋ 开始一个对话',()=>newThread(p.id),'memo-empty-project'));
+        if(!rows.length)list.append(button('＋ 新对话',()=>newThread(p.id),'memo-empty-project'));
         group.append(list);
       }
       tree.append(group);
     }
     if(chat.showArchived&&!chat.navIndex.threads.length)tree.append(create('p',t('暂无归档对话'),'memo-tree-empty'));
-    if(chat.searchText&&!chat.navIndex.threads.length)tree.append(create('p','没有匹配的对话，试试其他关键词。','memo-tree-empty'));
+    if(chat.searchText&&!chat.navIndex.threads.length)tree.append(create('p','没有匹配的对话','memo-tree-empty'));
     q('#memo-thread-count').textContent=chat.navIndex.threads.length+(chat.navIndex.next_cursor?'+':'')+' '+t(chat.showArchived?'条归档对话':'条对话');
     if(focusRow)tree.querySelector('[data-thread-id="'+CSS.escape(focusRow)+'"] .memo-thread')?.focus({preventScroll:true});
     tree.scrollTop=scrollTop;
     if(!chat.navIndex.threads.length&&chat.navIndex.next_cursor)setTimeout(()=>{void loadNextPage().catch(fail);},100);
   }
   function projectMenu(p,anchor){
-    openMenu(anchor,[['新建对话',()=>newThread(p.id)],['重命名项目',()=>editProject(p)],['项目资料',()=>chat.openMaterials(p.id)],
-      // The clients that read this project register in the research settings; no conversation is needed for it.
-      [Memorive.i18n.text('chat.project.access'),()=>Memorive.researchSettings.open('advanced','access')]]);
+    openMenu(anchor,[['新建对话',()=>newThread(p.id)],['重命名项目',()=>editProject(p)],['项目资料',()=>chat.openMaterials(p.id)]]);
   }
   function editProject(p=null){
     const d=dialog(p?'重命名项目':'新建项目'),f=field('项目名称',p?.name||'',false);

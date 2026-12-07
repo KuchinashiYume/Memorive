@@ -1,76 +1,21 @@
-/* Agents on the research Q&A page: the agent choices and custom agents in the research settings, desktop agent
-   apps, and handing a question over to an agent. Part of Memorive.chatPage (base.js). */
+/* Handing a question over to an Agent on the research Q&A page (#memo-handoff): to one of the Agents connected on
+   Settings › Agent 接入 (routes/settings/developer-clients.js). One connected: the button hands to it; several: the button
+   opens a menu of them, as the project menu does; none: the button is off and its tip says to connect one first.
+   Part of Memorive.chatPage (base.js). */
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
-    {q,t,create,call,errors,status,button,field,option,copyText,busy}=chat;
+    {q,t,create,call,status,button,field,copyText,busy}=chat,i18n=Memorive.i18n;
 
-  const customAgents=()=>JSON.parse(q('#memo-custom-agents').value||'[]');
-  const desktopConfigs=()=>JSON.parse(q('#memo-desktop-agents').value||'{}');
-  function isDesktopAgent(id,saved=false){
-    const a=(saved?chat.state?.settings.custom_agents||[]:customAgents()).find(a=>a.id===id);
-    return ['codex-desktop','claude-desktop'].includes(id)||a?.kind==='desktop';
-  }
-  function agentName(id){
-    return {codex:'Codex CLI','claude-code':'Claude Code CLI','codex-desktop':'Codex Desktop','claude-desktop':'Claude Code Desktop',other:t('其他 Agent')}[id]||customAgents().find(a=>a.id===id)?.name||'Agent';
-  }
-  function setAgentJSON(id,value){
-    q('#'+id).value=JSON.stringify(value);
-    chat.markDirty(id);
-  }
-  function effectiveAgent(){
-    const id=q('#memo-agent').value;
-    return id==='other'&&customAgents().some(a=>a.id===chat.newCustomAgentId)?chat.newCustomAgentId:id;
-  }
-  function renderAgentList(selected){
-    const select=q('#memo-agent');
-    select.replaceChildren();
-    for(const id of ['codex','claude-code','codex-desktop','claude-desktop','other'])option(select,id,agentName(id));
-    for(const a of customAgents())if(a.id!==chat.newCustomAgentId)option(select,a.id,a.name);
-    select.value=selected||'codex';
-  }
-  function renderDesktopFields(){
-    const selected=q('#memo-agent').value,isNew=selected==='other',editor=q('#memo-agent-editor');
-    if(isNew&&!chat.newCustomAgentId)chat.newCustomAgentId='custom-'+crypto.randomUUID();
-    const id=isNew?chat.newCustomAgentId:selected,a=customAgents().find(a=>a.id===id),custom=isNew||!!a;
-    const desktop=isNew?(a?.kind||'desktop')==='desktop':isDesktopAgent(id);
-    const cli=q('#memo-agent-model').closest('.desktop-settings-model-setting'),
-      fields=q('#memo-desktop-fields'),
-      host=q(custom?'#memo-custom-models':'#memo-built-in-models');
-    if(cli.parentElement!==host)host.append(cli,fields);
-    q('#memo-built-in-models').hidden=custom;
-    editor.hidden=!custom;
-    q('#memo-agent-editor-title').textContent=t(isNew?'添加自定义 Agent':'编辑自定义 Agent');
-    if(custom){
-      q('#memo-custom-name').value=a?.name||'';
-      q('#memo-custom-kind').value=a?.kind||'desktop';
-    }
-    q('#memo-remove-agent').hidden=!a||isNew;
-    cli.hidden=desktop;
-    fields.hidden=!desktop;
-    const conf=desktopConfigs()[id]||{};
-    q('#memo-desktop-model').value=conf.model||'';
-    q('#memo-desktop-path').value=conf.path||'';
-    q('#memo-custom-error').hidden=true;
-  }
-  function stageCustomAgent(){
-    const selected=q('#memo-agent').value;
-    if(selected!=='other'&&!customAgents().some(a=>a.id===selected))return;
-    const id=selected==='other'?chat.newCustomAgentId:selected,
-      all=customAgents(),
-      a={id,name:q('#memo-custom-name').value,kind:q('#memo-custom-kind').value};
-    const index=all.findIndex(v=>v.id===id);
-    if(index<0)all.push(a);else all[index]=a;
-    setAgentJSON('memo-custom-agents',all);
-    renderAgentList(selected);
-    q('#memo-custom-error').hidden=true;
-  }
-  function customAgentsValid(){return customAgents().every(a=>a.name.trim()&&['desktop','cli'].includes(a.kind));}
-  function recordDesktopFields(){
-    stageCustomAgent();
-    const configs=desktopConfigs(),id=effectiveAgent();
-    configs[id]={model:q('#memo-desktop-model').value,path:q('#memo-desktop-path').value};
-    setAgentJSON('memo-desktop-agents',configs);
+  // The Agents connected, in the table's order (memo.agent_connected: id, name, agent, client_id), read when the page
+  // is opened.
+  let connected=[];
+  async function readConnected(){
+    connected=(await call('memo.agent_connected')).agents;
+    const b=q('#memo-handoff'),one=connected.length===1?connected[0]:null;
+    b.disabled=!connected.length;
+    b.setAttribute('aria-haspopup',connected.length>1?'menu':'false');
+    i18n.set(b,!connected.length?'chat.handoff.none':one?'chat.handoff.to':'chat.handoff',one&&{name:one.name},'tip');
   }
   function agentIcon(label,fn,kind){
     const b=button('',fn,`icon-button desktop-toolbar-icon desktop-toolbar-${kind==='desktop-action-close'?'ghost':'soft'} ${kind}`);  // closing is ghost everywhere (ui/LAYOUT.md)
@@ -78,16 +23,9 @@
     b.dataset.desktopTip=t(label);
     return b;
   }
-  function fieldLabel(title,input){
-    const label=create('label',null,'field-label');
-    label.append(create('span',t(title)),input);
-    return label;
-  }
-  async function desktopHandoff(question){
-    if(chat.hasSettingsDraft())throw Error('AGENT_SAVE_FIRST');
-    if(!(chat.state.settings.desktop_agents?.[chat.state.settings.agent]?.model||'').trim())throw Error('AGENT_DESKTOP_MODEL_REQUIRED');
-    const owner=(await chat.ensureThread()).thread.id;
-    if(!await chat.waitForFiles(owner))return;
+  // An Agent that does not run here is handed the conversation in a folder (research/workspace/agents.py
+  // desktop_handoff): the prompt is copied for the person to paste into it.
+  function folderHandoff(question,agent,owner){
     q('#memo-handoff-inline')?.remove();
     const panel=create('section',null,'desktop-settings-api-card memo-inline-editor');
     panel.id='memo-handoff-inline';
@@ -98,59 +36,51 @@
     panel.append(head,body,footer);
     q('#memo-chat-status').after(panel);
     panel.scrollIntoView({block:'nearest'});
-    const d={body,footer};
     const task=field('继续研究的问题',question);
-    d.body.append(create('strong',agentName(chat.state.settings.agent)),task.wrap,create('p',t('交接时带上现在可用的历史和来源。')));
+    body.append(create('strong',agent.name),task.wrap);
     const report=create('p',null,'memo-status');
     report.setAttribute('role','status');
-    d.body.append(report);
+    body.append(report);
     let prepared=null;
-    const copyPrepared=async()=>{
-      await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'validate'});
-      await copyText(prepared.prompt);
-    };
-    const launch=async()=>{
-      if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
+    const copy=agentIcon('复制提示词',async()=>{
       if(!prepared){
+        if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
         report.textContent=t('正在准备交接资料…');
-        prepared=await window.pywebview.api.memo_prepare_desktop_handoff({thread_id:owner,question:task.input.value});
+        prepared=await window.pywebview.api.memo_prepare_desktop_handoff({thread_id:owner,question:task.input.value,agent:agent.client_id});
         task.input.readOnly=true;
         const details=create('details'),summary=create('summary',t('交接内容'));
         details.append(summary,create('pre',prepared.prompt));
         if(prepared.warnings.length)details.append(create('p',t('部分资料不可用，请查看交接清单')));
-        d.body.append(details);
-        copy.hidden=false;
+        body.append(details);
         folder.hidden=false;
-      }
-      await copyPrepared();
-      report.textContent=t('提示词已复制');
-      try{
-        await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'launch'});
-        report.textContent=t('已请求打开应用，请粘贴提示词并发送');
         status('#memo-chat-status','交接资料已准备');
-      }catch(e){
-        report.textContent=t(errors[e.message]||e.message);
-        report.dataset.error='true';
       }
-    };
-    const copy=agentIcon('复制提示词',copyPrepared,'desktop-action-copy'),
+      await window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'validate'});
+      await copyText(prepared.prompt);
+      report.textContent=t('提示词已复制');
+    },'desktop-action-copy'),
       folder=agentIcon('打开交接文件夹',()=>window.pywebview.api.memo_desktop_handoff_action({id:prepared.id,action:'folder'}),'desktop-action-folder-open');
-    copy.hidden=true;
     folder.hidden=true;
-    d.footer.append(copy,folder,agentIcon('打开应用并准备交接',launch,'desktop-action-external'));
+    footer.append(folder,copy);
   }
-  async function handoff(){
+  // The hand-off, in one place: Codex and Claude Code run here on their command line (memo.agent_dispatch); the
+  // service answers AGENT_HANDOFF_REQUIRED for any other Agent, or one whose command line is not here.
+  async function handTo(agent){
     const question=q('#memo-question').value.trim()||chat.thread?.messages.filter(m=>m.role==='user').at(-1)?.text;
     if(!question){
-      status('#memo-chat-status','请输入要交给 Agent 的问题',true);
+      status('#memo-chat-status','先写问题',true);
       q('#memo-question').focus();
       return;
     }
     if(chat.activeJob||chat.waitingForFiles)throw Error('THREAD_BUSY');
-    if(isDesktopAgent(chat.state.settings.agent,true))return desktopHandoff(question);
     const owner=(await chat.ensureThread()).thread.id;
     if(!await chat.waitForFiles(owner))return;
-    const job=await call('memo.agent_dispatch',{thread_id:owner,question,request_id:crypto.randomUUID()});
+    let job;
+    try{job=await call('memo.agent_dispatch',{thread_id:owner,question,request_id:crypto.randomUUID(),agent:agent.client_id});}
+    catch(e){
+      if(e.message!=='AGENT_HANDOFF_REQUIRED')throw e;
+      return folderHandoff(question,agent,owner);
+    }
     chat.activeJob=job.id;
     q('#memo-question').value='';
     busy(true);
@@ -158,20 +88,9 @@
     await chat.refresh();
     await chat.poll();
   }
-  function renderAgentChoices(currentRef=''){
-    const agent=effectiveAgent(),select=q('#memo-agent-model');
-    renderDesktopFields();
-    const known={codex:['codex_cli'],'claude-code':['claude_code','claude_code_cli']};
-    const options=chat.state.model_options.filter(r=>r.profile_kind==='CLI'&&(known[agent]?known[agent].includes(r.adapter_id):agent.startsWith('custom-')||!Object.values(known).flat().includes(r.adapter_id)));
-    select.replaceChildren();
-    option(select,'','使用常用 Agent 的可用模型');
-    for(const o of options.map(m=>Memorive.words.modelOption(m,t)))option(select,o.profileRef,o.model,o.disabled);
-    select.value=currentRef;
-    Memorive.researchNavigation?.renderAgentOptions(options,select.value);
+  async function handoff(){
+    if(connected.length===1)return handTo(connected[0]);
+    if(connected.length)chat.openMenu(q('#memo-handoff'),connected.map(a=>[a.name,()=>handTo(a)]));
   }
-  function updateAgentTip(){
-    const name=agentName(chat.state?.settings.agent);
-    q('#memo-handoff').dataset.desktopTip=t('交给 Agent')+' · '+t(name);
-  }
-  Object.assign(chat,{customAgents,desktopConfigs,isDesktopAgent,setAgentJSON,effectiveAgent,renderAgentList,stageCustomAgent,customAgentsValid,recordDesktopFields,agentIcon,handoff,renderAgentChoices,updateAgentTip});
+  Object.assign(chat,{agentIcon,handoff,readConnected});
 })();

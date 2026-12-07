@@ -23,7 +23,7 @@ const chat = {
 };
 global.Memorive = {chatPage:chat};
 global.requestAnimationFrame = fn => fn();
-global.window = {pywebview:{api:{}}};
+global.window = {pywebview:{api:{}}, addEventListener:noop};
 const source = path.join(__dirname,'../ui/integrated/routes/chat');
 require(path.join(source,'conversations.js'));
 require(path.join(source,'materials.js'));

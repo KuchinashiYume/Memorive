@@ -232,7 +232,7 @@
     const epoch=chat.selectionEpoch;
     const requests=[...importing.values()].filter(v=>v.owner===owner);
     if(requests.length){
-      status('#memo-chat-status','正在准备附件，完成后自动发送…');
+      status('#memo-chat-status','正在准备附件…');
       await Promise.all(requests.map(v=>v.promise));
     }
     if(chat.thread?.id!==owner||epoch!==chat.selectionEpoch)return false;
@@ -329,7 +329,7 @@
     list.classList.toggle('memo-centered-empty',!groups.length);
     if(!groups.length){
       const empty=create('div',null,'memo-empty-state');
-      empty.append(create('p',t('添加文件后，资料会显示在这里。')),note);
+      empty.append(create('p',t('还没有资料')),note);
       list.append(empty);
     }else list.append(note);
     for(const group of groups){
@@ -342,14 +342,22 @@
       open.title=group.title;
       const remove=button('×',()=>removeMaterials(group.items.map(r=>r.id)),'icon-button memo-material-remove');
       remove.setAttribute('aria-label',t('移除资料')+' '+group.title);
-      remove.setAttribute('data-desktop-tip',t('从当前对话移除'));
+      remove.setAttribute('data-desktop-tip',t('移除'));
       remove.disabled=blocked();
       line.append(open,remove);
       card.append(line);
       const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing');
-      card.append(create('small',t(failed?'读取失败':preparing?'正在读取…':'已就绪')+(a.page_count?' · '+t(a.page_count+' 页'):'')));
+      // Its state as a dot with the word on hover; the page count stays as text.
+      const word=failed?'读取失败':preparing?'正在读取…':'已就绪',stateLine=create('small',null,'memo-material-state'),
+        dot=create('span',null,'status-dot '+(failed?'red':preparing?'blue running':'green'));
+      dot.setAttribute('role','img');
+      dot.setAttribute('aria-label',t(word));
+      dot.setAttribute('data-desktop-tip',t(word));
+      stateLine.append(dot);
+      if(a.page_count)stateLine.append(create('span',t(a.page_count+' 页')));
+      card.append(stateLine);
       if(failed){
-        card.append(create('p',t(errors[failed.error]||'文件未能读取，请更换模型后重试。'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
+        card.append(create('p',t(errors[failed.error]||'读不了这个文件，换个模型再试'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
       }
       const attached=group.items.find(item=>item.kind==='attachment');
       if(attached)card.append(intakeLine(attached));
@@ -442,7 +450,7 @@
     const result=source==='library'?await call('memo.library_list'):{items:chat.state.artifacts.filter(a=>a.kind!=='derived'&&!a.temporary_thread&&a.state==='active')};
     if(chat.thread?.id!==owner)return;
     if(!result.items.length){
-      target.append(create('p',source==='library'?LIBRARY_EMPTY:'当前研究问答项目暂无可用资料，可直接添加文件。'));
+      target.append(create('p',source==='library'?LIBRARY_EMPTY:'项目里还没有资料'));
       return;
     }
     const search=create('input',null,'field');

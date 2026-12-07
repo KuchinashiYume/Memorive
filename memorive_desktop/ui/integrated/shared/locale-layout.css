@@ -25,10 +25,10 @@
 #memo-handoff-inline { margin:12px 0; max-height:55vh; overflow:auto; flex-shrink:0; }
 
 /* A custom agent: its fields in one frame. */
-#desktop-settings-preview #memo-settings-page #memo-agent-editor[hidden],#desktop-settings-preview #memo-settings-page #memo-built-in-models[hidden] { display:none!important; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor .memo-settings-context-fields { gap:14px; padding:0; border:0; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor .desktop-settings-model-setting { padding:0; border:0; background:none; box-shadow:none; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-desktop-fields { display:grid; gap:14px; padding:0; margin:0; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-desktop-fields[hidden] { display:none!important; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor .desktop-settings-form-group { margin:0; padding:0; border:0; background:none; }
-#desktop-settings-preview #memo-settings-page #memo-agent-editor #memo-custom-error { margin:0; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor[hidden],#desktop-settings-preview #memo-agent-access-page #memo-built-in-models[hidden] { display:none!important; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor .memo-settings-context-fields { gap:14px; padding:0; border:0; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor .desktop-settings-model-setting { padding:0; border:0; background:none; box-shadow:none; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor #memo-desktop-fields { display:grid; gap:14px; padding:0; margin:0; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor #memo-desktop-fields[hidden] { display:none!important; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor .desktop-settings-form-group { margin:0; padding:0; border:0; background:none; }
+#desktop-settings-preview #memo-agent-access-page #memo-agent-editor #memo-custom-error { margin:0; }

@@ -176,43 +176,6 @@
     action('#memo-refresh-index',chat.refreshMaterials);
     action('#memo-reindex',chat.index);
     action('#memo-save-settings',chat.saveSettings);
-    q('#memo-custom-name').addEventListener('input',chat.stageCustomAgent);
-    q('#memo-custom-kind').addEventListener('change',()=>{
-      chat.stageCustomAgent();
-      chat.renderAgentChoices(q('#memo-agent-model').value);
-    });
-    q('#memo-custom-name').addEventListener('blur',()=>{
-      const invalid=chat.customAgents().some(a=>a.id===chat.effectiveAgent()&&!a.name.trim());
-      q('#memo-custom-error').textContent=invalid?t('请填写 Agent 名称'):'';
-      q('#memo-custom-error').hidden=!invalid;
-    });
-    action('#memo-remove-agent',()=>{
-      const id=q('#memo-agent').value;
-      chat.setAgentJSON('memo-custom-agents',chat.customAgents().filter(a=>a.id!==id));
-      const configs=chat.desktopConfigs();
-      delete configs[id];
-      chat.setAgentJSON('memo-desktop-agents',configs);
-      chat.renderAgentList('codex');
-      chat.markDirty('memo-agent');
-      chat.renderAgentChoices();
-      chat.markDirty('memo-agent-model');
-    });
-    q('#memo-desktop-model').addEventListener('input',chat.recordDesktopFields);
-    action('#memo-pick-agent',async()=>{
-      const r=await window.pywebview.api.memo_pick_agent_app();
-      if(r.path){
-        q('#memo-desktop-path').value=r.path;
-        chat.recordDesktopFields();
-      }
-    });
-    action('#memo-detect-agent',async()=>{
-      const apps=await window.pywebview.api.memo_desktop_apps();
-      if(apps[q('#memo-agent').value]){
-        q('#memo-desktop-path').value='';
-        chat.recordDesktopFields();
-        status('#memo-settings-status','已识别桌面应用');
-      }else status('#memo-settings-status','未找到桌面应用，请选择应用文件',true);
-    });
     action('#memo-pick-vault',async()=>{
       const r=await window.pywebview.api.memo_pick_vault();
       if(r.path){
@@ -234,21 +197,9 @@
       const target=q('#memo-memory-scope').value;
       if(target.startsWith('project:')&&target.slice(8)!==chat.project)await chat.switchProject(target.slice(8));
     });
-    async function loadAgentConfig(){
-      const info=q('#memo-agent-info');
-      if(!q('#memo-agent-config-details').open)return;
-      const r=await window.pywebview.api.memo_agent_config();
-      info.textContent=(q('#memo-agent').value==='codex'?r.codex_config_toml:JSON.stringify({mcpServers:r.mcpServers},null,2))+'\n\n'+t('插件与 Skill')+'\n'+r.obsidian_plugin+'\n'+r.zotero_plugin+'\n'+r.skills;
-    }
-    q('#memo-agent-config-details').addEventListener('toggle',()=>loadAgentConfig().catch(e=>fail(e,'#memo-settings-status')));
-    q('#memo-agent').addEventListener('change',()=>{
-      chat.renderAgentChoices();
-      q('#memo-agent-model').dispatchEvent(new Event('change',{bubbles:true}));
-      loadAgentConfig().catch(e=>fail(e,'#memo-settings-status'));
-    });
     // These inputs belong to the research save participant, not the model-service draft.
     for(const event of ['input','change'])q('#memo-settings-page').addEventListener(event,e=>e.stopPropagation());
-    Memorive.settingsBridge?.registerSaveParticipant('research-workspace',{isDirty:chat.hasSettingsDraft,save:chat.saveSettings,discard:chat.revertSettings,validate:()=>chat.customAgentsValid()&&(!chat.hasSettingsDraft()||(Number(q('#memo-context').value)>=8000&&Number(q('#memo-context').value)<=64000&&Number.isInteger(Number(q('#memo-recent').value))&&Number(q('#memo-recent').value)>=2&&Number(q('#memo-recent').value)<=24))});
+    Memorive.settingsBridge?.registerSaveParticipant('research-workspace',{isDirty:chat.hasSettingsDraft,save:chat.saveSettings,discard:chat.revertSettings,validate:()=>(!chat.hasSettingsDraft()||(Number(q('#memo-context').value)>=8000&&Number(q('#memo-context').value)<=64000&&Number.isInteger(Number(q('#memo-recent').value))&&Number(q('#memo-recent').value)>=2&&Number(q('#memo-recent').value)<=24))});
     window.addEventListener('desktop:settings-category-changed',e=>{if(e.detail.category==='research-workspace'){
       refresh().catch(fail);
     }});
@@ -258,6 +209,8 @@
       if(r!==lastRoute){
         lastRoute=r;
         if(r==='chat'||r==='settings')refresh().then(()=>{if(r==='chat')chat.renderThread();}).catch(fail);
+        // The Agents connected may have changed on Settings › Agent 接入.
+        if(r==='chat')chat.readConnected().catch(fail);
       }
     };
     window.addEventListener('desktop-integrated-route',()=>{

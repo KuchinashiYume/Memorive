@@ -4,12 +4,11 @@ developer_protocol.py. Nothing is sent and no model is asked.
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
 
-from memorive.research.workspace.developer_api import METHOD_SCOPE, SCOPES
+from memorive.research.workspace.developer_api import ACCESS_PRESETS, METHOD_SCOPE, SCOPES
 from memorive.research.workspace.work_memory import DESCRIPTIONS, PAGE_CHARS, SCHEMAS
 from tests.test_connected_questions import Desk
 from tests.test_developer_access import Agent, client
@@ -229,11 +228,15 @@ def test_what_is_kept_says_its_format_and_who_wrote(desk, claude):
     assert store.list("memory") == []
 
 
-def test_the_permission_is_off_unless_ticked(desk):
+def test_the_permission_is_off_unless_chosen(desk):
+    # A client made in the page (an agent switched on or added) starts on the read preset; only 接着做 (continue)
+    # carries the work scope.
     text = PAGE.read_text("utf-8")
-    named = re.search(r"const groups=\{(.*?)\};", text, re.S).group(1)
-    assert set(re.findall(r"(\w+):'", named)) == set(SCOPES)
-    assert re.search(r"scopes:\[([^\]]*)\],revision:0", text).group(1) == "'read','events'"
+    assert "const reading=()=>[...presets.find(p=>p.id==='read').scopes];" in text
+    assert text.count("projects:['*'],connection_ids:[],scopes:reading()") == 2
+    presets = {p["id"]: p["scopes"] for p in ACCESS_PRESETS}
+    assert presets["read"] == ["read", "events"] and [i for i, s in presets.items() if "work" in s] == ["continue"]
+    assert all(set(s) <= set(SCOPES) for s in presets.values())
     assert not set(SCHEMAS) & set(desk.ws.developer.call(client(desk, "read", "events"), "memo.capabilities")["methods"])
 
 

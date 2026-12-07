@@ -4445,7 +4445,7 @@
       && ['api', 'cli', 'workflow'].includes(modeScope)) {
       settingsModeDraft = persistedSettingsMode(modeButton.dataset.mode);
     }
-    if(event.target.closest('#settings-mode, #memo-weights-page, #memo-settings-page, .memo-rs-pane')){
+    if(event.target.closest('#settings-mode, #memo-weights-page, #memo-settings-page, #memo-agent-access-page, .memo-rs-pane')){
       syncSaveState();
       return;
     }

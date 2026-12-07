@@ -15,7 +15,7 @@ A scene whose name ends in "+armed" shows a countdown; compare.py ignores the di
 import json
 
 ROUTES = ["inbox", "current-task", "messages", "sessions", "library", "work-log", "leaderboard", "chat", "settings"]
-SETTINGS = ["user", "api", "cli", "local-models", "workflow", "research-workspace", "research-weights", "refinement",
+SETTINGS = ["user", "api", "agent-access", "cli", "local-models", "workflow", "research-workspace", "research-weights", "refinement",
             "viewer", "external-data", "literature", "notice", "behavior", "network", "privacy", "appearance", "update"]
 
 MODES = {
@@ -97,12 +97,18 @@ def actions(m):
     yield f"{m}/settings.workflow+synced", [run("window.Memorive?.settingsBridge.syncSaveState()")], False
     yield f"{m}/settings.workflow+refreshed", [run("window.Memorive?.settingsBridge.refresh()")], False
     yield f"{m}/settings.workflow+reverted", [click("#settings-revert")], False
-    # Research Q&A and connections: an agent in the normal mode, the clients in the advanced one, the document.
+    # Agent 接入: an agent added by name and switched on (both act at once), its permission open in advanced mode, the
+    # JSON in developer mode, then the agent removed. Research Q&A: its document.
+    access = VISIBLE + '.desktop-settings-category[data-category="agent-access"]'
+    added = '#memo-aa-list [data-agent="name:样例 agent"] '
+    yield f"{m}/settings.access+added", [click(access), click("#memo-aa-adding summary"), type_text("#memo-aa-add-name", "样例 Agent"),
+                                         click("#memo-aa-add"), "wait 1"], False
+    yield f"{m}/settings.access+switched", [click(added + ".switch"), "wait 1"], False
+    yield f"{m}/settings.access+advanced", [click('#settings-mode button[data-mode="advanced"]'), click(added + ".desktop-action-sliders")], False
+    yield f"{m}/settings.access+developer", [click('#settings-mode button[data-mode="developer"]')], False
+    yield f"{m}/settings.access+removed", [click('#settings-mode button[data-mode="normal"]'), click(added + ".desktop-action-trash"), "wait 1"], False
     research = VISIBLE + '.desktop-settings-category[data-category="research-workspace"]'
-    yield f"{m}/settings.research+agent", [click(research), click('#memo-rs-agents [data-agent="codex"]')], False
-    yield f"{m}/settings.research+clients", [click('#settings-mode button[data-mode="advanced"]'),
-                                             click('[data-memo-settings-category="access"]')], False
-    yield f"{m}/settings.research+document", [click('#settings-mode button[data-mode="developer"]')], False
+    yield f"{m}/settings.research+document", [click(research), click('#settings-mode button[data-mode="developer"]')], False
     yield f"{m}/settings.research+normal", [click('#settings-mode button[data-mode="normal"]')], False
     # Restoring a category's defaults counts down; a second click cancels, waiting it out restores.
     appearance = VISIBLE + '.desktop-settings-category[data-category="appearance"]'

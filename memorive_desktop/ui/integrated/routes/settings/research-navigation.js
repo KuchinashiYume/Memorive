@@ -1,6 +1,6 @@
-/* The advanced mode of the research Q&A settings (#memo-settings-page; the modes: research-settings/modes.js): its tabs, and the
-   model and agent pickers. Publishes Memorive.researchNavigation (show, renderAgentOptions, renderModelOptions,
-   refreshModelPicker, inspect), through which routes/chat/workspace.js fills the pickers. What is chosen is saved
+/* The advanced mode of the research Q&A settings (#memo-settings-page; the modes: research-settings/modes.js): its tabs and
+   the model picker. Publishes Memorive.researchNavigation (show, renderModelOptions, refreshModelPicker, inspect),
+   through which routes/chat/workspace.js fills the picker. What is chosen is saved
    by the research workspace's own actions. */
 (() => {
   'use strict';
@@ -22,14 +22,6 @@
       modelSelect.dispatchEvent(new Event('change', { bubbles: true }));
     }
   });
-  const agentSelect=page.querySelector('#memo-agent-model');
-  const agentPicker=Memorive.modelPicker.bind({button:page.querySelector('#memo-agent-model-adjust'),menu:page.querySelector('#memo-agent-model-menu'),label:page.querySelector('#memo-agent-model-label'),dot:page.querySelector('#memo-agent-model-dot'),onSelect:option=>{
-    agentSelect.value=option.profileRef||'';
-    agentSelect.dispatchEvent(new Event('change',{bubbles:true}));
-  }});
-  function renderAgentOptions(options,currentRef){
-    agentPicker.render([{profileRef:'',model:'使用常用 Agent 的可用模型',state:'green',note:''},...options.map(m=>Memorive.words.modelOption(m,s=>Memorive.app.translate(s)))],currentRef);
-  }
   function refreshModelPicker() {
     const values = modelOptions || [...modelSelect.options].map(option => ({
       profileRef: option.value,
@@ -53,7 +45,6 @@
     if (!panel) return false;
     current = name;
     modelPicker.setOpen(false);
-    agentPicker.setOpen(false);
     if (Memorive.researchConnections?.inspect().opened) Memorive.researchConnections.close();
     buttons.forEach(button => {
       if (button.dataset.memoSettingsCategory === name) button.setAttribute('aria-current', 'page');
@@ -89,7 +80,6 @@
   window.addEventListener('desktop:settings-category-changed', event => {
     if (event.detail.category !== 'research-workspace') {
       modelPicker.setOpen(false);
-      agentPicker.setOpen(false);
       if (Memorive.researchConnections?.inspect().opened) Memorive.researchConnections.close();
     } else if (Memorive.researchSettings?.inspect().mode === 'advanced') show(current);
   });
@@ -97,7 +87,6 @@
   refreshModelPicker();
   Memorive.researchNavigation = {
     show,
-    renderAgentOptions,
     renderModelOptions,
     refreshModelPicker,
     inspect: () => ({ category: current, visible_panels: panels.filter(panel => !panel.hidden).map(panel => panel.dataset.memoSettingsPanel) })

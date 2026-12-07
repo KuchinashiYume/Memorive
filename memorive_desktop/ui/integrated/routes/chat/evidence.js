@@ -9,7 +9,7 @@
     const target=q('#memo-evidence-list');
     target.replaceChildren();
     target.classList.toggle('memo-centered-empty',!chat.lastEvidence.length);
-    if(!chat.lastEvidence.length)target.append(create('p',t('回答中的引用会显示在这里。'),'memo-empty-state'));
+    if(!chat.lastEvidence.length)target.append(create('p',t('还没有引用'),'memo-empty-state'));
     for(const ref of chat.lastEvidence){
       const card=create('article',null,'memo-evidence-card'),label=create('label'),check=create('input');
       check.type='checkbox';
@@ -73,8 +73,8 @@
       details.append(technical);
     }
     Memorive.evidenceCheck?.bind(details,message,{threadId:chat.thread.id,call,create,t});
-    const missed={Words:'这次没有写成检索词，按问题本身的词检索',Similarity:'这次没有用上向量，只按词检索'};
-    for(const warning of message.ranking_warnings||[])details.append(create('small',missed[warning.component]?t(missed[warning.component]):t('部分排序信息暂不可用')+' · '+warning.component,'memo-inline-error'));
+    const missed={Words:'没写检索词，按问题原词检索',Similarity:'没用上向量，只按词检索'};
+    for(const warning of message.ranking_warnings||[])details.append(create('small',missed[warning.component]?t(missed[warning.component]):t('部分排序信息缺失')+' · '+warning.component,'memo-inline-error'));
     return details;
   }
   // The ticked evidence; with none ticked, all evidence of the last answer.

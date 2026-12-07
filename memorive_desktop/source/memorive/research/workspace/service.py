@@ -40,8 +40,9 @@ from memorive.platform.language.text import choose
 PUBLIC_METHODS=frozenset({'memo.capabilities','memo.search','memo.read_evidence','memo.prepare_tension',
     'memo.propose_feedback','memo.submit_draft','memo.job_status','memo.skill_context','memo.skill_answer'})
 DEVELOPER_METHODS=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
+AGENT_CONNECT_METHODS=frozenset({'memo.agent_detect','memo.agent_connect','memo.agent_disconnect','memo.agent_add','memo.agent_connected'})  # agent_connect.METHODS
 RESEARCH_SETTINGS_METHODS=frozenset({'memo.research_settings','memo.research_settings_save'})
-DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|RESEARCH_SETTINGS_METHODS|frozenset({
+DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|AGENT_CONNECT_METHODS|RESEARCH_SETTINGS_METHODS|frozenset({
     'memo.state','memo.settings_save','memo.project_save','memo.index_refresh','memo.thread_create','memo.thread_get',
     'memo.thread_forget','memo.ask','memo.cancel','memo.memory_save','memo.memory_forget','memo.topic_change',
     'memo.agent_dispatch','memo.knowledge_health','memo.feedback_revise','memo.interests','memo.interest_remove',
@@ -450,15 +451,25 @@ class ResearchWorkspace:
         from memorive.research.workspace.knowledge_health import revise
         return revise(self, identity, expected_revision, changes, evidence_ids)
 
-    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None):
-        """Ask the chosen command-line agent instead of the chat model (memo.agent_dispatch). artifact_ids: the material
-        of this one question, as with ask."""
+    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None, agent=None):
+        """Ask a command-line agent instead of the chat model (memo.agent_dispatch). agent: the id of an agent's access
+        on the settings page (a developer client). Codex and Claude Code run here on their command line on this
+        computer; any other agent, or one whose command line is not here, is handed the conversation in a folder
+        instead (AGENT_HANDOFF_REQUIRED: agents.desktop_handoff with the same agent). Without agent, the agent of the
+        research settings of earlier versions. artifact_ids: the material of this one question, as with ask."""
         settings = self.settings()
-        agent = settings['agent']
+        kind = self.developer.client(agent).get('agent', '') if agent is not None else settings['agent']
+        if agent is not None and kind not in CLI_ADAPTERS:
+            raise ValueError('AGENT_HANDOFF_REQUIRED')
         options = [o['profile_ref'] for o in self.catalog()
-                   if o['profile_kind'] == 'CLI' and o['eligible'] and agent_matches(o, agent)]
+                   if o['profile_kind'] == 'CLI' and o['eligible'] and agent_matches(o, kind)]
+        if agent is not None and not options:
+            raise ValueError('AGENT_HANDOFF_REQUIRED')
+        saved = settings.get('agent_profile_ref')
+        if agent is not None and saved not in options:
+            saved = None  # chosen for another agent
         # Without a chosen model, Codex and Claude Code run on their first connected command line.
-        ref = profile_ref or settings.get('agent_profile_ref') or (options[0] if options and agent in CLI_ADAPTERS else None)
+        ref = profile_ref or saved or (options[0] if options and kind in CLI_ADAPTERS else None)
         if ref not in options:
             raise ValueError('AGENT_MODEL_UNAVAILABLE')
         if not self.agent_model:
@@ -633,6 +644,9 @@ class ResearchWorkspace:
             return self.saves.call(method, p)
         if method in DEVELOPER_METHODS:
             return self.developer.desktop(method, p)
+        if method in AGENT_CONNECT_METHODS:
+            from memorive.research.workspace.agent_connect import AgentConnect
+            return AgentConnect(self).call(method, p)
         if method in PAPER_METHODS:
             # The research page reads papers as a client of the same project does, with the same arguments.
             from memorive.research.workspace.developer_api import validate

@@ -6,7 +6,7 @@ Memorive.i18n.define({
   // read the same in every language.
   // A file added to a conversation taken into the library, and what became of it (materials.js).
   'chat.intake.take': ['收进资料库', 'Add to library', 'ライブラリに追加'],
-  'chat.intake.take.tip': ['作为一篇论文收进资料库，按设置的处理方案制卡；附件仍留在这个对话里', 'Adds it to the library as a paper and makes its card with the processing plan in Settings; the attachment stays in this chat', '論文としてライブラリに追加し、設定の処理プランでカードを作ります。添付ファイルはこのチャットに残ります'],
+  'chat.intake.take.tip': ['收进资料库并制卡', 'Add to the library and make its card', 'ライブラリに追加してカードを作成'],
   'chat.intake.removed': ['已从资料库移出', 'Removed from the library', 'ライブラリから外されました'],
   'chat.intake.processing': ['制卡中', 'Making the card', 'カード作成中'],
   'chat.intake.ready': ['已在资料库', 'In the library', 'ライブラリにあります'],
@@ -56,5 +56,8 @@ Memorive.i18n.define({
   'chat.entry.part.col_name': ['列名', 'Column name', '列名'],
   'chat.entry.part.table': ['表格', 'Table', '表'],
   'chat.entry.outside': ['在外部查看', 'Open externally', '外部で開く'],
-  'chat.project.access': ['接入 Agent', 'Agent access', 'Agent アクセス'],
+  // The hand-off button's tip (agents.js): no Agent connected, one (its name), several (a menu of them).
+  'chat.handoff.none': ['先接入 Agent', 'Connect an Agent first', '先に Agent を接続'],
+  'chat.handoff.to': ['交给 {name}', 'Hand to {name}', '{name} に任せる'],
+  'chat.handoff': ['交给 Agent', 'Hand to an Agent', 'Agent に任せる'],
 });

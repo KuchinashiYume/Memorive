@@ -64,6 +64,14 @@ def test_everything_is_read_changed_and_read_again(ws, told):
     assert after["names"]["projects"]["default"] and json.dumps(after)
 
 
+def test_a_document_without_the_agent_of_earlier_versions_keeps_it(ws, told):
+    # The page no longer shows the hand-off agent of earlier versions; a document without it leaves it as it is.
+    seen = save(ws, read(ws), changed(read(ws), agent={"agent": "claude-code"}))
+    config = {k: v for k, v in changed(seen, conversation={"context_chars": 64000}).items() if k != "agent"}
+    after = save(ws, seen, config)
+    assert after["config"]["agent"] == seen["config"]["agent"] and after["config"]["conversation"]["context_chars"] == 64000
+
+
 def test_saving_what_was_read_writes_nothing(ws, told):
     seen = read(ws)
     seen = save(ws, seen, changed(seen, clients=[CLIENT]))
@@ -188,8 +196,9 @@ def test_each_agent_reads_the_same_command(program):
     codex = tomllib.loads(told["codex"]["text"])["mcp_servers"]["memorive"]
     claude = json.loads(told["claude-code"]["text"])["mcpServers"]["memorive"]
     (row,), = (entry["insert"] for entry in yaml.safe_load(told["deepseek-harness"]["text"]))
+    antigravity = json.loads(told["antigravity"]["text"])["mcpServers"]["memorive"]
     assert row["name"] == "@deepseek-ai/dsh-mcp-client" and (row["config"]["serverName"], row["config"]["transport"]) == ("memorive", "stdio")
-    for server in (codex, claude, row["config"]):
+    for server in (codex, claude, row["config"], antigravity):
         assert (server["command"], server["args"]) == (program, arguments)
 
 

@@ -5,7 +5,7 @@
   const chat=Memorive.chatPage,
     {q,t,create,call,status,button,dialog,field,option,syncLocks}=chat;
   const dirtyForm=new Map(),memoryChanges=new Map(),memoryExpanded=new Set();
-  const formIds=['memo-model','memo-memory-enabled','memo-interest-enabled','memo-context','memo-recent','memo-agent','memo-agent-model','memo-custom-agents','memo-desktop-agents','memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'];
+  const formIds=['memo-model','memo-memory-enabled','memo-interest-enabled','memo-context','memo-recent','memo-project-name','memo-vault','memo-memory-text','memo-memory-scope'];
   const formKey=id=>['memo-project-name','memo-vault'].includes(id)?(chat.settingsCreating?'::new-project':chat.project)+':'+id:id;
   function markDirty(id){
     const el=q('#'+id);
@@ -20,8 +20,6 @@
       if(dirtyForm.has(key)){if(el.type==='checkbox')el.checked=dirtyForm.get(key);else el.value=dirtyForm.get(key);}
     }
     syncModelPicker();
-    chat.renderAgentList(dirtyForm.get('memo-agent')||q('#memo-agent').value);
-    chat.renderAgentChoices(dirtyForm.get('memo-agent-model')||q('#memo-agent-model').value);
   }
   function renderSettings(){
     const s=chat.state.settings,select=q('#memo-model');
@@ -33,10 +31,6 @@
     q('#memo-interest-enabled').checked=s.use_recent_interests;
     q('#memo-context').value=s.context_chars;
     q('#memo-recent').value=s.recent_messages;
-    q('#memo-custom-agents').value=JSON.stringify(s.custom_agents||[]);
-    q('#memo-desktop-agents').value=JSON.stringify(s.desktop_agents||{});
-    chat.renderAgentList(s.agent);
-    chat.renderAgentChoices(s.agent_profile_ref||'');
     chat.settingsProject=chat.settingsCreating?null:chat.state.projects.find(p=>p.id===chat.project);
     q('#memo-project-name').value=chat.settingsProject?.name||'';
     q('#memo-vault').value=chat.settingsProject?.vault||'';
@@ -53,7 +47,7 @@
     chat.renderHealth().catch(()=>{});
     const feedback=q('#memo-feedback-list');
     feedback.replaceChildren();
-    if(chat.thread?.messages?.some(m=>m.knowledge_draft_issue))feedback.append(create('p',t('部分知识草稿未通过核对，回答已保留。'),'memo-inline-error'));
+    if(chat.thread?.messages?.some(m=>m.knowledge_draft_issue))feedback.append(create('p',t('部分草稿没通过核对'),'memo-inline-error'));
     feedback.classList.toggle('memo-centered-empty',!chat.state.feedback.length);
     if(!chat.state.feedback.length)feedback.append(create('p',t('尚无待审核草稿'),'memo-empty-state'));
     for(const p of chat.state.feedback){
@@ -101,15 +95,10 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   }
   async function saveSettings(){
     if(chat.saveInFlight)return {status:'BUSY'};
-    if(!chat.customAgentsValid()){
-      q('#memo-custom-error').textContent=t('请填写 Agent 名称');
-      q('#memo-custom-error').hidden=false;
-      throw Error(t('请填写 Agent 名称'));
-    }
     chat.saveInFlight=true;
     try{
     if(preferenceIds.some(id=>dirtyForm.has(id))){
-      const config={memory_enabled:q('#memo-memory-enabled').checked,use_recent_interests:q('#memo-interest-enabled').checked,context_chars:Number(q('#memo-context').value),recent_messages:Number(q('#memo-recent').value),agent:chat.effectiveAgent(),agent_profile_ref:chat.isDesktopAgent(chat.effectiveAgent())?null:q('#memo-agent-model').value||null,custom_agents:chat.customAgents().map(a=>({...a,name:a.name.trim()})),desktop_agents:chat.desktopConfigs()},
+      const config={memory_enabled:q('#memo-memory-enabled').checked,use_recent_interests:q('#memo-interest-enabled').checked,context_chars:Number(q('#memo-context').value),recent_messages:Number(q('#memo-recent').value)},
         params={config,expected_revision:chat.state.settings.revision};
       if(dirtyForm.has('memo-model')){
         config.profile_ref=q('#memo-model').value||null;
@@ -125,7 +114,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
         if(chat.thread?.id===updated.id)chat.thread=updated;
       }
       chat.modelDraftTarget=null;
-      chat.newCustomAgentId=null;
       preferenceIds.forEach(id=>dirtyForm.delete(id));
     }
     for(const [id,change] of [...memoryChanges]){
@@ -150,7 +138,6 @@ const preferenceIds=formIds.filter(id=>!['memo-project-name','memo-vault','memo-
   }
   async function revertSettings(){
     chat.modelDraftTarget=null;
-    chat.newCustomAgentId=null;
     preferenceIds.forEach(id=>dirtyForm.delete(id));
     ['memo-project-name','memo-vault'].forEach(id=>dirtyForm.delete(formKey(id)));
     memoryChanges.clear();

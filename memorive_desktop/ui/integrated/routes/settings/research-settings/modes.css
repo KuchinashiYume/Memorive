@@ -1,5 +1,5 @@
-/* Settings › Research Chat & Connections: the normal mode (four parts, one below the other), the cards it chooses from, and the
-   side panes of this page. The cards look as those of the weights page. */
+/* Settings › Research Chat: the normal mode (three parts, one below the other), the cards it chooses from, and the side panes
+   of this page. The cards look as those of the weights page. */
 #desktop-settings-preview #memo-settings-page .memo-rs-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 16px 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--yellow-indicator) 35%,var(--border-default));border-radius:10px;background:var(--yellow-bg);color:var(--yellow-text);font-size:var(--memo-size-small);line-height:1.5}
 #desktop-settings-preview #memo-settings-page .memo-rs-notice[hidden]{display:none}
 #desktop-settings-preview #memo-settings-page .memo-rs-part{display:grid;gap:12px;min-width:0;padding:18px 16px}
@@ -25,7 +25,6 @@
 #desktop-settings-preview .memo-rs-tile[aria-expanded=true]{border-color:var(--text-secondary)}
 #desktop-settings-preview .memo-rs-choice .memo-rs-tile[aria-pressed=true]::after{content:'✓';position:absolute;right:12px;top:13px;color:var(--brand)}
 #desktop-settings-preview .memo-rs-tile[data-on=true]:not([aria-disabled=true]) small{color:var(--green-text)}
-#desktop-settings-preview #memo-rs-agents .memo-rs-tile{min-height:0}
 #desktop-settings-preview .memo-rs-icon{width:22px;height:22px;margin-bottom:4px;background:var(--brand);-webkit-mask:var(--desktop-action-icon) center/contain no-repeat;mask:var(--desktop-action-icon) center/contain no-repeat}
 /* Three bars, one, two or all of them filled: how much an answer looks at. */
 #desktop-settings-preview .memo-rs-level{display:flex;align-items:flex-end;gap:3px;height:22px;margin-bottom:4px}
@@ -33,12 +32,6 @@
 #desktop-settings-preview .memo-rs-level i:nth-child(2){height:14px}
 #desktop-settings-preview .memo-rs-level i:nth-child(3){height:20px}
 #desktop-settings-preview .memo-rs-level[data-level="1"] i:nth-child(1),#desktop-settings-preview .memo-rs-level[data-level="2"] i:nth-child(-n+2),#desktop-settings-preview .memo-rs-level[data-level="3"] i{background:var(--brand)}
-#desktop-settings-preview .memo-rs-access{display:grid;gap:12px;min-width:0;padding-top:4px}
-#desktop-settings-preview .memo-rs-access[hidden]{display:none}
-#desktop-settings-preview .memo-rs-line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5}
-#desktop-settings-preview .memo-rs-line>span{min-width:0;overflow-wrap:anywhere}
-#desktop-settings-preview .memo-rs-form{display:grid;gap:8px;min-width:0}
-#desktop-settings-preview .memo-rs-form pre{margin:0;padding:12px;max-height:220px;overflow:auto;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-raised);font-family:var(--memo-font-code);font-size:var(--memo-size-small);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 #desktop-settings-preview .memo-rs-status{margin:0;font-size:var(--memo-size-small);line-height:1.5}
 #desktop-settings-preview .memo-rs-status[hidden]{display:none}
 #desktop-settings-preview .memo-rs-status[data-error=true]{color:var(--error,#b64532)}
@@ -46,16 +39,12 @@
 #desktop-settings-preview #memo-settings-page #memo-rs-code-diff{max-height:280px;overflow:auto;font-size:var(--memo-size-small)}
 #desktop-settings-preview #memo-settings-page #memo-rs-code[readonly]{cursor:not-allowed}
 /* The advanced tabs have one layer of frames: the rows'. */
-#desktop-settings-preview #memo-settings-page :is([data-memo-developer],[data-memo-skill],.memo-connections){display:grid;gap:10px;min-width:0;padding-top:4px}
+#desktop-settings-preview #memo-settings-page .memo-connections{display:grid;gap:10px;min-width:0;padding-top:4px}
 #desktop-settings-preview #memo-settings-page .memo-dev-heading{margin-block:0}
-#desktop-settings-preview #memo-settings-page #memo-dev-clients,#desktop-settings-preview #memo-settings-page #memo-skill-targets{display:grid;gap:8px}
 #desktop-settings-preview #memo-settings-page .memo-dev-empty{margin-block:0}
 /* The tab names its section already. */
 #desktop-settings-preview #memo-settings-page .memo-settings-section-heading h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#desktop-settings-preview #memo-settings-page #memo-auto-limit{max-width:100px;justify-self:end}
 #desktop-settings-preview #memo-settings-page [data-memo-mode][inert]{opacity:.55}
-#desktop-settings-preview .desktop-toolbar-icon.memo-rs-delete[data-restart-armed="true"]{flex:0 0 auto !important;width:auto !important;min-width:max-content !important;padding:0 12px !important;font-size:var(--memo-size-small) !important;white-space:nowrap}
-#desktop-settings-preview .memo-rs-delete[data-restart-armed="true"]::before{display:none}
 #desktop-settings-preview #memo-rs-names{display:grid;gap:4px;margin:0;padding:0 2px;color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.5;overflow-wrap:anywhere}
 #desktop-settings-preview #memo-rs-names code{font-family:var(--memo-font-code)}
 /* A pane's head is level with the page header (shared/research.css); its parts begin and end where those of the page do, with
@@ -69,9 +58,7 @@
 #desktop-settings-preview .memo-rs-pane .desktop-settings-form-stack>.field-label{padding:0;border:0}
 #desktop-settings-preview .memo-rs-pane .desktop-settings-form-stack>.switch-row{min-height:32px;padding:0;border:0}
 #desktop-settings-preview .memo-rs-pane .memo-actions{margin:0}
-#desktop-settings-preview .memo-rs-pane .memo-rs-group{display:grid;align-content:start;gap:4px;min-width:0}
-#desktop-settings-preview .memo-rs-pane .memo-rs-group>small{color:var(--text-secondary);font-size:var(--memo-size-small)}
-#desktop-settings-preview .memo-rs-pane .memo-rs-scopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px}
+#desktop-settings-preview .memo-rs-group{display:grid;align-content:start;gap:4px;min-width:0}
 #desktop-settings-preview .memo-rs-pane .memo-rs-source{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:10px 0;border-bottom:1px solid var(--border-subtle)}
 #desktop-settings-preview .memo-rs-pane .memo-rs-source>span:first-child{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 #desktop-settings-preview .memo-rs-pane .memo-rs-source small{color:var(--text-secondary);font-size:var(--memo-size-small)}

@@ -230,7 +230,7 @@
 #desktop-chat-preview #memo-evidence-status{padding:0 14px 10px;font-size:var(--memo-size-small);line-height:1.6}
 #desktop-chat-preview #memo-evidence-status:empty{padding:0}
 #desktop-chat-preview .memo-material-row{padding:12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-raised);margin-bottom:10px;animation:desktop-library-library-in 180ms cubic-bezier(.2,.8,.2,1)}
-#desktop-chat-preview .memo-material-row>small{display:block;color:var(--text-secondary);margin:5px 0}
+#desktop-chat-preview .memo-material-row>small{display:flex;align-items:center;gap:6px;color:var(--text-secondary);margin:5px 0}
 #desktop-chat-preview .memo-material-title{display:block;width:100%;border:0;background:transparent;text-align:left;font:inherit;font-size:var(--memo-size-small);color:var(--text-primary);padding:4px 0;cursor:pointer;overflow-wrap:anywhere}
 #desktop-chat-preview .memo-material-title:hover{color:var(--link-hover)}
 #desktop-chat-preview .memo-material-toolbar{display:flex;justify-content:flex-end;padding:7px 12px 0}
@@ -361,59 +361,59 @@
 @media(max-width:1050px){#memo-chat-page .memo-layout{--memo-history-width:244px}}
 
 /* Research content uses the main settings layout and the shared model/disclosure controls. */
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page)[hidden],
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) [hidden] { display:none!important; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) { min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) > .memo-settings-scroll { display:block; min-width:0; min-height:0; overflow:visible; padding:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-detail { min-width:0; overflow:visible; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-save-status { min-height:0; margin:0; padding:10px 16px; border-bottom:1px solid var(--border-subtle); }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-save-status:empty { display:none; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-tabs-wrap { max-width:100%; padding:12px 16px 4px; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-tabs { flex-wrap:wrap; max-width:100%; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-tabs button { flex:0 0 auto; white-space:nowrap; font-size:var(--memo-size-small); font-weight:400; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-tabs button[aria-current="page"] { background:var(--surface-raised); color:var(--text-primary); box-shadow:var(--shadow-soft); }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-tabs button:not([aria-current="page"]) { background:transparent; color:var(--text-secondary); box-shadow:none; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading { display:grid; gap:6px; margin:0; padding:12px 16px 0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading h3 { margin:0; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading h3:focus { outline:none; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading p,
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-note { margin:0; color:var(--text-secondary); font-size:var(--memo-size-small); font-weight:400; line-height:1.6; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) #memo-current-model { min-width:0; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.45; white-space:normal; overflow-wrap:anywhere; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) #memo-adjust-model { flex:0 0 auto; white-space:nowrap; writing-mode:horizontal-tb; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) :is(input.field,select.select,textarea.field) { min-width:0; max-width:100%; font-family:inherit; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) textarea.field { min-height:94px; resize:vertical; line-height:1.6; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle { appearance:none; -webkit-appearance:none; margin:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked { border-color:var(--brand); background:var(--brand); }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked::after { transform:translateX(17px); }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-disclosure-body { display:grid; gap:12px; padding:12px 0; min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-context-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-saved-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-saved-head h4 { margin:0; font-size:var(--memo-size-small); font-weight:400; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-saved-head small,
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-saved-memory .switch-copy small { color:var(--text-secondary); font-size:var(--memo-size-small); font-weight:400; line-height:1.5; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-saved-memory { min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-saved-memory > summary { gap:12px; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-saved-memory .switch-copy { min-width:0; flex:1; overflow-wrap:anywhere; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-saved-memory .switch-copy strong { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:var(--memo-size-small); font-weight:400; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-memory-detail { display:grid; gap:12px; padding:12px 0; min-width:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-memory-detail p { margin:0; font-size:var(--memo-size-small); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-memory-detail .memo-actions { flex-wrap:wrap; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-code { margin:0; padding:12px; max-height:320px; overflow:auto; border:1px solid var(--border-subtle); background:var(--surface-raised); font-family:var(--memo-font-code); font-size:var(--memo-size-small); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page)[hidden],
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) [hidden] { display:none!important; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) { min-width:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) > .memo-settings-scroll { display:block; min-width:0; min-height:0; overflow:visible; padding:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-detail { min-width:0; overflow:visible; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-save-status { min-height:0; margin:0; padding:10px 16px; border-bottom:1px solid var(--border-subtle); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-save-status:empty { display:none; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-tabs-wrap { max-width:100%; padding:12px 16px 4px; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-tabs { flex-wrap:wrap; max-width:100%; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-tabs button { flex:0 0 auto; white-space:nowrap; font-size:var(--memo-size-small); font-weight:400; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-tabs button[aria-current="page"] { background:var(--surface-raised); color:var(--text-primary); box-shadow:var(--shadow-soft); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-tabs button:not([aria-current="page"]) { background:transparent; color:var(--text-secondary); box-shadow:none; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-section-heading { display:grid; gap:6px; margin:0; padding:12px 16px 0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-section-heading h3 { margin:0; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-section-heading h3:focus { outline:none; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-section-heading p,
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-note { margin:0; color:var(--text-secondary); font-size:var(--memo-size-small); font-weight:400; line-height:1.6; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) #memo-current-model { min-width:0; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.45; white-space:normal; overflow-wrap:anywhere; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) #memo-adjust-model { flex:0 0 auto; white-space:nowrap; writing-mode:horizontal-tb; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) :is(input.field,select.select,textarea.field) { min-width:0; max-width:100%; font-family:inherit; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) textarea.field { min-height:94px; resize:vertical; line-height:1.6; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle { appearance:none; -webkit-appearance:none; margin:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked { border-color:var(--brand); background:var(--brand); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked::after { transform:translateX(17px); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-disclosure-body { display:grid; gap:12px; padding:12px 0; min-width:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-context-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-saved-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-saved-head h4 { margin:0; font-size:var(--memo-size-small); font-weight:400; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-saved-head small,
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-saved-memory .switch-copy small { color:var(--text-secondary); font-size:var(--memo-size-small); font-weight:400; line-height:1.5; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-saved-memory { min-width:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-saved-memory > summary { gap:12px; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-saved-memory .switch-copy { min-width:0; flex:1; overflow-wrap:anywhere; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-saved-memory .switch-copy strong { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:var(--memo-size-small); font-weight:400; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-memory-detail { display:grid; gap:12px; padding:12px 0; min-width:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-memory-detail p { margin:0; font-size:var(--memo-size-small); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-memory-detail .memo-actions { flex-wrap:wrap; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-code { margin:0; padding:12px; max-height:320px; overflow:auto; border:1px solid var(--border-subtle); background:var(--surface-raised); font-family:var(--memo-font-code); font-size:var(--memo-size-small); line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
 @container (max-width:380px) {
-  #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-context-fields { grid-template-columns:1fr; }
+  #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-context-fields { grid-template-columns:1fr; }
 }
 
 /* Shared rhythm: single padded stack, compact rows, no duplicate card padding. */
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .desktop-settings-form-stack{gap:10px;padding:12px 15px}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .desktop-settings-form-group{display:grid;gap:10px;padding:12px 14px}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .field-label{gap:6px;line-height:1.4;margin:0}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .switch-row{min-height:46px;box-sizing:border-box;padding:10px 12px}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .switch-copy strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .switch-copy span{margin-top:3px;line-height:1.4}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-details{margin:0;padding:0 12px}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-details>summary{min-height:44px;padding:10px 12px;box-sizing:border-box}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-disclosure-body{gap:10px;padding:2px 0 12px}
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page) .memo-settings-section-heading{padding-top:8px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .desktop-settings-form-stack{gap:10px;padding:12px 15px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .desktop-settings-form-group{display:grid;gap:10px;padding:12px 14px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .field-label{gap:6px;line-height:1.4;margin:0}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .switch-row{min-height:46px;box-sizing:border-box;padding:10px 12px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .switch-copy strong{font-size:var(--memo-size-small);font-weight:400;line-height:1.35}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .switch-copy span{margin-top:3px;line-height:1.4}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-details{margin:0;padding:0 12px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-details>summary{min-height:44px;padding:10px 12px;box-sizing:border-box}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-disclosure-body{gap:10px;padding:2px 0 12px}
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-section-heading{padding-top:8px}
 #desktop-settings-preview #memo-weight-inherit-row{border:0;background:none;padding:6px 0;min-height:34px}
 
 /* A slider: its name, the track and the value on one row (the range is in the hover text). */

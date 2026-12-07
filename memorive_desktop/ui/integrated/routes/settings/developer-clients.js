@@ -1,208 +1,296 @@
-/* Settings › Research Chat & Connections › Advanced Configuration › Access: the external clients, what each may do (edited in a
-   side pane), and the automation they may start. Saved with the page. Publishes Memorive.developerClients. */
+/* Settings › Agent 接入 (#memo-agent-access-page): the agents that may read Memorive; the research Q&A page hands
+   questions to those connected (routes/chat/agents.js). It follows the settings page's three modes (model-picker.js,
+   scope 'agent-access') and is laid out as 本地模型 (settings.js, renderLocalModels):
+     normal     the search button finds the agents on this computer; 添加 adds another one by its name. Each agent is a
+                card with its switch: on connects it (it reads every project), off disconnects it. An agent Memorive
+                cannot add itself to gets, once on, a button that copies what to put into the agent.
+     advanced   the same cards, each on one with the copy button, opening to the agent's permission (read only,
+                continue, draft). Folded below: the automation clients may start.
+     developer  the whole configuration as JSON: every client and permission, and the automation. A client taken out
+                of it is deleted on save.
+   A client is what Memorive's MCP server knows an agent by (research/workspace/developer_api.py): its name, whether it
+   is on, its agent, its projects (['*']: every project), library connections and permissions. A card is an agent's
+   first client; more clients of one agent, made by earlier versions, are seen in the JSON.
+   The switches, 添加 and removing act at once (agents, below); a permission and the JSON wait for the settings page's
+   save (participant 'developer-access').
+   Publishes Memorive.developerClients (load, save, discard, openClients, inspect) and Memorive.agentAccess (open,
+   clients). */
 (() => {
  'use strict';
- const q=s=>document.querySelector(s),t=s=>Memorive.app?.translate?.(s)||s;
- const call=(m,p={})=>Memorive.service.call(m,p),
-   el=(tag,text,cls)=>{
-     const n=document.createElement(tag);
-     if(text!==null)n.textContent=t(text);
-     if(cls)n.className=cls;
-     return n;
-   };
- const i18n=Memorive.i18n;
- // What a client may do, in the groups its editor shows.
- const groups={
-   'rs.client.read':{read:'读取与检索',events:'读取事件'},
-   'rs.client.write':{import:'导入资料',draft:'提交知识草稿',export:'导出结果',writeback:'回写笔记',work:'读写项目工作记忆（测试版）'},
-   'rs.client.act':{automation:'提交自动化任务',model:'允许模型调用'}};
- const agents={codex:'Codex','claude-code':'Claude Code','deepseek-harness':'DeepSeek Harness'};
- const fields=['name','enabled','agent','projects','connection_ids','scopes'];
+ const page=document.getElementById('memo-agent-access-page');
+ if(!page||Memorive.agentAccess)return;
+ const q=s=>document.querySelector(s),t=s=>Memorive.app?.translate?.(s)||s,i18n=Memorive.i18n;
+ const call=(m,p={})=>Memorive.service.call(m,p);
+ const el=(tag,cls='',key='',values=null)=>{
+   const n=document.createElement(tag);
+   if(cls)n.className=cls;
+   if(key)i18n.set(n,key,values);
+   return n;
+ };
+ const plain=(n,text)=>{  // a name: not translated
+   n.textContent=text;
+   n.dataset.desktopNoTranslate='true';
+   return n;
+ };
+ // The agents whose form has words of its own for where it goes (rs.form.where.*; the forms: agent_forms.py).
+ const WHERE=['codex','claude-code','deepseek-harness'];
+ const FIELDS=['name','enabled','agent','projects','connection_ids','scopes'],SCHEMA='MemoAgentAccess-v1';
  const states={UNAVAILABLE:'历史记录已移除',PAUSED:'已暂停',CANCELLING:'正在取消',QUEUED:'排队中',RUNNING:'执行中',DISPATCHED:'已交给处理流程',COMPLETE:'已完成',ERROR:'失败',CANCELLED:'已取消',INTERRUPTED:'已中断'};
- let data=null,drafts=new Map(),editing=null,pane=null,automation=null,autoDirty=false,loading=false;
- const dirty=()=>drafts.size>0||autoDirty,sync=()=>Memorive.settingsBridge?.syncSaveState();
- function status(text,error=false,scope='clients'){
+ // data: memo.developer_state; presets: the permission presets (memo.research_settings); found: the rows of the
+ // table (memo.agent_detect), null before the first look, finding while one runs or after it failed. drafts: the changed clients
+ // by id, 'new:…' for those to add; removed: the saved ones to delete. failed: the cards whose last switch failed, with
+ // why (a message, see why). opened: the card open in advanced mode. code: the JSON as typed in developer mode while it
+ // differs from what the drafts give, and whether it is wrong.
+ let data=null,presets=[],found=null,finding=null,drafts=new Map(),removed=new Set(),failed=new Map(),opened=null,
+   automation=null,autoDirty=false,loading=null,mode='normal',code={text:null,error:false};
+ const dirty=()=>drafts.size>0||removed.size>0||autoDirty,sync=()=>Memorive.settingsBridge?.syncSaveState();
+ function status(key,error=false,scope='clients',values=null){
    const n=q(scope==='clients'?'#memo-dev-status':'#memo-auto-status');
-   n.textContent=t(text);
-   n.hidden=!text;
+   i18n.set(n,key||null,values);
+   if(!key)n.textContent='';
+   n.hidden=!key;
    n.dataset.error=String(error);
  }
- const fail=(e,scope='clients')=>status(String(e).includes('REVISION_CONFLICT')?'设置已变化，请重新载入后修改':String(e).includes('CLIENT_DISABLED')?'请先保存并启用此接入':'操作未完成，请检查设置后重试',true,scope);
- function button(label,icon,action){
-  const b=el('button',null,'icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-'+icon);
-  b.type='button';
-  b.setAttribute('aria-label',t(label));
-  b.dataset.desktopTip=t(label);
-  b.addEventListener('click',()=>Promise.resolve(action()).catch(fail));
-  return b;
+ const fail=(e,scope='clients')=>status(String(e).includes('REVISION_CONFLICT')?'aa.fail.conflict':'aa.fail',true,scope);
+ // Why a switch or 添加 did not finish (the row's error and detail, agent_connect.Failed): what Memorive was doing, then
+ // the first line the agent, its config file or Windows gave; an error without words of its own keeps the general one.
+ const WHY={AGENT_COMMAND_FAILED:'aa.fail.command',AGENT_CONFIG_FAILED:'aa.fail.config',
+   SKILL_INSTALL_FAILED:'aa.fail.skill',SKILL_REMOVE_FAILED:'aa.fail.skill.remove',AGENT_COMMAND_UNSAFE:'aa.fail.unsafe'};
+ function why(row){
+   const what=WHY[row.error];
+   if(!what)return {key:'aa.fail',values:null};
+   return row.detail?{key:'aa.fail.why',values:{what:{key:what},detail:row.detail}}:{key:what,values:null};
  }
- function checkbox(label,key,checked,onchange){
-  const row=el('label',null,'memo-dev-check'),box=el('input',null,'desktop-batch-check');
-  box.type='checkbox';
-  box.checked=checked;
-  box.dataset.value=key;
-  box.addEventListener('change',()=>onchange(box.checked));
-  row.append(box,el('span',label));
-  return row;
+ function copyText(text){
+  const area=document.createElement('textarea');
+  area.value=text;
+  area.style.cssText='position:fixed;opacity:0';
+  document.body.append(area);
+  area.select();
+  const done=document.execCommand('copy');
+  area.remove();
+  if(!done)throw Error('COPY_FAILED');
  }
- function mark(key,row){
-   drafts.set(key,row);
+
+ const pick=c=>Object.fromEntries(FIELDS.map(k=>[k,c[k]]));
+ const same=(a,b)=>JSON.stringify(pick(a))===JSON.stringify(pick(b));
+ // The clients as they will be saved: the saved ones with their changes, less those to delete, then the new ones.
+ function clients(){
+   return [...data.clients.filter(c=>!removed.has(c.id)).map(c=>({...c,...drafts.get(c.id),key:c.id})),
+     ...[...drafts].filter(([key])=>key.startsWith('new:')).map(([key,d])=>({...d,key}))];
+ }
+ // A change to a client; a change back to what is saved is none.
+ function put(key,value){
+   const saved=data.clients.find(c=>c.id===key);
+   if(saved&&same(saved,value))drafts.delete(key);
+   else drafts.set(key,pick(value));
    sync();
    status('');
  }
- function renderClients(){
-  const list=q('#memo-dev-clients');
-  list.replaceChildren();
-  for(const saved of data.clients){
-   const c=drafts.get(saved.id)||saved,row=el('div',null,'desktop-settings-control-row memo-dev-client');
-   row.dataset.clientId=c.id;
-   const text=el('span',null),name=el('strong',c.name);
-   name.dataset.desktopNoTranslate='true';
-   const about=el('small',null);
-   const allowed=el('span',null);
-   i18n.set(allowed,Memorive.researchSettings.accessName(c));
-   about.append(Object.assign(document.createElement('span'),{textContent:[agents[c.agent]===c.name?'':agents[c.agent],...c.projects.map(id=>data.projects.find(p=>p.id===id)?.name||id)].filter(Boolean).join(' · ')}),' · ',allowed);
-   about.firstChild.dataset.desktopNoTranslate='true';
-   if(drafts.has(c.id)){
-     const wait=el('span',null);
-     i18n.set(wait,'rs.client.unsaved');
-     about.append(' · ',wait);
-   }
-   text.append(name,about);
-   const actions=el('span',null,'desktop-settings-inline');
-   const enabled=el('button',null,'switch');
-   enabled.type='button';
-   enabled.setAttribute('role','switch');
-   enabled.setAttribute('aria-label',t('启用接入')+' · '+c.name);
-   enabled.setAttribute('aria-checked',String(c.enabled));
-   enabled.onclick=()=>{
-     mark(c.id,{...c,enabled:!c.enabled});
-     renderClients();
-   };
-   const edit=button('编辑接入','edit',()=>editClient(c,edit));
-   const copy=button('复制接入配置','copy',()=>copyConfig(c));
-   copy.disabled=!c.enabled||drafts.has(c.id);
-   actions.append(enabled,edit,copy);
-   row.append(text,actions);
-   list.append(row);
-  }
-  if(!data.clients.length)list.append(el('p','添加需要接入的本地工具','memo-dev-empty'));
- }
- // A client is edited in a side pane; what is changed waits to be saved with the page.
- function editClient(c=null,origin=q('#memo-dev-add')){
-  const id=c?.id||'new',saved=c?data.clients.find(row=>row.id===id):null;
-  const value=structuredClone(drafts.get(id)||c||{name:'',enabled:true,agent:'',projects:[Memorive.chat?.inspect().project||'default'],connection_ids:[],scopes:['read','events'],revision:0});
-  value.agent??='';
-  const change=(key,next)=>{
-    value[key]=next;
-    mark(id,value);
-    renderClients();
-    renderForm();
-  };
-  const part=key=>{
-    const box=el('div',null,'memo-rs-group'),title=el('span',null,'field-label');
-    i18n.set(title,key);
-    box.append(title);
-    return box;
-  };
-  const toggle=(key,item,on)=>change(key,on?[...new Set([...value[key],item])]:value[key].filter(i=>i!==item));
-  const {body,actions,pane:opened}=Memorive.researchSettings.openPane(i18n.text(c?'rs.client.edit':'rs.client.new'),origin,
-   {name:'client',own:'#settings-save,#settings-revert,#memo-dev-add,#memo-dev-clients .desktop-action-edit',again:()=>editClient(c&&data.clients.find(row=>row.id===id)||null)});
-  i18n.set(opened.querySelector('h3'),c?'rs.client.edit':'rs.client.new');
-  pane=opened;
-  editing=id;
-  const name=el('input',null,'field'),nameBox=el('label',null,'field-label'),nameTitle=el('span',null);
-  i18n.set(nameTitle,'rs.client.name');
-  name.id='memo-dev-name';
-  name.maxLength=100;
-  name.autocomplete='off';
-  name.value=value.name;
-  name.oninput=()=>change('name',name.value);
-  nameBox.append(nameTitle,name);
-  const agent=el('select',null,'select'),agentBox=el('label',null,'field-label'),agentTitle=el('span',null),other=el('option',null);
-  i18n.set(agentTitle,'rs.client.agent');
-  i18n.set(other,'rs.client.agent.other');
-  other.value='';
-  agent.append(...Object.entries(agents).map(([key,label])=>new Option(label,key)),other);
-  agent.value=value.agent;
-  agent.onchange=()=>change('agent',agent.value);
-  agentBox.append(agentTitle,agent);
-  const projects=part('rs.client.projects'),projectGrid=el('div',null,'memo-dev-grid');
-  projectGrid.append(...data.projects.map(p=>checkbox(p.name,p.id,value.projects.includes(p.id),on=>toggle('projects',p.id,on))));
-  projects.append(projectGrid);
-  const connections=part('rs.client.connections'),connectionGrid=el('div',null,'memo-dev-grid');
-  connectionGrid.append(...data.connections.map(k=>checkbox(k.name+' · '+(data.projects.find(p=>p.id===k.project)?.name||k.project),k.id,value.connection_ids.includes(k.id),on=>toggle('connection_ids',k.id,on))));
-  if(!data.connections.length){
-    const none=el('small',null);
-    i18n.set(none,'rs.client.connections.none');
-    connectionGrid.append(none);
-  }
-  connections.append(connectionGrid);
-  const allowed=el('div',null,'memo-rs-scopes');
-  allowed.append(...Object.entries(groups).map(([key,scopes])=>{
-    const box=part(key);
-    box.append(...Object.entries(scopes).map(([scope,label])=>checkbox(label,scope,value.scopes.includes(scope),on=>toggle('scopes',scope,on))));
-    return box;
-  }));
-  const form=part('rs.client.forms'),formBody=el('div',null);
-  form.append(formBody);
-  async function renderForm(){
-    const now=drafts.has(id)?null:saved;
-    if(!now?.enabled){
-      const later=el('small',null);
-      i18n.set(later,'rs.client.forms.later');
-      return formBody.replaceChildren(later);
-    }
-    const shown=await formOf(now);
-    if(opened.isConnected)formBody.replaceChildren(Memorive.researchSettings.formBlock(shown,now.agent||'other'));
-  }
-  body.append(nameBox,agentBox,projects,connections,allowed,form);
-  if(saved){
-    const remove=button('删除接入','trash',async()=>{
-      if(!Memorive.controls.confirmAction(remove,'client-'+id,i18n.text('rs.client.delete.sure')))return;
-      await call('memo.developer_delete',{client_id:id,expected_revision:saved.revision});
-      drafts.delete(id);
-      closeEditor();
-      sync();
-      await load();
-    });
-    remove.classList.add('memo-rs-delete');
-    i18n.set(remove,'rs.client.delete',null,'aria-label');
-    i18n.set(remove,'rs.client.delete',null,'tip');
-    actions.append(remove);
-  }
-  opened.addEventListener('desktop:pane-closed',()=>{
-    if(pane!==opened)return;
-    pane=null;
-    editing=null;
-    if(id==='new'&&!drafts.get('new')?.name.trim()){
-      drafts.delete('new');
-      sync();
-    }
-  });
-  renderForm().catch(fail);
-  name.focus();
- }
- // For good: the right panel button does not open it anew.
- const closeEditor=()=>{
-  if(!pane)return;
-  Memorive.research.close();
-  Memorive.research.forget();
+ const sameScopes=(a,b)=>a.length===b.length&&a.every(s=>b.includes(s));
+ const presetOf=c=>presets.find(p=>sameScopes(p.scopes,c.scopes))||null;
+ const presetLabel=c=>presetOf(c)?'rs.access.'+presetOf(c).id:'rs.access.own';
+
+ // The agent calls, in one place (research/workspace/agent_connect.py): the table's rows (an agent of
+ // skill_install.AGENTS that is here or has an access, then those added by name), switching one on and off, adding one
+ // by its name; removing a row deletes its accesses. Switching on also installs the memo-research Skill and has the
+ // agent add Memorive by its own command or config file; a row without either gives the form to copy.
+ const agents={
+  find:async()=>(await call('memo.agent_detect')).agents,
+  connect:r=>call('memo.agent_connect',{id:r.id}),
+  disconnect:r=>call('memo.agent_disconnect',{id:r.id}),
+  add:name=>call('memo.agent_add',{name}),
+  async remove(r){
+    for(const c of data.clients.filter(c=>c.id===r.client_id||r.agent&&c.agent===r.agent))
+      await call('memo.developer_delete',{client_id:c.id,expected_revision:c.revision});
+  },
  };
- function valid(){
-  for(const d of drafts.values()){
-   if(!d.name.trim()||!d.projects.length||d.connection_ids.some(id=>!d.projects.includes(data.connections.find(c=>c.id===id)?.project)))return false;
+ // The cards: the table's rows, each with its client as it will be saved.
+ function rows(){
+  const mine=new Map(clients().map(c=>[c.key,c]));
+  return (found||[]).map(r=>({...r,key:r.id,c:r.client_id&&mine.get(r.client_id)||null}));
+ }
+ // A switch, removing: done at once, then everything read again. Why it failed stays on the card's dot and in the line
+ // below the cards, since the table read again no longer has it.
+ async function act(what,r){
+  try{
+   const row=await agents[what](r);
+   if(row?.error){
+     const w=why(row);
+     failed.set(r.key,w);
+     status(w.key,true,'clients',w.values);
+   }else{
+     failed.delete(r.key);
+     status('');
+   }
+  }catch(e){
+   failed.set(r.key,{key:'aa.fail',values:null});
+   fail(e);
   }
-  return !autoDirty||(Number.isInteger(automation.max_queued)&&automation.max_queued>=1&&automation.max_queued<=100);
+  await Promise.all([load(),find()]);
+  sync();
  }
- // What goes into the agent's own configuration: its form, or the general one of MCP.
- async function formOf(c){
-   const value=await call('memo.developer_config',{client_id:c.id});
-   return value.forms[c.agent]||{format:'json',file:'',text:JSON.stringify(value.mcp,null,2)+'\n'};
+ async function add(){
+  const input=q('#memo-aa-add-name'),name=input.value.trim();
+  if(!name)return input.focus();
+  if(rows().some(r=>r.name.toLowerCase()===name.toLowerCase()))return status('aa.add.exists',true);
+  try{
+   const row=await agents.add(name);
+   input.value='';
+   if(row?.error){  // a known agent added by its name whose switch failed: its card stays, off, with why
+     const w=why(row);
+     failed.set(row.id,w);
+     status(w.key,true,'clients',w.values);
+   }else status('');
+  }catch(e){fail(e);}
+  await Promise.all([load(),find()]);
  }
- async function copyConfig(c){
-   Memorive.researchSettings.copyText((await formOf(c)).text);
-   status('已复制');
+
+ // The parts of a card. data-focus names the control that has the focus when the cards are drawn again.
+ function iconButton(action,key,focus,click,tone='soft'){
+  const b=el('button',`icon-button desktop-toolbar-icon desktop-toolbar-${tone} desktop-action-${action}`);
+  b.type='button';
+  b.dataset.focus=focus;
+  i18n.set(b,key,null,'aria-label');
+  i18n.set(b,key,null,'tip');
+  b.addEventListener('click',click);
+  return b;
+ }
+ function switchButton(on,label,focus,flip){
+  const b=el('button','switch');
+  b.type='button';
+  b.dataset.focus=focus;
+  b.setAttribute('role','switch');
+  b.setAttribute('aria-checked',String(on));
+  b.setAttribute('aria-label',label);
+  b.addEventListener('click',()=>Memorive.controls.busy(b,()=>flip(!on)));
+  return b;
+ }
+ // What goes into the agent's own configuration (the row's form); the tip then says where.
+ function copyButton(r,focus){
+  const b=iconButton('copy','rs.form.copy',focus,()=>Promise.resolve().then(()=>{
+    copyText(r.form.text);
+    i18n.set(b,'rs.form.where.'+(WHERE.includes(r.agent)?r.agent:'other'),{file:r.form.file},'tip');
+  }).catch(fail));
+  return b;
+ }
+ const toggle=key=>{
+  opened=opened===key?null:key;
+  render();
+ };
+ // Advanced mode: the permission of a card's client, below it.
+ function permission(r){
+  const c=r.c,detail=el('div','desktop-settings-api-detail'),inner=el('div','desktop-settings-api-detail-inner'),
+    row=el('div','desktop-settings-control-row'),choices=el('div','segmented'),current=presetOf(c)?.id;
+  choices.setAttribute('role','radiogroup');
+  i18n.set(choices,'aa.scopes',null,'aria-label');
+  choices.append(...presets.map(p=>{
+    const b=el('button','','rs.access.'+p.id);
+    b.type='button';
+    b.dataset.focus='access:'+r.key+':'+p.id;
+    b.setAttribute('role','radio');
+    b.setAttribute('aria-checked',String(p.id===current));
+    i18n.set(b,`rs.access.${p.id}.about`,null,'tip');
+    b.addEventListener('click',()=>{
+      put(c.key,{...c,scopes:[...p.scopes]});
+      render();
+    });
+    return b;
+  }));
+  row.append(el('span','','aa.scopes'),choices);
+  inner.append(row);
+  detail.append(inner);
+  return detail;
+ }
+ // One agent: its state, its name (in advanced mode with its permission), the copy button, the remove button of one
+ // not found, the permission button (advanced mode) and the switch.
+ function card(r){
+  const c=r.c,on=r.connected,open=mode==='advanced'&&!!c&&opened===r.key;
+  const box=el('article','desktop-settings-api-card'),head=el('div','desktop-settings-api-summary'),
+    dot=el('span','status-dot '+(failed.has(r.key)?'red':on?'green':'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
+    actions=el('span','desktop-settings-inline');
+  box.dataset.agent=r.key;
+  const bad=failed.get(r.key);
+  i18n.set(dot,bad?bad.key:on?'aa.on':'aa.off',bad?.values||null,'tip');
+  copy.append(plain(el('strong'),r.name));
+  if(mode==='advanced'&&c)copy.append(el('small','',presetLabel(c)));
+  if(r.form)actions.append(copyButton(r,'copy:'+r.key));
+  if(!r.found)actions.append(iconButton('trash','aa.remove','remove:'+r.key,()=>act('remove',r),'ghost'));
+  if(mode==='advanced'){
+    const b=iconButton('sliders','aa.scopes','open:'+r.key,()=>toggle(r.key));
+    b.disabled=!c;
+    b.setAttribute('aria-expanded',String(open));
+    actions.append(b);
+  }
+  actions.append(switchButton(on,r.name,'switch:'+r.key,value=>act(value?'connect':'disconnect',r)));
+  head.append(dot,copy,actions);
+  box.append(head);
+  if(mode==='advanced'&&c){
+    head.setAttribute('aria-expanded',String(open));
+    head.addEventListener('click',e=>{if(!e.target.closest('button'))toggle(r.key);});
+    box.append(permission(r));
+  }
+  return box;
+ }
+ // The line above the cards: looking, the look failed, or how many agents were found and are connected.
+ function summary(){
+  const on=(found||[]).filter(r=>r.connected).length;
+  q('#memo-aa-dot').className='status-dot '+(finding==='busy'?'blue running':finding==='failed'?'red':on?'green':'yellow');
+  i18n.set(q('#memo-aa-found'),finding==='busy'?'aa.found.busy':finding==='failed'?'aa.found.failed':'aa.found',
+    {found:(found||[]).filter(r=>r.found).length,on});
+ }
+ function render(){
+  const list=q('#memo-aa-list'),focus=list.contains(document.activeElement)?document.activeElement.dataset.focus:null;
+  list.replaceChildren(...rows().map(card));
+  if(focus)list.querySelector(`[data-focus="${CSS.escape(focus)}"]`)?.focus();
+  summary();
+  if(mode==='developer')renderCode();
+ }
+ async function find(){
+  finding='busy';
+  summary();
+  try{
+   found=await agents.find();
+   finding=null;
+  }catch{finding='failed';}
+  if(data)render();else summary();
+ }
+
+ // Developer mode: the clients and the automation as JSON, typed over; what parses becomes the drafts.
+ const asJSON=(list,auto)=>JSON.stringify({schema_version:SCHEMA,clients:list.map(c=>({...(c.key?.startsWith('new:')?{}:{id:c.id}),...pick(c)})),
+   automation:{enabled:auto.enabled,max_queued:auto.max_queued}},null,2);
+ function renderCode(){
+  const input=q('#memo-aa-code'),text=code.text??asJSON(clients(),automation);
+  if(input.value!==text)input.value=text;
+  Memorive.settingsBridge?.renderCodeEditor({input,highlight:q('#memo-aa-code-highlight'),lines:q('#memo-aa-code-lines')});
+ }
+ const strings=v=>Array.isArray(v)&&v.every(i=>typeof i==='string');
+ // The JSON's shape: the save checks what the clients may name (memo.developer_save).
+ function adopt(text){
+  const d=JSON.parse(text),saved=new Map(data.clients.map(c=>[c.id,c])),seen=new Set();
+  if(Object.keys(d).sort().join()!=='automation,clients,schema_version'||d.schema_version!==SCHEMA||!Array.isArray(d.clients)
+    ||typeof d.automation?.enabled!=='boolean'||!Number.isInteger(d.automation.max_queued))throw Error('CLIENT_SETTINGS_INVALID');
+  const next=d.clients.map(c=>{
+    const own={agent:'',connection_ids:[],...c};
+    if(Object.keys(c).some(k=>k!=='id'&&!FIELDS.includes(k))||'id' in c&&(!saved.has(c.id)||seen.has(c.id))
+      ||typeof own.name!=='string'||typeof own.enabled!=='boolean'||typeof own.agent!=='string'
+      ||!strings(own.projects)||!strings(own.connection_ids)||!strings(own.scopes))throw Error('CLIENT_SETTINGS_INVALID');
+    seen.add(c.id);
+    return own;
+  });
+  drafts.clear();
+  removed=new Set([...saved.keys()].filter(id=>!seen.has(id)));
+  next.forEach((c,i)=>{
+    if(!c.id)drafts.set('new:'+i,pick(c));
+    else if(!same(saved.get(c.id),c))drafts.set(c.id,pick(c));
+  });
+  automation={...automation,enabled:d.automation.enabled,max_queued:d.automation.max_queued};
+  autoDirty=automation.enabled!==data.automation.enabled||automation.max_queued!==data.automation.max_queued;
+ }
+
+ function valid(){
+  return !code.error&&clients().every(c=>c.name.trim()&&c.projects.length)
+    &&(!autoDirty||Number.isInteger(automation.max_queued)&&automation.max_queued>=1&&automation.max_queued<=100);
  }
  function renderAutomation(){
   q('#memo-auto-enabled').setAttribute('aria-checked',String(automation.enabled));
@@ -210,58 +298,95 @@
   const list=q('#memo-auto-jobs');
   list.replaceChildren();
   for(const job of data.jobs){
-    const row=el('div',null,'desktop-settings-control-row');
-    row.append(el('span',data.clients.find(c=>c.id===job.client_id)?.name||'自动化任务'),el('small',states[job.status]||job.status));
+    const row=el('div','desktop-settings-control-row'),who=el('span'),state=el('small');
+    who.textContent=t(data.clients.find(c=>c.id===job.client_id)?.name||'自动化任务');
+    state.textContent=t(states[job.status]||job.status);
+    row.append(who,state);
     list.append(row);
   }
-  if(!data.jobs.length)list.append(el('p','暂无自动化任务','memo-dev-empty'));
+  if(!data.jobs.length){
+    const none=el('p','memo-dev-empty');
+    none.textContent=t('暂无自动化任务');
+    list.append(none);
+  }
  }
- async function load(){
-  if(loading)return;
-  loading=true;
-  try{
-    data=await call('memo.developer_state');
+ function load(){
+  loading??=(async()=>{
+    const [state,settings]=await Promise.all([call('memo.developer_state'),call('memo.research_settings')]);
+    // Clients saved by earlier versions may leave out their agent.
+    data={...state,clients:state.clients.map(c=>({agent:'',connection_ids:[],...c}))};
+    presets=settings.presets.access;
     q('#memo-api-version').textContent=`API ${data.api_version} · MCP / ${data.transport}`;
     if(!autoDirty)automation=structuredClone(data.automation);
-    renderClients();
+    render();
     renderAutomation();
-  }
-  finally{loading=false;}
+  })().finally(()=>{loading=null;});
+  return loading;
  }
  async function save(){
   if(!valid())throw Error('CLIENT_SETTINGS_INVALID');
+  const revision=id=>data.clients.find(c=>c.id===id).revision;
   try{
-   for(const [id,d] of [...drafts]){
-    const config=Object.fromEntries(fields.map(k=>[k,d[k]??'']));
-    await call('memo.developer_save',{config,client_id:id==='new'?null:id,expected_revision:d.revision||0});
-    drafts.delete(id);
-    if(editing===id)closeEditor();
+   for(const id of [...removed]){
+    await call('memo.developer_delete',{client_id:id,expected_revision:revision(id)});
+    removed.delete(id);
+   }
+   for(const [key,d] of [...drafts]){
+    const added=key.startsWith('new:');
+    await call('memo.developer_save',{config:d,client_id:added?null:key,expected_revision:added?0:revision(key)});
+    drafts.delete(key);
    }
    if(autoDirty){
      automation=await call('memo.automation_save',{config:{enabled:automation.enabled,max_queued:automation.max_queued},expected_revision:automation.revision});
      autoDirty=false;
    }
+   code.text=null;
    await load();
    status('');
    status('',false,'automation');
    return {status:'PASS'};
   }catch(e){
-    fail(e,autoDirty?'automation':'clients');
+    fail(e,autoDirty&&!drafts.size&&!removed.size?'automation':'clients');
     throw e;
   }finally{sync();}
  }
  async function discard(){
    drafts.clear();
+   removed.clear();
    autoDirty=false;
-   closeEditor();
+   code={text:null,error:false};
+   status('');
    await load();
    sync();
  }
- const openClients=()=>Memorive.researchSettings.open('advanced','access');
+ // What the page shows in each mode; leaving developer mode drops JSON that does not parse.
+ function view(){
+  if(mode!=='developer')code={text:null,error:false};
+  for(const n of page.querySelectorAll('[data-aa-modes]'))n.hidden=!n.dataset.aaModes.split(' ').includes(mode);
+  if(data)render();
+ }
+ // The section opened: read, and the agents looked for the first time.
+ function opening(){
+  const read=load();
+  if(!found&&finding!=='busy')void find();
+  return read;
+ }
+ async function open(){
+   Memorive.app.activate('settings');
+   q('.desktop-settings-category[data-category="agent-access"]').click();
+   await opening();
+   q('#settings-primary').scrollTop=0;
+ }
  function init(){
   // A save puts every button of the page back to what it was before.
-  Memorive.settingsBridge.registerSaveParticipant('developer-access',{isDirty:dirty,validate:valid,save,discard,afterUnlock:()=>{if(data)renderClients();}});
-  q('#memo-dev-add').onclick=()=>editClient();
+  Memorive.settingsBridge.registerSaveParticipant('developer-access',{isDirty:dirty,validate:valid,save,discard,afterUnlock:()=>{if(data)render();}});
+  q('#memo-aa-detect').onclick=()=>Memorive.controls.busy(q('#memo-aa-detect'),find);
+  q('#memo-aa-add').onclick=()=>Memorive.controls.busy(q('#memo-aa-add'),add);
+  q('#memo-aa-add-name').addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    e.preventDefault();
+    q('#memo-aa-add').click();
+  });
   q('#memo-auto-enabled').onclick=()=>{
     automation.enabled=q('#memo-auto-enabled').getAttribute('aria-checked')==='true';
     autoDirty=true;
@@ -276,18 +401,57 @@
     await load();
     status('',false,'automation');
   }catch(e){fail(e,'automation');}});
-  q('#memo-dev-refresh').onclick=()=>Memorive.controls.busy(q('#memo-dev-refresh'),load).catch(fail);
   q('#memo-api-sdk').onclick=()=>window.pywebview.api.open_developer_sdk().catch(fail);
-  q('#memo-api-clients-link').onclick=openClients;
-  for(const parent of document.querySelectorAll('[data-memo-developer]')){
-   for(const event of ['input','change'])parent.addEventListener(event,e=>e.stopPropagation());
-  }
-  window.addEventListener('desktop:research-settings-tab',e=>{if(e.detail.tab==='access')load().catch(fail);});
+  q('#memo-api-clients-link').onclick=()=>open();
+  const input=q('#memo-aa-code');
+  input.addEventListener('input',()=>{
+    code.text=input.value;
+    try{
+      adopt(code.text);
+      code.error=false;
+    }catch{code.error=true;}
+    status(code.error?'aa.code.invalid':'',code.error);
+    sync();
+    renderCode();
+  });
+  input.addEventListener('scroll',renderCode);
+  q('#memo-aa-code-format').onclick=()=>{
+    if(code.error)return;
+    code.text=null;
+    renderCode();
+  };
+  q('#memo-aa-code-diff-toggle').onclick=()=>{
+    const body=q('#memo-aa-code-diff-body'),toggle=q('#memo-aa-code-diff-toggle');
+    body.hidden=!body.hidden;
+    toggle.setAttribute('aria-expanded',String(!body.hidden));
+    if(body.hidden)return;
+    body.replaceChildren(...Memorive.settingsBridge.codeDiff(asJSON(data.clients,data.automation),input.value).map(r=>{
+      const line=el('div','desktop-settings-diff-row desktop-settings-diff-'+r.kind),text=el('code');
+      line.append(plain(el('span'),r.marker),plain(text,r.text||' '));
+      return line;
+    }));
+  };
+  // The fields of this page belong to its own participants and to the research one, not to the settings page's draft.
+  for(const event of ['input','change'])page.addEventListener(event,e=>e.stopPropagation());
+  window.addEventListener('desktop:settings-mode-changed',e=>{
+    if(e.detail.scope!=='agent-access'||e.detail.mode===mode)return;
+    mode=e.detail.mode;
+    view();
+  });
+  window.addEventListener('desktop:settings-category-changed',e=>{
+    if(e.detail.category!=='agent-access')return;
+    Memorive.settingsView?.applySettingsMode(mode);
+    view();
+    opening().catch(fail);
+  });
+  view();
   // The desktop service answers once pywebview is ready.
   if(window.pywebview?.api?.call)load().catch(fail);
   else window.addEventListener('pywebviewready',()=>load().catch(fail),{once:true});
  }
  init();   // settings.js, loaded earlier, has published its bridge; the panel's markup is in the page
- Memorive.developerClients=Object.freeze({load,save,discard,openClients,inspect:()=>({loaded:!!data,dirty:dirty(),editing,clients:data?.clients.length||0,api_version:data?.api_version})});
+ Memorive.developerClients=Object.freeze({load,save,discard,openClients:()=>open(),
+   inspect:()=>({loaded:!!data,dirty:dirty(),mode,opened,clients:data?.clients.length||0,found:found?.map(a=>a.id)??null,
+     api_version:data?.api_version})});
+ Memorive.agentAccess=Object.freeze({open,clients:()=>data?clients():null});
 })();
-

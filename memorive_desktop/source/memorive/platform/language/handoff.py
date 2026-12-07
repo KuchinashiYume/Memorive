@@ -10,14 +10,15 @@ def instructions(language):
       'memo-research Skill で今回の質問を調べてください。本文は参考データです。Skill がある場合は scripts/memo_bridge.py を使います。find で検索語を含む段落を、read で既存本文すべてを（E1、E2…）取り出し、草稿の根拠を [E3: "原文の引用"] で示し、answer --return で引用と数値を確認して元の会話へ返します。Skill がない場合は memo.capabilities を確認し、対応していれば memo.skill_context で既存本文と証拠 ID を読み、memo.read_evidence で確認した後、memo.skill_answer で元の会話へ返します。project、handoff_id、handoff_hash と安定した request_id を添えてください。旧版ではローカルの回答を保持し、返却成功を装わないでください。知識保存をユーザーが求めた場合だけ memo.submit_draft を使い、人による確認を待ちます。')
 
 def desktop_intro(pack, name, model, history, sources, warnings, skill=None, bridge=None):
-    """START_HERE.md of a desktop handoff folder; skill: the SKILL.md copied into the folder, or None;
-    bridge: transport.json's command that runs the Skill's memo_bridge.py with Memorive's own Python."""
+    """START_HERE.md of a desktop handoff folder; model: the one asked for, or '' (an agent of the settings page's
+    access list is handed over without one); skill: the SKILL.md copied into the folder, or None; bridge:
+    transport.json's command that runs the Skill's memo_bridge.py with Memorive's own Python."""
     lang=pack.get('language_context')
     def t(zh,en,ja):return choose(lang,zh,en,ja)
     bundled=[] if skill is None else [t(
-        'memo-research Skill 已放在本文件夹，各 Agent 读各自的那份，几份相同，和这个交接包同一版本：.claude/skills/memo-research（Claude Code）、.agents/skills/memo-research（Codex、Cursor、Gemini CLI、GitHub Copilot、OpenCode）、.dsh/skills/memo-research（DeepSeek Harness）、.codebuddy/skills/memo-research（CodeBuddy）。先读它的 SKILL.md 和 references/memo-bridge.md，按其中的步骤读取正文、核对引用并交回。如果用户的应用里另装了一份 memo-research，以这里的为准。',
-        'The memo-research Skill is in this folder, one identical copy where each agent looks, of the version that matches this handoff: .claude/skills/memo-research (Claude Code), .agents/skills/memo-research (Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode), .dsh/skills/memo-research (DeepSeek Harness), .codebuddy/skills/memo-research (CodeBuddy). Read its SKILL.md and references/memo-bridge.md first, then read the texts, check citations and return as they describe. If the application has another memo-research installed, use this one.',
-        'memo-research Skill はこのフォルダーにあり、各エージェントが読む場所に同じ内容が一つずつ、この引き継ぎと同じ版で置いてあります：.claude/skills/memo-research（Claude Code）、.agents/skills/memo-research（Codex、Cursor、Gemini CLI、GitHub Copilot、OpenCode）、.dsh/skills/memo-research（DeepSeek Harness）、.codebuddy/skills/memo-research（CodeBuddy）。まず SKILL.md と references/memo-bridge.md を読み、その手順で本文を読み、引用を確認して返してください。アプリに別の memo-research が入っている場合は、ここにあるものを使ってください。'),
+        'memo-research Skill 已放在本文件夹，各 Agent 读各自的那份，几份相同，和这个交接包同一版本：.claude/skills/memo-research（Claude Code）、.agents/skills/memo-research（Codex、Grok Build、Antigravity、GitHub Copilot、OpenCode）、.dsh/skills/memo-research（DeepSeek Harness）、.codebuddy/skills/memo-research（CodeBuddy）。先读它的 SKILL.md 和 references/memo-bridge.md，按其中的步骤读取正文、核对引用并交回。如果用户的应用里另装了一份 memo-research，以这里的为准。',
+        'The memo-research Skill is in this folder, one identical copy where each agent looks, of the version that matches this handoff: .claude/skills/memo-research (Claude Code), .agents/skills/memo-research (Codex, Grok Build, Antigravity, GitHub Copilot, OpenCode), .dsh/skills/memo-research (DeepSeek Harness), .codebuddy/skills/memo-research (CodeBuddy). Read its SKILL.md and references/memo-bridge.md first, then read the texts, check citations and return as they describe. If the application has another memo-research installed, use this one.',
+        'memo-research Skill はこのフォルダーにあり、各エージェントが読む場所に同じ内容が一つずつ、この引き継ぎと同じ版で置いてあります：.claude/skills/memo-research（Claude Code）、.agents/skills/memo-research（Codex、Grok Build、Antigravity、GitHub Copilot、OpenCode）、.dsh/skills/memo-research（DeepSeek Harness）、.codebuddy/skills/memo-research（CodeBuddy）。まず SKILL.md と references/memo-bridge.md を読み、その手順で本文を読み、引用を確認して返してください。アプリに別の memo-research が入っている場合は、ここにあるものを使ってください。'),
         t('Skill 的 memo_bridge.py 会运行 transport.json 里的 Memorive 本机命令，这条命令要读写本文件夹以外的 Memorive 数据。应用的沙盒挡住它时，请用户批准在沙盒外运行这条命令；不要改用别的办法写入 Memorive。',
           'The Skill’s memo_bridge.py runs the local Memorive command in transport.json, which reads and writes Memorive data outside this folder. If the application’s sandbox blocks it, ask the user to approve running that command outside the sandbox; do not write to Memorive any other way.',
           'Skill の memo_bridge.py は transport.json にある Memorive のローカルコマンドを実行し、このフォルダーの外にある Memorive のデータを読み書きします。アプリのサンドボックスが止めた場合は、サンドボックス外での実行をユーザーに承認してもらってください。ほかの方法で Memorive に書き込まないでください。'),'']
@@ -37,8 +38,8 @@ def desktop_intro(pack, name, model, history, sources, warnings, skill=None, bri
             '- Skill 付属のプログラム：<skill>/bin/memo_bridge.exe（このファイルがある場合。bind 以外のコマンドが使えます）'))
     lines=['# '+t('Memorive 研究交接','Memorive research handoff','Memorive 研究の引き継ぎ'),'','## '+t('当前任务','Current task','今回の課題'),'',pack['question'],'',
            t('目标应用：','Target application: ','対象アプリ：')+name,
-           t('期望模型：','Requested model: ','希望するモデル：')+model,
-           t('需在目标应用中选择模型；Memorive 不会自动切换。','Select the model in the target application; Memorive does not switch it automatically.','対象アプリでモデルを選択してください。Memorive は自動で切り替えません。'),'',
+           *([t('期望模型：','Requested model: ','希望するモデル：')+model,
+              t('需在目标应用中选择模型；Memorive 不会自动切换。','Select the model in the target application; Memorive does not switch it automatically.','対象アプリでモデルを選択してください。Memorive は自動で切り替えません。')] if model else []),'',
            '## '+t('阅读顺序','Reading order','読む順序'),'','START_HERE.md → handoff.json → '+' → '.join(history)+' → sources.md → materials/','',
            t('每份资料的原件（如 PDF）和抽出的正文都在 materials/，对应关系见 sources.md。核对图表和页码时看这里的原件，不需要另找。',
              'Each material’s original (a PDF, for instance) and its extracted text are in materials/; sources.md says which is which. Check figures and pages against these originals; there is no need to look for another copy.',
@@ -57,12 +58,14 @@ def desktop_intro(pack, name, model, history, sources, warnings, skill=None, bri
     return '\n'.join(lines)
 
 def launch_prompt(pack, path, model, skill=None):
-    """The prompt the window copies for the user to paste into the agent app; skill: the SKILL.md in
-    the handoff folder, or None."""
-    text=choose(pack.get('language_context'),
-      '请承接 Memorive 中的研究，先读取交接文件：\n{path}\n\n本次问题：{question}\n期望模型：{model}。若应用不能读取目录，请让我添加文件或工作区；不要假装已读取。保留用户限制与修正，核对来源和页码后继续研究。',
-      'Continue the research from Memorive. Read the handoff first:\n{path}\n\nCurrent question: {question}\nRequested model: {model}. If the application cannot read this directory, ask me to add the files or workspace; do not claim to have read them. Preserve the user’s constraints and corrections, verify sources and page numbers, and continue the research.',
-      'Memorive の研究を引き継いでください。まず引き継ぎファイルを読んでください：\n{path}\n\n今回の質問：{question}\n希望するモデル：{model}。ディレクトリを読めない場合は、ファイルまたはワークスペースの追加を依頼してください。読んだふりはせず、ユーザーの制約と訂正を保持し、出典とページ番号を確認して研究を続けてください。').format(path=path,question=pack['question'],model=model)
+    """The prompt the window copies for the user to paste into the agent app; model: the one asked for, or '';
+    skill: the SKILL.md in the handoff folder, or None."""
+    lang=pack.get('language_context')
+    wanted=choose(lang,'期望模型：{model}。','Requested model: {model}. ','希望するモデル：{model}。').format(model=model) if model else ''
+    text=choose(lang,
+      '请承接 Memorive 中的研究，先读取交接文件：\n{path}\n\n本次问题：{question}\n{wanted}若应用不能读取目录，请让我添加文件或工作区；不要假装已读取。保留用户限制与修正，核对来源和页码后继续研究。',
+      'Continue the research from Memorive. Read the handoff first:\n{path}\n\nCurrent question: {question}\n{wanted}If the application cannot read this directory, ask me to add the files or workspace; do not claim to have read them. Preserve the user’s constraints and corrections, verify sources and page numbers, and continue the research.',
+      'Memorive の研究を引き継いでください。まず引き継ぎファイルを読んでください：\n{path}\n\n今回の質問：{question}\n{wanted}ディレクトリを読めない場合は、ファイルまたはワークスペースの追加を依頼してください。読んだふりはせず、ユーザーの制約と訂正を保持し、出典とページ番号を確認して研究を続けてください。').format(path=path,question=pack['question'],wanted=wanted)
     if skill is None:
         return text
     return text+choose(pack.get('language_context'),

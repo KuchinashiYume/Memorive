@@ -23,10 +23,11 @@
                 <div class="desktop-settings-categories" role="listbox" aria-label="设置一级目录">
                   <button class="desktop-settings-category" type="button" data-category="user" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true"></span><span class="desktop-settings-category-copy"><strong>用户</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="api" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">API</span><span class="desktop-settings-category-copy"><strong>模型服务与 API</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="agent-access" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true"><svg class="desktop-settings-icon" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 8V5.5"></path><circle cx="12" cy="4.5" r="1"></circle><path d="M9.5 12.5v2M14.5 12.5v2"></path></svg></span><span class="desktop-settings-category-copy"><strong>Agent 接入</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="cli" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">CLI</span><span class="desktop-settings-category-copy"><strong>CLI 接入</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="local-models" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">LM</span><span class="desktop-settings-category-copy"><strong>本地模型</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="workflow" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">WF</span><span class="desktop-settings-category-copy"><strong>当前流程模型映射</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
-                  <button id="memo-settings-category" class="desktop-settings-category" type="button" data-category="research-workspace" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true"><svg class="desktop-settings-icon" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"></path><path d="M7 9h10M7 13h6"></path></svg></span><span class="desktop-settings-category-copy"><strong>研究问答与连接</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button><button id="memo-weights-category" class="desktop-settings-category" type="button" data-category="research-weights" role="option" aria-selected="false"><span class="desktop-settings-cat-icon desktop-action-sliders" aria-hidden="true"></span><span class="desktop-settings-category-copy"><strong>检索与权重</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button id="memo-settings-category" class="desktop-settings-category" type="button" data-category="research-workspace" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true"><svg class="desktop-settings-icon" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"></path><path d="M7 9h10M7 13h6"></path></svg></span><span class="desktop-settings-category-copy"><strong>研究问答</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button><button id="memo-weights-category" class="desktop-settings-category" type="button" data-category="research-weights" role="option" aria-selected="false"><span class="desktop-settings-cat-icon desktop-action-sliders" aria-hidden="true"></span><span class="desktop-settings-category-copy"><strong>检索与权重</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
 <button class="desktop-settings-category" type="button" data-category="refinement" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">CR</span><span class="desktop-settings-category-copy"><strong>对话精炼设置</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="viewer" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">DOC</span><span class="desktop-settings-category-copy"><strong>文档与外部查看</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="external-data" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">DATA</span><span class="desktop-settings-category-copy"><strong>外部数据来源</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
@@ -44,7 +45,7 @@
                 <section class="desktop-settings-primary" id="settings-primary" aria-label="二级设置详情" aria-hidden="true" hidden>
 <div class="desktop-settings-panel" data-panel="research-workspace" id="memo-settings-page" hidden>
   <div class="desktop-settings-panel-head">
-    <div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" id="memo-back-settings" type="button" aria-label="返回设置目录">‹</button><h3>研究问答与连接</h3></div>
+    <div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" id="memo-back-settings" type="button" aria-label="返回设置目录">‹</button><h3>研究问答</h3></div>
   </div>
   <button id="memo-save-settings" type="button" hidden>保存设置</button>
   <div class="memo-status memo-settings-save-status" id="memo-settings-status" role="status" aria-live="polite"></div>
@@ -70,11 +71,6 @@
         <header><span><h4 id="memo-rs-sources-title" data-i18n="rs.sources"></h4><small id="memo-rs-sources-state"></small></span></header>
         <div class="memo-rs-tiles" id="memo-rs-sources"></div>
       </section>
-      <section class="memo-rs-part" aria-labelledby="memo-rs-agents-title">
-        <header><span><h4 id="memo-rs-agents-title" data-i18n="rs.agents"></h4><small id="memo-rs-agents-state"></small></span></header>
-        <div class="memo-rs-tiles" id="memo-rs-agents"></div>
-        <div class="memo-rs-access" id="memo-rs-access" hidden></div>
-      </section>
       <section class="memo-rs-part" aria-labelledby="memo-rs-memory-title">
         <header><span><h4 id="memo-rs-memory-title" data-i18n="rs.memory"></h4><small id="memo-rs-memory-state"></small></span><button id="memo-rs-memory-manage" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-edit" type="button" data-i18n-aria-label="rs.memory.manage" data-i18n-tip="rs.memory.manage"></button></header>
         <div data-memo-slot="switches">
@@ -89,9 +85,7 @@
     <nav class="memo-settings-tabs-wrap" data-i18n-aria-label="rs.tabs"><div class="segmented memo-settings-tabs">
         <button type="button" data-memo-settings-category="models" aria-controls="memo-settings-models" aria-current="page" aria-pressed="true" data-i18n="rs.tab.models"></button>
         <button type="button" data-memo-settings-category="memory" aria-controls="memo-settings-memory" aria-pressed="false" data-i18n="rs.tab.memory"></button>
-        <button type="button" data-memo-settings-category="agent" aria-controls="memo-settings-agent" aria-pressed="false" data-i18n="rs.tab.agent"></button>
         <button type="button" data-memo-settings-category="sources" aria-controls="memo-settings-sources" aria-pressed="false" data-i18n="rs.tab.sources"></button>
-        <button type="button" data-memo-settings-category="access" aria-controls="memo-settings-access" aria-pressed="false" data-i18n="rs.tab.access"></button>
     </div></nav>
     <div class="memo-settings-detail">
       <section id="memo-settings-models" data-memo-settings-panel="models" aria-labelledby="memo-settings-models-title">
@@ -115,34 +109,6 @@
           </section>
         </div>
       </section>
-      <section id="memo-settings-agent" data-memo-settings-panel="agent" aria-labelledby="memo-settings-agent-title" hidden>
-        <div class="memo-settings-section-heading"><h3 id="memo-settings-agent-title" tabindex="-1" data-i18n="rs.tab.agent"></h3></div>
-        <div class="desktop-settings-form-stack">
-          <div class="desktop-settings-form-group"><label class="field-label" for="memo-agent"><span>常用 Agent</span><select class="select" id="memo-agent"><option value="codex">Codex CLI</option><option value="claude-code">Claude Code CLI</option><option value="codex-desktop">Codex Desktop</option><option value="claude-desktop">Claude Code Desktop</option><option value="other">其他 Agent</option></select></label></div>
-          <div id="memo-built-in-models">
-          <div class="desktop-settings-model-setting"><span class="desktop-settings-model-heading">模型</span><select id="memo-agent-model" hidden></select><div class="desktop-settings-model-choice"><span class="status-dot" id="memo-agent-model-dot"></span><strong id="memo-agent-model-label">—</strong><button class="soft-button" id="memo-agent-model-adjust" type="button" aria-label="调整 Agent 模型" aria-haspopup="menu" aria-expanded="false">调整</button></div><div class="desktop-settings-model-menu" id="memo-agent-model-menu" role="menu" data-open="false"></div></div>
-          <div id="memo-desktop-fields" class="desktop-settings-form-stack" hidden>
-            <label class="field-label"><span>模型</span><input id="memo-desktop-model" class="field" maxlength="160" placeholder="模型" data-desktop-tip="建议的模型"></label>
-            <div class="desktop-settings-form-group"><label class="field-label"><span>桌面应用</span><input id="memo-desktop-path" class="field" placeholder="自动识别，也可选择应用" readonly></label><button id="memo-pick-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-folder-open" type="button" aria-label="选择桌面应用" data-desktop-tip="选择桌面应用"></button><button id="memo-detect-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="自动识别" data-desktop-tip="自动识别"></button></div>
-          </div>
-          </div>
-          <input id="memo-custom-agents" type="hidden" value="[]"><input id="memo-desktop-agents" type="hidden" value="{}">
-          <section id="memo-agent-editor" class="desktop-settings-form-group" hidden>
-            <div class="memo-dev-heading"><strong id="memo-agent-editor-title">添加自定义 Agent</strong><button id="memo-remove-agent" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-trash" type="button" aria-label="删除自定义 Agent" data-desktop-tip="删除自定义 Agent" hidden></button></div>
-              <div class="memo-settings-context-fields">
-                <label class="field-label" for="memo-custom-name"><span>名称</span><input id="memo-custom-name" class="field" maxlength="60" autocomplete="off"></label>
-                <label class="field-label" for="memo-custom-kind"><span>运行方式</span><select id="memo-custom-kind" class="select"><option value="desktop">桌面应用</option><option value="cli">CLI</option></select></label>
-              </div>
-              <div id="memo-custom-models"></div>
-              <p id="memo-custom-error" class="memo-status" role="alert" hidden></p>
-          </section>
-          <section data-memo-skill aria-label="memo-research Skill">
-<div class="memo-dev-heading"><strong>memo-research Skill</strong><span class="desktop-settings-inline"><button id="memo-skill-pick" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-folder-open" type="button" aria-label="安装到其他文件夹" data-desktop-tip="安装到其他文件夹"></button></span></div>
-<p class="memo-settings-note">装进 Agent 的 skills 文件夹，替换前先备份</p>
-<div id="memo-skill-targets"></div><p id="memo-skill-status" role="status" hidden></p>
-</section>
-        </div>
-      </section>
       <section id="memo-settings-sources" data-memo-settings-panel="sources" aria-labelledby="memo-settings-sources-title" hidden>
         <div class="memo-settings-section-heading"><h3 id="memo-settings-sources-title" tabindex="-1" data-i18n="rs.tab.sources"></h3></div>
         <div class="desktop-settings-form-stack">
@@ -161,27 +127,6 @@
   </div>
 </section>
           <div class="desktop-settings-form-group"><label class="field-label" for="memo-opportunity-library"><span>研究机会的第三方资料库</span><select class="select" id="memo-opportunity-library"><option value="">不使用</option></select></label><p class="memo-settings-note" id="memo-opportunity-library-note" data-i18n="rs.library.none" hidden></p></div>
-        </div>
-      </section>
-      <section id="memo-settings-access" data-memo-settings-panel="access" aria-labelledby="memo-settings-access-title" hidden>
-        <div class="memo-settings-section-heading"><h3 id="memo-settings-access-title" tabindex="-1" data-i18n="rs.tab.access"></h3></div>
-        <div class="desktop-settings-form-stack">
-          <section data-memo-developer="clients" aria-labelledby="memo-dev-title">
-            <div class="memo-dev-heading"><strong id="memo-dev-title" data-i18n="rs.clients"></strong><span class="desktop-settings-inline"><button id="memo-dev-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新接入" data-desktop-tip="刷新接入"></button><button id="memo-dev-add" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-plus" type="button" aria-label="添加接入" data-desktop-tip="添加接入"></button></span></div>
-            <div id="memo-dev-clients"></div>
-            <p id="memo-dev-status" role="status" hidden></p>
-          </section>
-          <section data-memo-developer="automation" aria-labelledby="memo-auto-title">
-            <div class="memo-dev-heading"><strong id="memo-auto-title" data-i18n="rs.automation"></strong></div>
-<div class="switch-row"><span class="switch-copy"><strong>允许自动化提交任务</strong><span></span></span><button class="switch" id="memo-auto-enabled" type="button" role="switch" aria-label="允许自动化提交任务" aria-checked="false"></button></div>
-<label class="desktop-settings-control-row"><span>每个接入的排队上限</span><input id="memo-auto-limit" class="field" type="number" min="1" max="100" value="20"></label>
-<div class="memo-dev-heading"><strong>自动化任务</strong><button id="memo-auto-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新任务" data-desktop-tip="刷新任务"></button></div>
-<div id="memo-auto-jobs"></div><p id="memo-auto-status" role="status" hidden></p>
-          </section>
-          <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-agent-config-details">
-            <summary class="desktop-settings-disclosure"><span data-i18n="rs.full"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
-            <div class="memo-settings-disclosure-body"><pre class="memo-code" id="memo-agent-info" aria-live="polite" data-desktop-no-translate></pre></div>
-          </details>
         </div>
       </section>
     </div>
@@ -273,6 +218,33 @@
                     </div>
                   </div>
 
+                  <div class="desktop-settings-panel" data-panel="agent-access" id="memo-agent-access-page" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录">‹</button><div><p class="page-eyebrow" hidden></p><h3>Agent 接入</h3></div></div><button class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-search" id="memo-aa-detect" type="button" aria-busy="false" data-i18n-aria-label="aa.detect" data-i18n-tip="aa.detect" data-aa-modes="normal advanced"></button></div>
+                    <div class="desktop-settings-form-stack">
+          <section class="memo-aa-part" data-i18n-aria-label="aa.in" data-aa-modes="normal advanced">
+            <details class="desktop-settings-local-model-advanced" id="memo-aa-adding"><summary class="desktop-settings-disclosure"><span data-i18n="aa.add"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary><div class="desktop-settings-local-model-fields"><label class="field-label"><span class="desktop-settings-field-name" data-i18n="aa.add.name"></span><input class="field" id="memo-aa-add-name" maxlength="60" autocomplete="off"></label><div class="desktop-settings-local-model-submit"><small data-i18n="aa.add.about"></small><button class="soft-button" id="memo-aa-add" type="button" data-i18n="aa.add.button"></button></div></div></details>
+            <div class="desktop-settings-statusline" aria-live="polite"><span class="status-dot yellow" id="memo-aa-dot"></span><span id="memo-aa-found"></span></div>
+            <div class="desktop-settings-api-list" id="memo-aa-list"></div>
+            <p id="memo-dev-status" role="status" hidden></p>
+          </section>
+            <details class="desktop-settings-local-model-advanced memo-settings-details" id="memo-aa-automation" data-memo-developer="automation" data-aa-modes="advanced">
+              <summary class="desktop-settings-disclosure"><span data-i18n="rs.automation"></span><span class="desktop-settings-disclosure-icon" aria-hidden="true">›</span></summary>
+              <div class="memo-settings-disclosure-body">
+<div class="switch-row"><span class="switch-copy"><strong>允许自动化提交任务</strong><span></span></span><button class="switch" id="memo-auto-enabled" type="button" role="switch" aria-label="允许自动化提交任务" aria-checked="false"></button></div>
+<label class="desktop-settings-control-row"><span>每个接入的排队上限</span><input id="memo-auto-limit" class="field" type="number" min="1" max="100" value="20"></label>
+<div class="memo-dev-heading"><strong data-i18n="aa.jobs"></strong><button id="memo-auto-refresh" class="icon-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-refresh" type="button" aria-label="刷新任务" data-desktop-tip="刷新任务"></button></div>
+<div id="memo-auto-jobs"></div><p id="memo-auto-status" role="status" hidden></p>
+              </div>
+            </details>
+          <section class="memo-aa-part" data-aa-modes="developer" hidden>
+            <div class="desktop-settings-code-workbench" data-i18n-aria-label="aa.code">
+              <header class="desktop-settings-code-head"><div><strong data-i18n="aa.code"></strong><small data-i18n="aa.code.about"></small></div><span class="badge">JSON</span><span class="desktop-settings-code-tools"><button class="soft-button" type="button" id="memo-aa-code-format">格式化</button><button class="soft-button" type="button" id="memo-aa-code-diff-toggle" aria-expanded="false" aria-controls="memo-aa-code-diff-body">查看修改</button></span></header>
+              <div class="desktop-settings-code-editor"><pre class="desktop-settings-code-line-numbers" id="memo-aa-code-lines" aria-hidden="true">1</pre><div class="desktop-settings-code-stage"><pre class="desktop-settings-code-highlight" id="memo-aa-code-highlight" aria-hidden="true"></pre><textarea class="desktop-settings-code-input" id="memo-aa-code" data-i18n-aria-label="settings.code.access" data-desktop-no-translate spellcheck="false" autocomplete="off" wrap="off" maxlength="64000"></textarea></div></div>
+              <div id="memo-aa-code-diff-body" class="desktop-settings-code-diff" hidden></div>
+            </div>
+          </section>
+                    </div>
+                  </div>
                   <div class="desktop-settings-panel" data-panel="cli" hidden>
                     <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>CLI 接入</h3></div></div><div class="desktop-settings-cli-toolbar" role="group" aria-label="CLI 模板操作"><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-import" id="settings-cli-import" type="button" aria-label="导入模板" data-desktop-tip="导入模板">导入模板</button><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-plus" id="settings-cli-add" type="button" aria-label="添加自定义 CLI" data-desktop-tip="添加自定义 CLI">添加自定义 CLI</button><input id="settings-cli-import-file" type="file" accept="application/json,.json" hidden></div></div>
                     <section class="desktop-settings-status-card neutral" id="settings-cli-import-preview" hidden><strong>模板预览</strong><span data-cli-import-copy></span><div><button class="soft-button" id="settings-cli-import-accept" type="button">加入草稿</button><button class="text-button" id="settings-cli-import-cancel" type="button">取消</button></div></section>
