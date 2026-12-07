@@ -5,11 +5,11 @@
                 card with its switch: on connects it (it reads every project), off disconnects it. An agent Memorive
                 cannot add itself to gets, once on, a button that copies what to put into the agent.
      advanced   the same cards, each on one with the copy button, opening to the agent's permission (read only,
-                continue, draft) and, for each Zotero connection of its projects, whether it may read the reader's own
-                highlights, comments and notes there and whether Memorive may send them to a model for it. Folded
-                below: the automation clients may start.
-     developer  the whole configuration as JSON: every client and permission, and the automation. A client taken out
-                of it is deleted on save.
+                continue, draft) and, for the Zotero connections of its projects at one stroke, whether it may read the
+                reader's own highlights, comments and notes and whether Memorive may send them to a model for it.
+                Folded below: the automation clients may start.
+     developer  the whole configuration as JSON: every client and permission, each Zotero connection's grant, and the
+                automation. A client taken out of it is deleted on save.
    A client is what Memorive's MCP server knows an agent by (research/workspace/developer_api.py): its name, whether it
    is on, its agent, its projects (['*']: every project), library connections, permissions and the grants of the
    reader's own Zotero notes (private_notes, research/workspace/private_notes.py). A card is an agent's
@@ -205,47 +205,53 @@
   detail.append(inner);
   return detail;
  }
- // Advanced mode, below the permission: the reader's own Zotero highlights, comments and notes, granted for each Zotero
- // connection of the client's projects (a connection is of one project): read, then sending them to a model, which
- // needs read. Off until given; reading every project gives none. A grant switched off stays as read and model false,
- // so that the agent is told it was withdrawn; one switched on and off before it was saved was never given.
+ // Advanced mode, below the permission: the reader's own Zotero highlights, comments and notes of every Zotero connection
+ // of the client's projects, at one stroke: reading them, then sending them to a model, which needs reading. Each
+ // connection keeps a grant of its own (developer mode sets them one by one); a switch is on when every connection's
+ // is, and a dot beside it says when they differ (a Zotero library connected since has none). Off until given; reading
+ // every project gives none. A grant switched off stays as read and model false, so that the agent is told it was
+ // withdrawn; one switched on and off before it was saved was never given.
  function notes(r){
-  const c=r.c,every=c.projects.includes('*'),project=new Map(data.projects.map(p=>[p.id,p.name])),order=[...project.keys()];
-  const shown=data.connections.filter(n=>n.provider==='zotero'&&(every||c.projects.includes(n.project)))
-    .sort((a,b)=>order.indexOf(a.project)-order.indexOf(b.project)||a.name.localeCompare(b.name));
+  const c=r.c,every=c.projects.includes('*');
+  const shown=data.connections.filter(n=>n.provider==='zotero'&&(every||c.projects.includes(n.project)));
   if(!shown.length)return [];
-  const saved=data.clients.find(s=>s.id===c.key)?.private_notes||[],known=new Set(data.connections.map(n=>n.id));
+  const saved=data.clients.find(s=>s.id===c.key)?.private_notes||[],known=new Set(data.connections.map(n=>n.id)),
+    ids=new Set(shown.map(n=>n.id));
   const grant=id=>c.private_notes.find(g=>g.connection_id===id)||{read:false,model:false};
-  // The client's whole table with this connection's grant; a grant of a connection removed since is not written again
-  // (the save refuses a connection it cannot find).
-  function give(id,value){
-    const next=c.private_notes.filter(g=>known.has(g.connection_id)).map(g=>g.connection_id===id?{connection_id:id,...value}:g);
-    if(!next.some(g=>g.connection_id===id))next.push({connection_id:id,...value});
-    put(c.key,{...c,private_notes:value.read||saved.some(g=>g.connection_id===id)?next:next.filter(g=>g.connection_id!==id)});
+  const all=key=>shown.every(n=>grant(n.id)[key]),some=key=>shown.some(n=>grant(n.id)[key]);
+  // The client's whole table with change(grant) for each shown connection; a grant of a connection removed since is not
+  // written again (the save refuses a connection it cannot find).
+  function give(change){
+    const next=c.private_notes.filter(g=>known.has(g.connection_id));
+    for(const n of shown)if(!next.some(g=>g.connection_id===n.id))next.push({connection_id:n.id,read:false,model:false});
+    put(c.key,{...c,private_notes:next.map(g=>ids.has(g.connection_id)?{connection_id:g.connection_id,...change(g)}:g)
+      .filter(g=>g.read||!ids.has(g.connection_id)||saved.some(s=>s.connection_id===g.connection_id))});
     render();
   }
-  // Its name in a row of its own, as the permission's above; what it holds is told by the count beside each switch.
-  const head=el('div','desktop-settings-control-row'),title=el('span','','aa.notes');
+  const differ=key=>{
+    if(!some(key)||all(key))return [];
+    const dot=el('span','status-dot yellow');
+    i18n.set(dot,'aa.notes.some',null,'tip');
+    return [dot];
+  };
+  // A row as the permission's above: its name on the left, its dot, count and switch on the right.
+  const row=(name,parts)=>{
+    const n=el('div','desktop-settings-control-row'),side=el('span','desktop-settings-inline');
+    side.append(...parts);
+    n.append(name,side);
+    return n;
+  };
+  const title=el('span','','aa.notes'),count=el('span','count-badge'),
+    held=shown.reduce((sum,n)=>({annotations:sum.annotations+(n.private_notes?.annotations||0),notes:sum.notes+(n.private_notes?.notes||0)}),{annotations:0,notes:0});
   Memorive.settingsControls?.help(title,i18n.text('aa.notes'),i18n.text('aa.notes.help'));
-  head.append(title);
-  return [head,...shown.flatMap(n=>{
-    const g=grant(n.id),held=n.private_notes||{annotations:0,notes:0};
-    const read=el('div','switch-row'),copy=el('span','switch-copy'),count=el('span','count-badge');
-    count.textContent=String(held.annotations+held.notes);
-    i18n.set(count,'aa.notes.count',held,'tip');
-    copy.append(plain(el('strong'),n.name),plain(el('span'),project.get(n.project)||n.project));
-    const on=switchButton(g.read,'','notes:'+r.key+':'+n.id,value=>give(n.id,{read:value,model:false}));
-    i18n.set(on,'aa.notes.read',{name:n.name},'aria-label');
-    i18n.set(on,'aa.notes.read',{name:n.name},'tip');
-    read.append(copy,count,on);
-    const model=el('div','switch-row'),about=el('span','switch-copy');
-    about.append(el('strong','','aa.notes.model'));
-    const send=switchButton(g.model,'','notes-model:'+r.key+':'+n.id,value=>give(n.id,{read:true,model:value}));
-    i18n.set(send,'aa.notes.model.label',{name:n.name},'aria-label');
-    send.disabled=!g.read;
-    model.append(about,send);
-    return [read,model];
-  })];
+  count.textContent=String(held.annotations+held.notes);
+  i18n.set(count,'aa.notes.count',held,'tip');
+  const read=switchButton(all('read'),'','notes:'+r.key,value=>give(g=>({read:value,model:value&&g.model}))),
+    send=switchButton(all('model'),'','notes-model:'+r.key,value=>give(()=>({read:true,model:value})));
+  i18n.set(read,'aa.notes.read',null,'aria-label');
+  i18n.set(send,'aa.notes.model.label',null,'aria-label');
+  send.disabled=!all('read');
+  return [row(title,[...differ('read'),count,read]),row(el('span','','aa.notes.model'),[...differ('model'),send])];
  }
  // One agent: its state, its name (in advanced mode with its permission), the copy button, the remove button of one
  // not found, the permission button (advanced mode) and the switch.
