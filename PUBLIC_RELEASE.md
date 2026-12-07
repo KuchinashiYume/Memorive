@@ -4,18 +4,16 @@
 
 ## What's new in v3.00 preview
 
-In v3.00 preview, an Agent is the main way to read your papers. An Agent such as Claude Code or Codex finds a paper in your research project, reads one entry of its card (a key number, a limitation, a comparison), and reads it back in the paper. Memorive ships a one-page guide that tells the Agent how. On the desktop, you paste the ids the Agent gives and Memorive opens the same place in the paper.
+In v3.00 preview, an Agent is the main way to read your papers. An Agent such as Claude Code or Codex finds a paper in your research project, reads one entry of its card (a key number, a limitation, a comparison), and reads it back in the paper. Memorive ships a one-page guide that tells the Agent how. You only ask the Agent. It ends its answer with the paper's title, the page, and the original's words, which you can search for in the paper's own file.
 
 ### Main Changes
 
 - **Agent Access in Settings.** Settings has a new section, **Agent Access**. Each Agent found has a switch. Turned on, the Agent reads every project, Memorive adds itself to the Agent's MCP servers, and the research Skill is installed for it. Access is no longer given per project, and the project menu no longer has **Agent access**. **Hand to an Agent** goes to the Agents connected; with several, choose one from its menu. Advanced Configuration sets each Agent's permission, and Developer Mode shows every access entry as JSON. In the list of Agents, Cursor is now Grok Build and Gemini CLI is replaced by Antigravity. **Research Chat & Connections** in Settings is now **Research Chat**.
 - **A one-page guide for Agents.** The guide is `MEMORIVE_AGENT.md`, in `integrations\developer` of the program folder, beside `Memorive.exe`. Connect the Agent in **Settings** → **Agent Access** (User Guide 8.2): click **Find agents** and turn on the Agent's switch, or tell the Agent "Connect yourself to Memorive". Then hand the guide to the Agent, for example: "Follow MEMORIVE_AGENT.md and tell me under what condition the 5.71% in Table 3 was measured." A connected Agent also finds the guide by itself: `memo_capabilities` names it. The guide gives the order of the tools (`memo_paper_search`, `memo_card_entries`, `memo_read_card_entry`, `memo_read_entry_evidence`), how to tell a result read back in the paper from one read only in the card, and what each error code means. It grants no access and holds no keys. The developer API is now 1.1.0, and the tools of 1.0.0 still work.
 
-- **Check on the desktop what the Agent found.** The Agent ends its answer with one line of ids: `project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`. In **Research Chat**, open a conversation of the same project and paste the line into the field at the top of **Citations** on the right (**Paste the ids an Agent gave to open the source**). The entry opens at its place in the paper, with the card's quote in bold and the value of a table cell underlined. A dot says whether the quote was found, with the word on hover. If the project holds only the card, Memorive says the paper was not read. The field also takes the ids as JSON or inside a sentence.
+- **Reading cards layer by layer is the Agent's work.** Research Chat has no view that steps from a paper to its entries and to their places. The Agent finds the paper and the entry and checks it in the paper.
 
-- **Reading cards layer by layer is the Agent's work.** Research Chat has no view that steps from a paper to its entries and to their places. The Agent finds the paper and the entry, and the desktop opens the one entry the Agent names.
-
-- **Each card is a version of its paper, and its entries keep their ids.** Each card a task delivers becomes a version of the paper (version 1, version 2, …). A key number, a limitation, or a comparison in the card is an entry. A later card that keeps the entry keeps its id, so ids an Agent gave still open the entry after the paper is made into a card again. The versions are kept in `library\card_versions` of the data folder. Paper folders and task files stay as they are.
+- **Each card is a version of its paper, and its entries keep their ids.** Each card a task delivers becomes a version of the paper (version 1, version 2, …). A key number, a limitation, or a comparison in the card is an entry. A later card that keeps the entry keeps its id. The versions are kept in `library\card_versions` of the data folder. Paper folders and task files stay as they are.
 
 ### Removed in This Version
 
@@ -62,18 +60,16 @@ v2.10 was not released on its own. Its changes come with v3.00 preview.
 
 ## v3.00 预览版新内容
 
-v3.00 预览版里，读论文的主入口是 Agent。Claude Code、Codex 这样的 Agent 在你的研究项目里找到论文，读它卡片里的一个条目（一个关键数字、一条局限、一组对比），再回到原文核对。Memorive 随附一页指南，告诉 Agent 怎么做。在桌面上，把 Agent 给的编号贴进来，就能打开原文里的同一处。
+v3.00 预览版里，读论文的主入口是 Agent。Claude Code、Codex 这样的 Agent 在你的研究项目里找到论文，读它卡片里的一个条目（一个关键数字、一条局限、一组对比），再回到原文核对。Memorive 随附一页指南，告诉 Agent 怎么做。你只要问 Agent：它在回答最后写出论文标题、页码和原文的原话，拿这句原话就能在论文文件里找到那一处。
 
 ### 主要变化
 
 - **设置里的「Agent 接入」。** 设置新加「Agent 接入」分区：识别到的 Agent 一行一个开关，打开后它能读全部项目，Memorive 把自己加进它的 MCP 服务器，也给它装好研究 Skill。不再按项目接入，项目菜单里也不再有「接入 Agent」。「交给 Agent」交给接上的 Agent，接了几个就点开选一个。高级配置里给每个 Agent 选权限，开发者模式是全部接入的 JSON。Agent 名单里 Cursor 改叫 Grok Build，Gemini CLI 换成 Antigravity。设置里的「研究问答与连接」改名「研究问答」。
 - **一页 Agent 指南。** 指南是 `MEMORIVE_AGENT.md`，在程序目录的 `integrations\developer` 里，和 `Memorive.exe` 在一起。在「设置 → Agent 接入」接上 Agent（指南 8.2）：点「识别本机 Agent」，打开它那一行的开关；也可以对 Agent 说「把你接入 Memorive」。然后把指南交给 Agent，比如说：「按 MEMORIVE_AGENT.md 的说明，查一下表 3 里 5.71% 那条是在什么条件下测的。」接上的 Agent 也能自己找到指南：`memo_capabilities` 会告诉它在哪。指南写了工具的调用顺序（`memo_paper_search`、`memo_card_entries`、`memo_read_card_entry`、`memo_read_entry_evidence`），怎样分清回原文核对过的结果和只在卡片里读到的结果，以及每个失败码是什么意思。指南本身不授权，也不含密钥。开发者接口升到 1.1.0，1.0.0 的工具照旧可用。
 
-- **在桌面上核对 Agent 查到的。** Agent 的回答末尾有一行编号：`project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`。在「研究问答」里打开同一个项目的对话，把这行贴进右边「引用」顶上的框（「贴 Agent 给的编号，回到原文」）。条目打开在原文里的位置：卡片引的原句加粗，表格里的那个值加下划线。圆点表示原句找没找到，鼠标停上去显示文字。项目里只有卡片时，会说没读原文。框里也可以贴 JSON 格式的编号，或夹在一句话里的编号。
+- **一层层读卡片交给 Agent。** 研究问答里没有从论文逐层点到条目、再点到原文位置的界面。找论文、找条目、回原文核对都是 Agent 的事。
 
-- **一层层读卡片交给 Agent。** 研究问答里没有从论文逐层点到条目、再点到原文位置的界面。找论文、找条目是 Agent 的事，桌面打开 Agent 点名的那一条。
-
-- **每张卡是论文的一个版本，条目的编号跟着走。** 任务交付的每张卡都成为这篇论文的一个版本（第 1 版、第 2 版……）。卡片里的一个关键数字、一条局限或一组对比是一个条目。后来的卡保留了这个条目，编号就不变，所以论文重新制卡后，Agent 以前给的编号还能打开这一条。版本存在资料目录的 `library\card_versions` 里。论文文件夹和任务的文件保持原样。
+- **每张卡是论文的一个版本，条目的编号跟着走。** 任务交付的每张卡都成为这篇论文的一个版本（第 1 版、第 2 版……）。卡片里的一个关键数字、一条局限或一组对比是一个条目。后来的卡保留了这个条目，编号就不变。版本存在资料目录的 `library\card_versions` 里。论文文件夹和任务的文件保持原样。
 
 ### 这一版拿掉的
 
@@ -120,18 +116,16 @@ v2.10 没有单独发布，它的改动随 v3.00 预览版一起来。
 
 ## v3.00 プレビュー版の新機能
 
-v3.00 プレビュー版では、論文を読む主な入口がAgentになる。Claude CodeやCodexなどのAgentが研究プロジェクトの論文を探し、そのカードの項目（重要な数値、限界、比較）を一つ読み、原文に戻って確かめる。Memoriveには、その手順をAgentに伝える1ページのガイドが付く。デスクトップでは、Agentが示したIDを貼ると、原文の同じ箇所が開く。
+v3.00 プレビュー版では、論文を読む主な入口がAgentになる。Claude CodeやCodexなどのAgentが研究プロジェクトの論文を探し、そのカードの項目（重要な数値、限界、比較）を一つ読み、原文に戻って確かめる。Memoriveには、その手順をAgentに伝える1ページのガイドが付く。ユーザーはAgentに聞くだけでよい。Agentは回答の最後に論文のタイトル、ページ、原文の言葉を書くので、その言葉で論文のファイルを検索すれば該当箇所が見つかる。
 
 ### 主な変更
 
 - **設定の「Agent 接続」。** 設定に「Agent 接続」が加わった。見つかったAgentが1行ずつ並び、それぞれにスイッチがある。オンにするとAgentはすべてのプロジェクトを読め、MemoriveはそのAgentのMCPサーバーに自分を加え、研究Skillも入れる。プロジェクトごとの接続はなくなり、プロジェクトのメニューの「Agent アクセス」もなくなった。「Agent に任せる」は接続したAgentに渡し、複数あればメニューから選ぶ。詳細設定でAgentごとの権限を選び、開発者モードではすべてのアクセスをJSONで見られる。Agentの一覧では、CursorがGrok Buildになり、Gemini CLIはAntigravityに替わった。設定の「研究チャットと接続」は「研究チャット」になった。
 - **Agent向けの1ページのガイド。** ガイドは`MEMORIVE_AGENT.md`で、プログラムフォルダーの`integrations\developer`、`Memorive.exe`と同じ場所にある。Agentは「設定」→「Agent 接続」で接続する（ユーザーガイド8.2）。「Agent を検出」をクリックし、そのAgentの行のスイッチをオンにする。Agentに「Memoriveに接続して」と頼んでもよい。そのうえでガイドをAgentに渡し、たとえば「MEMORIVE_AGENT.mdに従って、表3の5.71%がどの条件で測られたか調べて」と頼む。接続済みのAgentはガイドを自分で見つけることもできる。`memo_capabilities`がその場所を示す。ガイドには、ツールを呼ぶ順序（`memo_paper_search`、`memo_card_entries`、`memo_read_card_entry`、`memo_read_entry_evidence`）、原文で確かめた結果とカードだけで読んだ結果の見分け方、各エラーコードの意味が書いてある。ガイド自体は権限を与えず、キーも含まない。開発者APIは1.1.0になり、1.0.0のツールはこれまでどおり使える。
 
-- **Agentが見つけたものをデスクトップで確かめる。** Agentは回答の最後に、IDを1行で示す：`project: …, paper_id: …, card_version_id: …, entry_id: …, anchor_id: …`。「研究チャット」で同じプロジェクトの会話を開き、右の「引用」の上にある欄（「Agent が示した ID を貼ると原文を開きます」）にこの行を貼る。項目が原文の該当箇所で開き、カードが引いた原文は太字、表のセルの値には下線が付く。点は原文が見つかったかどうかを示し、マウスを重ねると言葉が出る。プロジェクトにカードしかない場合は、原文を読んでいないと表示する。この欄には、JSON形式のIDや、文の中に書かれたIDも貼れる。
+- **カードを階層ごとにたどるのはAgentの仕事。** 研究チャットには、論文から項目へ、項目から原文の箇所へと順にたどる画面はない。論文と項目を探し、原文で確かめるのはAgentである。
 
-- **カードを階層ごとにたどるのはAgentの仕事。** 研究チャットには、論文から項目へ、項目から原文の箇所へと順にたどる画面はない。論文と項目を探すのはAgentで、デスクトップはAgentが示した一つの項目を開く。
-
-- **カードは論文のバージョンになり、項目のIDは引き継がれる。** タスクが届けたカードは、それぞれその論文のバージョン（第1版、第2版……）になる。カードの重要な数値、限界、比較の一つ一つが項目である。後のカードがその項目を残していればIDは変わらないため、論文のカードを作り直した後も、Agentが前に示したIDでその項目を開ける。バージョンはデータフォルダーの`library\card_versions`に保存される。論文フォルダーとタスクのファイルはそのまま残る。
+- **カードは論文のバージョンになり、項目のIDは引き継がれる。** タスクが届けたカードは、それぞれその論文のバージョン（第1版、第2版……）になる。カードの重要な数値、限界、比較の一つ一つが項目である。後のカードがその項目を残していれば、IDは変わらない。バージョンはデータフォルダーの`library\card_versions`に保存される。論文フォルダーとタスクのファイルはそのまま残る。
 
 ### このバージョンで外したもの
 

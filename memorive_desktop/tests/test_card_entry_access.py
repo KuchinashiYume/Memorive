@@ -1,5 +1,5 @@
-"""Reading a paper by its card, as a registered Agent and as the research page do it (research/workspace/paper_reading.py,
-reached through developer_api.py, developer_protocol.py and ResearchWorkspace.call): the first Agent task of
+"""Reading a paper by its card, as a registered Agent does it (research/workspace/paper_reading.py, reached through
+developer_api.py and developer_protocol.py): the first Agent task of
 samples/card_entries/first_agent_task.json in a project with the card and the paper's text and in one with only the
 card, a project that holds the older of two card versions, what a client is told once its grant changes, and the
 published interface (api-v1.schema.json, the guide) naming what the program serves. The card versions are the
@@ -59,12 +59,9 @@ class Desk:
         return self.ws.developer.save({'name': 'Agent', 'enabled': True, 'projects': projects or ['default', self.card_only],
                                        'connection_ids': [], 'scopes': list(scopes)})['id']
 
-    def agent(self, *scopes):
-        identity = self.client(*scopes)
+    def agent(self, *scopes, projects=None):
+        identity = self.client(*scopes, projects=projects)
         return lambda method, **p: self.ws.developer.call(identity, method, p)
-
-    def window(self, method, **p):
-        return self.ws.call(method, p, desktop=True)
 
 
 @pytest.fixture
@@ -137,12 +134,6 @@ def test_an_agent_finds_the_entry_by_paper_and_its_place_in_the_table(desk):
         there, = shown['locations']
         table = 'Table 4.' if 'Table 4' in other['why'] else 'Table 3.'
         assert there['status'] == 'table_cell_located' and caption_above(there['text'], there['ranges'][0]['start']) == table
-
-
-def test_the_research_page_reads_what_the_agent_reads(desk):
-    agent_said, window_said = walk(unpack(desk.agent('read'))), walk(unpack(desk.window))
-    for agent_part, window_part in zip(agent_said, window_said):
-        assert {k: v for k, v in agent_part.items() if k != 'next_cursor'} == {k: v for k, v in window_part.items() if k != 'next_cursor'}
 
 
 def test_numbers_of_one_value_are_told_apart_by_their_table_and_row(desk):
@@ -336,8 +327,7 @@ def test_pages_keep_the_version_the_first_page_named(desk):
     assert (sum(e['kind'] == 'comparison' for e in older), sum(e['kind'] == 'comparison' for e in whole)) == (5, 4)
     cursor = first['next_cursor']
     body, check = cursor.split('.')
-    for wrong, p in ((body + '.' + '0' * 16, {}), (cursor, {'card_version_id': FIRST_VERSION}),
-                     (desk.window('memo.card_entries', project='default', paper_id=PAPER_ID, limit=5)['next_cursor'], {})):
+    for wrong, p in ((body + '.' + '0' * 16, {}), (cursor, {'card_version_id': FIRST_VERSION})):
         with pytest.raises(ValueError, match='^CURSOR_INVALID$'):
             call('memo.card_entries', project='default', paper_id=PAPER_ID, cursor=wrong, **p)
     with pytest.raises(ValueError, match='^CURSOR_INVALID$'):
@@ -388,37 +378,31 @@ def test_a_project_that_holds_the_older_version_reads_only_it(desk):
     assert (held['card_version_id'], held['matched_by'], held['readable_history']) == (
         FIRST_VERSION, 'job_and_card_hash', [{'card_version_id': FIRST_VERSION, 'revision': 1}])
     assert CardEntryIndex(desk.ws).build(old)['versions'] == [[SOURCE, FIRST_VERSION]]
-    client = desk.client('read', projects=[old])
-    answers = []
-    for call in (unpack(lambda method, **p: desk.ws.developer.call(client, method, p)), unpack(desk.window)):
-        said, located = [], 0
-        # zero-padding is in a comparison of each version, 5.71 in a key number of each.
-        for query in ('zero-padding', '5.71'):
-            paper, = call('memo.paper_search', project=old, query=query, excerpts_per_paper=5)['papers']
-            named = [e for e in paper['excerpts'] if 'entry_id' in e]
-            assert paper['card']['card_version_id'] == FIRST_VERSION and named
-            assert {e['card_version_id'] for e in named} == {FIRST_VERSION}
-            listed = call(**paper['next'][0])  # memo.card_entries
-            assert (listed['card_version_id'], listed['current_state']) == (FIRST_VERSION, 'available')
-            said += [paper, {k: v for k, v in listed.items() if k != 'next_cursor'}]
-            for shown in named:
-                assert shown['entry_id'] in {e['entry_id'] for e in listed['entries']}
-                entry = call('memo.read_card_entry', project=old, paper_id=PAPER_ID, card_version_id=FIRST_VERSION,
-                             entry_id=shown['entry_id'])
-                assert entry['ref']['card_version_id'] == FIRST_VERSION
-                for step in entry['next']:  # a comparison has no anchor of its own
-                    evidence = call(**step)  # memo.read_entry_evidence
-                    assert evidence['ref']['card_version_id'] == FIRST_VERSION
-                    assert {place['card_version_id'] for place in evidence['locations']} <= {FIRST_VERSION}
-                    located += len(evidence['locations'])
-                    said += [entry, evidence]
-        assert located
-        for method, more in (('memo.card_entries', {}), ('memo.read_card_entry', {'entry_id': ENTRY_ID}),
-                             ('memo.read_entry_evidence', {'entry_id': ENTRY_ID, 'anchor_id': ANCHOR})):
-            with pytest.raises(ValueError, match='^CARD_VERSION_NOT_FOUND$'):
-                call(method, project=old, paper_id=PAPER_ID, card_version_id=VERSION_ID, **more)
-        answers.append(said)
-    assert answers[0] == answers[1]  # the Agent and the research page alike
+    call = unpack(desk.agent('read', projects=[old]))
+    located = 0
+    # zero-padding is in a comparison of each version, 5.71 in a key number of each.
+    for query in ('zero-padding', '5.71'):
+        paper, = call('memo.paper_search', project=old, query=query, excerpts_per_paper=5)['papers']
+        named = [e for e in paper['excerpts'] if 'entry_id' in e]
+        assert paper['card']['card_version_id'] == FIRST_VERSION and named
+        assert {e['card_version_id'] for e in named} == {FIRST_VERSION}
+        listed = call(**paper['next'][0])  # memo.card_entries
+        assert (listed['card_version_id'], listed['current_state']) == (FIRST_VERSION, 'available')
+        for shown in named:
+            assert shown['entry_id'] in {e['entry_id'] for e in listed['entries']}
+            entry = call('memo.read_card_entry', project=old, paper_id=PAPER_ID, card_version_id=FIRST_VERSION,
+                         entry_id=shown['entry_id'])
+            assert entry['ref']['card_version_id'] == FIRST_VERSION
+            for step in entry['next']:  # a comparison has no anchor of its own
+                evidence = call(**step)  # memo.read_entry_evidence
+                assert evidence['ref']['card_version_id'] == FIRST_VERSION
+                assert {place['card_version_id'] for place in evidence['locations']} <= {FIRST_VERSION}
+                located += len(evidence['locations'])
+    assert located
+    for method, more in (('memo.card_entries', {}), ('memo.read_card_entry', {'entry_id': ENTRY_ID}),
+                         ('memo.read_entry_evidence', {'entry_id': ENTRY_ID, 'anchor_id': ANCHOR})):
+        with pytest.raises(ValueError, match='^CARD_VERSION_NOT_FOUND$'):
+            call(method, project=old, paper_id=PAPER_ID, card_version_id=VERSION_ID, **more)
 
 
 # -- grants --
@@ -536,7 +520,7 @@ def test_the_schema_file_is_what_the_program_serves():
 
 def test_a_registered_agent_does_the_first_task_over_mcp(desk):
     """The program an Agent starts (agent_entry.py --client --mcp), spoken to in JSON-RPC lines: the same task, and the
-    same paper, version, entry, source and ranges as the research page reads."""
+    same paper, version, entry, source and ranges as the client reads in the program itself."""
     identity = desk.client('read')
     process = subprocess.Popen([sys.executable, '-X', 'utf8', str(ENTRY_POINT), '--workspace', str(desk.ws.store.root),
                                 '--client', identity, '--mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
@@ -571,11 +555,11 @@ def test_a_registered_agent_does_the_first_task_over_mcp(desk):
         process.stdin.close()
         assert process.wait(60) == 0
     paper, listed, entry, evidence = over_mcp
-    _, _, window_entry, window_evidence = walk(unpack(desk.window))
+    _, _, own_entry, own_evidence = walk(unpack(lambda method, **p: desk.ws.developer.call(identity, method, p)))
     assert (paper['paper_id'], listed['card_version_id'], entry['ref']['entry_id']) == (PAPER_ID, VERSION_ID, ENTRY_ID)
     assert (entry['ref'], entry['source_sha256'], entry['raw_value'], entry['anchors']) == (
-        window_entry['ref'], window_entry['source_sha256'], window_entry['raw_value'], window_entry['anchors'])
+        own_entry['ref'], own_entry['source_sha256'], own_entry['raw_value'], own_entry['anchors'])
     place, = evidence['locations']
-    window_place, = window_evidence['locations']
+    own_place, = own_evidence['locations']
     assert (place['evidence_id'], place['ranges'], place['source_sha256']) == (
-        window_place['evidence_id'], window_place['ranges'], window_place['source_sha256'])
+        own_place['evidence_id'], own_place['ranges'], own_place['source_sha256'])

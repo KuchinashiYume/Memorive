@@ -131,7 +131,8 @@ def test_a_key_number_is_found_by_its_sample_and_stat_lines(desk):
 
 
 def test_a_paper_found_by_a_word_of_its_card_names_the_entry(desk):
-    paper, = unpack(desk.window)('memo.paper_search', project='default', query='zero-padding', excerpts_per_paper=5)['papers']
+    call = unpack(desk.agent('read', projects=['*']))
+    paper, = call('memo.paper_search', project='default', query='zero-padding', excerpts_per_paper=5)['papers']
     shown = [e for e in paper['excerpts'] if e['layer'] == 'card']
     assert shown[0]['field_path'] == '/comparison_context/0' and shown[0]['entry_id'] == entry_ids(2)['/comparison_context/0']
     assert 'comparison_context' in paper['reasons']
@@ -140,7 +141,7 @@ def test_a_paper_found_by_a_word_of_its_card_names_the_entry(desk):
 def test_a_card_s_entries_find_its_paper_when_the_excerpts_do_not(desk, monkeypatch):
     # One search gives 24 papers at most, and a card's rows may rank below the paper's other passages: the entries
     # the card entry index finds still find the paper, each shown as its own row, which memo.read_evidence opens.
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     call('memo.paper_search', project='default', query='zero-padding')  # a search makes the card's rows
     monkeypatch.setattr(desk.ws.index, 'search', lambda *args, **kwargs: {'results': []})
     paper, = call('memo.paper_search', project='default', query='zero-padding', excerpts_per_paper=5)['papers']
@@ -154,7 +155,7 @@ def test_a_card_s_entries_find_its_paper_when_the_excerpts_do_not(desk, monkeypa
 def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
     # Each excerpt carries its material's title ("... · card"); 'card' is in no entry. The card's rows it finds are
     # shown as the entries they are of, and the next step opens the first of them.
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     for project in (desk.card_only, 'default'):
         paper, = call('memo.paper_search', project=project, query='card')['papers']
         assert paper['hit_layers'] == ['card'] and paper['excerpts']
@@ -167,7 +168,7 @@ def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
 def test_a_caption_the_card_quotes_finds_its_entries_with_only_the_card(desk):
     # The conditions' second anchor quotes Table 3's caption; neither says 'Table 3' in any part of its own, so only
     # that quote finds them.
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     paper, = call('memo.paper_search', project=desk.card_only, query='Table 3', excerpts_per_paper=5)['papers']
     first = [e['field_path'] for e in paper['excerpts'][:2]]
     assert paper['hit_layers'] == ['card'] and first == ['/boundary_conditions/0', '/boundary_conditions/1']
@@ -183,7 +184,7 @@ def test_a_caption_the_card_quotes_finds_its_entries_with_only_the_card(desk):
 
 def test_a_number_asked_with_its_percent_sign_finds_the_number(desk):
     # The tables write 5.71 under a header with (%); the card writes the value and its unit apart.
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     for query in ('5.71%', '５．７１％', 'top-5 error 5.71%'):
         found = call('memo.paper_search', project='default', query=query, excerpts_per_paper=5)
         paper, = found['papers']
@@ -199,7 +200,7 @@ def test_a_hit_in_an_older_card_is_an_entry_of_that_card_s_version(desk):
     # 'default' holds card b.md (version 2); it takes a.md (version 1) too, and a card that is no version of the paper.
     desk.add('default', 'card', 'cards/a.md')
     add_card(desk, 'default', a_card_with(desk, lambda fields: fields['comparison_context'][0]['groups'].append('plain-77')))
-    call = unpack(desk.window)
+    call = unpack(desk.agent('read', projects=['*']))
     # plain-56 is only in version 1's first comparison; zero-padding in a comparison of each version.
     for word, wanted in (('plain-56', {(V1, '/comparison_context/0')}), ('zero-padding', None), ('plain-77', set())):
         paper, = call('memo.paper_search', project='default', query=word, excerpts_per_paper=5)['papers']
@@ -253,7 +254,8 @@ def test_text_no_entry_may_be_cited_from_is_searched_as_text(desk, name, word):
     assert rows and not any(r['card_field'] for r in rows)
     state = desk.ws.store.get('research_field_index', artifact)
     assert (state['status'], state['field_ids']) == ('NO_ENTRIES', [])
-    paper, = unpack(desk.window)('memo.paper_search', project=project, query=word)['papers']
+    call = unpack(desk.agent('read', projects=['*']))
+    paper, = call('memo.paper_search', project=project, query=word)['papers']
     assert paper['reasons'] == ['card'] and not [e for e in paper['excerpts'] if 'entry_id' in e]
 
 
