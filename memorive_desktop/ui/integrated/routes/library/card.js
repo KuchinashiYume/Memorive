@@ -888,13 +888,17 @@
   };
 
   // Another version of the open paper's card in the card's place (card_versions.js: an Agent's card being reviewed),
-  // with mark beside its name; back() shows the paper's current card again, as does showing the paper anew.
+  // with mark beside its name; back() shows the paper's current card again with its notes, as does showing the paper
+  // anew. Notes are kept beside the current card's entries: the version in its place shows none and takes none.
   Memorive.libraryCard = Object.freeze({
     show:(receipt, mark, paperId) => {
       const element = section();
       sequence += 1;
-      if (!shown) shown = { id:paperId, receipt:null, pdf:null };
+      if (!shown) shown = { id:paperId, receipt:null, pdf:null, notes:null, unread:false, feet:new Map(), writers:[], waiting:null };
+      const { notes, unread } = shown;
+      Object.assign(shown, { notes:null, unread:false });
       render(element, receipt);
+      Object.assign(shown, { notes, unread });
       element.querySelector('.library-card-summary')?.append(mark);
       element.querySelector('.library-card-fold')?.setAttribute('open', '');
       element.hidden = false;
@@ -903,8 +907,11 @@
     back:() => {
       const element = section();
       sequence += 1;
-      if (shown?.receipt) render(element, shown.receipt);
-      else element.hidden = true;
+      if (!shown?.receipt) element.hidden = true;
+      else {
+        render(element, shown.receipt);
+        void loadNotes();
+      }
     },
   });
 
