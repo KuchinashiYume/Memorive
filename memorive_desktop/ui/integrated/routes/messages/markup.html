@@ -1,9 +1,10 @@
-<!-- The messages below the task list share its current/history selector. -->
+<!-- The messages below the task list share its current/history selector. Their heading row is a group heading
+     inside the page (as wide as the cards, its buttons in a row's ghost kind), not a second page header. -->
 <section id="desktop-messages-preview" aria-labelledby="messages-heading">
-  <header class="page-header">
+  <header class="desktop-messages-head">
     <h3 id="messages-heading"><span data-i18n="frame.route.messages">消息</span> <span class="count-badge" id="messages-count">0</span></h3>
     <div class="toolbar-group desktop-messages-tools">
-      <div class="desktop-messages-actions"><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-mail-check" id="messages-read" type="button" aria-label="一键已读" data-desktop-tip="一键已读">一键已读</button><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-batch" id="messages-bulk" type="button" aria-pressed="false" aria-label="批量管理" data-desktop-tip="批量管理">批量管理</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-refresh" id="messages-refresh" type="button" aria-label="刷新" data-desktop-tip="刷新消息">↻</button></div>
+      <div class="desktop-messages-actions"><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-mail-check" id="messages-read" type="button" aria-label="一键已读" data-desktop-tip="一键已读">一键已读</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-batch" id="messages-bulk" type="button" aria-pressed="false" aria-label="批量管理" data-desktop-tip="批量管理">批量管理</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-refresh" id="messages-refresh" type="button" aria-label="刷新" data-desktop-tip="刷新消息">↻</button></div>
     </div>
   </header>
   <div class="desktop-messages-batch" id="messages-batchbar" hidden>
@@ -24,6 +25,6 @@
       <p class="desktop-messages-detail-note"></p>
     </div>
   </section>
-  <div class="page-body desktop-messages-body"><div class="desktop-messages-list" id="messages-list"></div><div class="empty-state" id="messages-empty"><div><strong>暂无消息</strong><span></span></div></div></div>
+  <div class="desktop-messages-body"><div class="desktop-messages-list" id="messages-list"></div><div class="empty-state" id="messages-empty"><div><strong>暂无消息</strong><span></span></div></div></div>
   <div class="toast" id="messages-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span id="messages-toast-copy">消息状态已更新。</span><button class="text-button" type="button">关闭</button></div>
 </section>

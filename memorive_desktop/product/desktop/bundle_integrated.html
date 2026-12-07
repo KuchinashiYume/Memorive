@@ -3121,6 +3121,13 @@
   #desktop-tasks-preview .desktop-tasks-flow { min-height:190px; padding-block:15px; }
 }
 
+/* In the task page the messages are a group under the tasks: the heading row is as wide as the cards, a line divides it
+   from them, and its buttons end where the cards' buttons end (12 = a card's padding and border). The list scrolls
+   with the task list, so it keeps no scroller (and no scrollbar gutter) of its own. */
+#desktop-messages-preview .desktop-messages-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 var(--memo-page-gutter); padding:6px 12px; border-bottom:1px solid var(--border-subtle); }
+
+#desktop-messages-preview .desktop-messages-head h3 { display:flex; align-items:center; gap:8px; margin:0; }
+
 #desktop-messages-preview .desktop-messages-tools { flex-wrap:wrap; justify-content:flex-end; }
 
 #desktop-messages-preview .desktop-messages-actions { display:flex; flex:0 0 auto; align-items:center; gap:8px; }
@@ -3133,7 +3140,7 @@
 
 #desktop-messages-preview #messages-mode button[aria-pressed="true"] { border-color:var(--selection-border); background:var(--surface-selected); color:var(--text-primary); font-weight:400; box-shadow:none; }
 
-#desktop-messages-preview .desktop-messages-body { min-height:0; padding:12px 16px; overflow:auto; }
+#desktop-messages-preview .desktop-messages-body { min-height:0; padding:12px 16px; overflow:visible; }
 
 #desktop-messages-preview .desktop-messages-list { display:grid; }
 
@@ -3194,7 +3201,7 @@
 
 #desktop-messages-preview .desktop-messages-list.bulk .desktop-messages-history { visibility:hidden; }
 
-#desktop-messages-preview .desktop-messages-batch { display:grid; gap:8px; padding:9px 16px; border-bottom:1px solid var(--border-default); background:var(--surface-subtle); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
+#desktop-messages-preview .desktop-messages-batch { display:grid; gap:8px; margin:0 var(--memo-page-gutter); padding:9px 16px; border-bottom:1px solid var(--border-default); background:var(--surface-subtle); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
 
 #desktop-messages-preview .desktop-messages-batch.desktop-batch-entering { transform-origin:top; animation:desktop-batch-in 210ms cubic-bezier(.2,.8,.2,1) both; }
 
@@ -5205,7 +5212,8 @@ body {
 .desktop-empty-decorated .empty-mark { display:none; }
 #desktop-tasks-preview .desktop-tasks-listpane { position:relative; }
 #desktop-tasks-preview .desktop-tasks-listpane .desktop-empty-decorated { position:static; }
-#desktop-tasks-preview .desktop-tasks-empty { padding:30px; color:var(--text-secondary); text-align:center; }
+/* Tasks and messages share the page: an empty list is as tall as its face and words, not a page-high block. */
+#desktop-tasks-preview .desktop-tasks-empty, #desktop-messages-preview .desktop-messages-body > .empty-state { min-height:0; padding:16px; color:var(--text-secondary); text-align:center; }
 #desktop-tasks-preview .desktop-tasks-empty > div { width:100%; height:100%; }
 .desktop-empty-illustration {
   display:block;
@@ -8367,12 +8375,13 @@ window.Memorive = { frames: {} };
                     <div class="empty-state desktop-tasks-empty" id="tasks-empty" hidden><div><strong id="tasks-empty-copy">暂无执行中的任务</strong><span></span></div></div>
 
                   </div>
-<!-- The messages below the task list share its current/history selector. -->
+<!-- The messages below the task list share its current/history selector. Their heading row is a group heading
+     inside the page (as wide as the cards, its buttons in a row's ghost kind), not a second page header. -->
 <section id="desktop-messages-preview" aria-labelledby="messages-heading">
-  <header class="page-header">
+  <header class="desktop-messages-head">
     <h3 id="messages-heading"><span data-i18n="frame.route.messages">消息</span> <span class="count-badge" id="messages-count">0</span></h3>
     <div class="toolbar-group desktop-messages-tools">
-      <div class="desktop-messages-actions"><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-mail-check" id="messages-read" type="button" aria-label="一键已读" data-desktop-tip="一键已读">一键已读</button><button class="soft-button desktop-toolbar-icon desktop-toolbar-soft desktop-action-batch" id="messages-bulk" type="button" aria-pressed="false" aria-label="批量管理" data-desktop-tip="批量管理">批量管理</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-refresh" id="messages-refresh" type="button" aria-label="刷新" data-desktop-tip="刷新消息">↻</button></div>
+      <div class="desktop-messages-actions"><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-mail-check" id="messages-read" type="button" aria-label="一键已读" data-desktop-tip="一键已读">一键已读</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-batch" id="messages-bulk" type="button" aria-pressed="false" aria-label="批量管理" data-desktop-tip="批量管理">批量管理</button><button class="icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-refresh" id="messages-refresh" type="button" aria-label="刷新" data-desktop-tip="刷新消息">↻</button></div>
     </div>
   </header>
   <div class="desktop-messages-batch" id="messages-batchbar" hidden>
@@ -8393,7 +8402,7 @@ window.Memorive = { frames: {} };
       <p class="desktop-messages-detail-note"></p>
     </div>
   </section>
-  <div class="page-body desktop-messages-body"><div class="desktop-messages-list" id="messages-list"></div><div class="empty-state" id="messages-empty"><div><strong>暂无消息</strong><span></span></div></div></div>
+  <div class="desktop-messages-body"><div class="desktop-messages-list" id="messages-list"></div><div class="empty-state" id="messages-empty"><div><strong>暂无消息</strong><span></span></div></div></div>
   <div class="toast" id="messages-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span id="messages-toast-copy">消息状态已更新。</span><button class="text-button" type="button">关闭</button></div>
 </section>
                 </section>

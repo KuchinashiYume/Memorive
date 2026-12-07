@@ -183,7 +183,8 @@ body {
 .desktop-empty-decorated .empty-mark { display:none; }
 #desktop-tasks-preview .desktop-tasks-listpane { position:relative; }
 #desktop-tasks-preview .desktop-tasks-listpane .desktop-empty-decorated { position:static; }
-#desktop-tasks-preview .desktop-tasks-empty { padding:30px; color:var(--text-secondary); text-align:center; }
+/* Tasks and messages share the page: an empty list is as tall as its face and words, not a page-high block. */
+#desktop-tasks-preview .desktop-tasks-empty, #desktop-messages-preview .desktop-messages-body > .empty-state { min-height:0; padding:16px; color:var(--text-secondary); text-align:center; }
 #desktop-tasks-preview .desktop-tasks-empty > div { width:100%; height:100%; }
 .desktop-empty-illustration {
   display:block;

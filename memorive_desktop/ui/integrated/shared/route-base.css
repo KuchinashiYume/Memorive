@@ -3069,6 +3069,13 @@
   #desktop-tasks-preview .desktop-tasks-flow { min-height:190px; padding-block:15px; }
 }
 
+/* In the task page the messages are a group under the tasks: the heading row is as wide as the cards, a line divides it
+   from them, and its buttons end where the cards' buttons end (12 = a card's padding and border). The list scrolls
+   with the task list, so it keeps no scroller (and no scrollbar gutter) of its own. */
+#desktop-messages-preview .desktop-messages-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 var(--memo-page-gutter); padding:6px 12px; border-bottom:1px solid var(--border-subtle); }
+
+#desktop-messages-preview .desktop-messages-head h3 { display:flex; align-items:center; gap:8px; margin:0; }
+
 #desktop-messages-preview .desktop-messages-tools { flex-wrap:wrap; justify-content:flex-end; }
 
 #desktop-messages-preview .desktop-messages-actions { display:flex; flex:0 0 auto; align-items:center; gap:8px; }
@@ -3081,7 +3088,7 @@
 
 #desktop-messages-preview #messages-mode button[aria-pressed="true"] { border-color:var(--selection-border); background:var(--surface-selected); color:var(--text-primary); font-weight:400; box-shadow:none; }
 
-#desktop-messages-preview .desktop-messages-body { min-height:0; padding:12px 16px; overflow:auto; }
+#desktop-messages-preview .desktop-messages-body { min-height:0; padding:12px 16px; overflow:visible; }
 
 #desktop-messages-preview .desktop-messages-list { display:grid; }
 
@@ -3142,7 +3149,7 @@
 
 #desktop-messages-preview .desktop-messages-list.bulk .desktop-messages-history { visibility:hidden; }
 
-#desktop-messages-preview .desktop-messages-batch { display:grid; gap:8px; padding:9px 16px; border-bottom:1px solid var(--border-default); background:var(--surface-subtle); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
+#desktop-messages-preview .desktop-messages-batch { display:grid; gap:8px; margin:0 var(--memo-page-gutter); padding:9px 16px; border-bottom:1px solid var(--border-default); background:var(--surface-subtle); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
 
 #desktop-messages-preview .desktop-messages-batch.desktop-batch-entering { transform-origin:top; animation:desktop-batch-in 210ms cubic-bezier(.2,.8,.2,1) both; }
 
