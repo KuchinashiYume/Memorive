@@ -82,6 +82,14 @@ Memorive.i18n.define({
   'aa.fail.skill': ['Skill 没装上', 'The Skill was not installed', 'Skill をインストールできませんでした'],
   'aa.fail.skill.remove': ['Skill 没移除', 'The Skill was not removed', 'Skill を削除できませんでした'],
   'aa.fail.unsafe': ['Agent 程序的路径里有命令行不能用的字符', "The agent program's path has characters the command line cannot take", 'Agent のパスにコマンドラインで使えない文字があります'],
+  'aa.notes': ['Zotero 私注', 'Zotero private notes', 'Zotero のプライベートメモ'],
+  'aa.notes.help': ['论文在 Zotero 里的高亮、评论和子笔记。每个课题的每个 Zotero 连接单独授权，默认关，读全部项目也不包括。送给模型要先允许读，并在这个 Agent 有模型权限时生效。',
+    "The paper's highlights, comments and child notes in Zotero. Each Zotero connection of each project is granted on its own, off by default; reading every project leaves them out. Sending them to a model needs reading first, and takes effect when this agent has the model permission.",
+    'Zotero にある論文のハイライト、コメント、子ノート。プロジェクトごとの Zotero 接続ごとに許可し、既定はオフです。すべてのプロジェクトの読み取りには含まれません。モデルへの送信は読み取りの許可が先に必要で、この Agent にモデル権限があるときに有効になります。'],
+  'aa.notes.count': ['高亮和评论 {annotations} · 子笔记 {notes}', 'Highlights and comments {annotations} · child notes {notes}', 'ハイライトとコメント {annotations}・子ノート {notes}'],
+  'aa.notes.read': ['允许读 {name} 的私注', 'Read the private notes of {name}', '{name} のプライベートメモを読み取る'],
+  'aa.notes.model': ['送给模型', 'Send to models', 'モデルへ送信'],
+  'aa.notes.model.label': ['把 {name} 的私注送给模型', 'Send the private notes of {name} to models', '{name} のプライベートメモをモデルへ送信'],
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],

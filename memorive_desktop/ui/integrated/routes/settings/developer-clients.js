@@ -5,11 +5,14 @@
                 card with its switch: on connects it (it reads every project), off disconnects it. An agent Memorive
                 cannot add itself to gets, once on, a button that copies what to put into the agent.
      advanced   the same cards, each on one with the copy button, opening to the agent's permission (read only,
-                continue, draft). Folded below: the automation clients may start.
+                continue, draft) and, for each Zotero connection of its projects, whether it may read the reader's own
+                highlights, comments and notes there and whether Memorive may send them to a model for it. Folded
+                below: the automation clients may start.
      developer  the whole configuration as JSON: every client and permission, and the automation. A client taken out
                 of it is deleted on save.
    A client is what Memorive's MCP server knows an agent by (research/workspace/developer_api.py): its name, whether it
-   is on, its agent, its projects (['*']: every project), library connections and permissions. A card is an agent's
+   is on, its agent, its projects (['*']: every project), library connections, permissions and the grants of the
+   reader's own Zotero notes (private_notes, research/workspace/private_notes.py). A card is an agent's
    first client; more clients of one agent, made by earlier versions, are seen in the JSON.
    The switches, 添加 and removing act at once (agents, below); a permission and the JSON wait for the settings page's
    save (participant 'developer-access').
@@ -34,7 +37,7 @@
  };
  // The agents whose form has words of its own for where it goes (rs.form.where.*; the forms: agent_forms.py).
  const WHERE=['codex','claude-code','deepseek-harness'];
- const FIELDS=['name','enabled','agent','projects','connection_ids','scopes'],SCHEMA='MemoAgentAccess-v1';
+ const FIELDS=['name','enabled','agent','projects','connection_ids','scopes','private_notes'],SCHEMA='MemoAgentAccess-v1';
  const states={UNAVAILABLE:'历史记录已移除',PAUSED:'已暂停',CANCELLING:'正在取消',QUEUED:'排队中',RUNNING:'执行中',DISPATCHED:'已交给处理流程',COMPLETE:'已完成',ERROR:'失败',CANCELLED:'已取消',INTERRUPTED:'已中断'};
  // data: memo.developer_state; presets: the permission presets (memo.research_settings); found: the rows of the
  // table (memo.agent_detect), null before the first look, finding while one runs or after it failed. drafts: the changed clients
@@ -198,9 +201,51 @@
     return b;
   }));
   row.append(el('span','','aa.scopes'),choices);
-  inner.append(row);
+  inner.append(row,...notes(r));
   detail.append(inner);
   return detail;
+ }
+ // Advanced mode, below the permission: the reader's own Zotero highlights, comments and notes, granted for each Zotero
+ // connection of the client's projects (a connection is of one project): read, then sending them to a model, which
+ // needs read. Off until given; reading every project gives none. A grant switched off stays as read and model false,
+ // so that the agent is told it was withdrawn; one switched on and off before it was saved was never given.
+ function notes(r){
+  const c=r.c,every=c.projects.includes('*'),project=new Map(data.projects.map(p=>[p.id,p.name])),order=[...project.keys()];
+  const shown=data.connections.filter(n=>n.provider==='zotero'&&(every||c.projects.includes(n.project)))
+    .sort((a,b)=>order.indexOf(a.project)-order.indexOf(b.project)||a.name.localeCompare(b.name));
+  if(!shown.length)return [];
+  const saved=data.clients.find(s=>s.id===c.key)?.private_notes||[],known=new Set(data.connections.map(n=>n.id));
+  const grant=id=>c.private_notes.find(g=>g.connection_id===id)||{read:false,model:false};
+  // The client's whole table with this connection's grant; a grant of a connection removed since is not written again
+  // (the save refuses a connection it cannot find).
+  function give(id,value){
+    const next=c.private_notes.filter(g=>known.has(g.connection_id)).map(g=>g.connection_id===id?{connection_id:id,...value}:g);
+    if(!next.some(g=>g.connection_id===id))next.push({connection_id:id,...value});
+    put(c.key,{...c,private_notes:value.read||saved.some(g=>g.connection_id===id)?next:next.filter(g=>g.connection_id!==id)});
+    render();
+  }
+  // Its name in a row of its own, as the permission's above; what it holds is told by the count beside each switch.
+  const head=el('div','desktop-settings-control-row'),title=el('span','','aa.notes');
+  Memorive.settingsControls?.help(title,i18n.text('aa.notes'),i18n.text('aa.notes.help'));
+  head.append(title);
+  return [head,...shown.flatMap(n=>{
+    const g=grant(n.id),held=n.private_notes||{annotations:0,notes:0};
+    const read=el('div','switch-row'),copy=el('span','switch-copy'),count=el('span','count-badge');
+    count.textContent=String(held.annotations+held.notes);
+    i18n.set(count,'aa.notes.count',held,'tip');
+    copy.append(plain(el('strong'),n.name),plain(el('span'),project.get(n.project)||n.project));
+    const on=switchButton(g.read,'','notes:'+r.key+':'+n.id,value=>give(n.id,{read:value,model:false}));
+    i18n.set(on,'aa.notes.read',{name:n.name},'aria-label');
+    i18n.set(on,'aa.notes.read',{name:n.name},'tip');
+    read.append(copy,count,on);
+    const model=el('div','switch-row'),about=el('span','switch-copy');
+    about.append(el('strong','','aa.notes.model'));
+    const send=switchButton(g.model,'','notes-model:'+r.key+':'+n.id,value=>give(n.id,{read:true,model:value}));
+    i18n.set(send,'aa.notes.model.label',{name:n.name},'aria-label');
+    send.disabled=!g.read;
+    model.append(about,send);
+    return [read,model];
+  })];
  }
  // One agent: its state, its name (in advanced mode with its permission), the copy button, the remove button of one
  // not found, the permission button (advanced mode) and the switch.
@@ -265,16 +310,21 @@
   Memorive.settingsBridge?.renderCodeEditor({input,highlight:q('#memo-aa-code-highlight'),lines:q('#memo-aa-code-lines')});
  }
  const strings=v=>Array.isArray(v)&&v.every(i=>typeof i==='string');
+ // A client's grants of Zotero notes: one per connection, model only with read (the save checks the connections).
+ const grants=v=>Array.isArray(v)&&v.every(g=>g&&typeof g==='object'&&Object.keys(g).sort().join()==='connection_id,model,read'
+   &&typeof g.connection_id==='string'&&typeof g.read==='boolean'&&typeof g.model==='boolean'&&(g.read||!g.model))
+   &&new Set(v.map(g=>g.connection_id)).size===v.length;
  // The JSON's shape: the save checks what the clients may name (memo.developer_save).
  function adopt(text){
   const d=JSON.parse(text),saved=new Map(data.clients.map(c=>[c.id,c])),seen=new Set();
   if(Object.keys(d).sort().join()!=='automation,clients,schema_version'||d.schema_version!==SCHEMA||!Array.isArray(d.clients)
     ||typeof d.automation?.enabled!=='boolean'||!Number.isInteger(d.automation.max_queued))throw Error('CLIENT_SETTINGS_INVALID');
   const next=d.clients.map(c=>{
-    const own={agent:'',connection_ids:[],...c};
+    // A client written without its grants of Zotero notes keeps the ones it has.
+    const own={agent:'',connection_ids:[],private_notes:saved.get(c.id)?.private_notes||[],...c};
     if(Object.keys(c).some(k=>k!=='id'&&!FIELDS.includes(k))||'id' in c&&(!saved.has(c.id)||seen.has(c.id))
       ||typeof own.name!=='string'||typeof own.enabled!=='boolean'||typeof own.agent!=='string'
-      ||!strings(own.projects)||!strings(own.connection_ids)||!strings(own.scopes))throw Error('CLIENT_SETTINGS_INVALID');
+      ||!strings(own.projects)||!strings(own.connection_ids)||!strings(own.scopes)||!grants(own.private_notes))throw Error('CLIENT_SETTINGS_INVALID');
     seen.add(c.id);
     return own;
   });
@@ -313,8 +363,8 @@
  function load(){
   loading??=(async()=>{
     const [state,settings]=await Promise.all([call('memo.developer_state'),call('memo.research_settings')]);
-    // Clients saved by earlier versions may leave out their agent.
-    data={...state,clients:state.clients.map(c=>({agent:'',connection_ids:[],...c}))};
+    // Clients saved by earlier versions may leave out their agent and their grants of Zotero notes.
+    data={...state,clients:state.clients.map(c=>({agent:'',connection_ids:[],private_notes:[],...c}))};
     presets=settings.presets.access;
     q('#memo-api-version').textContent=`API ${data.api_version} · MCP / ${data.transport}`;
     if(!autoDirty)automation=structuredClone(data.automation);
@@ -332,8 +382,10 @@
     removed.delete(id);
    }
    for(const [key,d] of [...drafts]){
-    const added=key.startsWith('new:');
-    await call('memo.developer_save',{config:d,client_id:added?null:key,expected_revision:added?0:revision(key)});
+    const added=key.startsWith('new:'),{private_notes:given,...config}=d;
+    // The grants of Zotero notes go only when they changed: a client saved without them keeps the ones it has.
+    if(JSON.stringify(given)!==JSON.stringify(added?[]:data.clients.find(c=>c.id===key).private_notes))config.private_notes=given;
+    await call('memo.developer_save',{config,client_id:added?null:key,expected_revision:added?0:revision(key)});
     drafts.delete(key);
    }
    if(autoDirty){
