@@ -6,7 +6,8 @@ compatible; --client selects the restricted surface. No HTTP listener or keys.
 import json,re,sys,time
 from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
-from memorive.research.workspace.agent_forms import AGENTS,forms
+from memorive.research.workspace.agent_forms import forms
+from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
@@ -20,7 +21,8 @@ GUIDE='MEMORIVE_AGENT.md'
 WHERE_GRANTED="Memorive: Settings, Research Chat & Connections, Advanced Configuration, Access"
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
-# What is saved of a client; 'agent' (one of AGENTS, or '') may be left out.
+# What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out.
+AGENTS=tuple(a['id'] for a in KNOWN_AGENTS)
 CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
 ALL_PROJECTS=['*']  # a client's projects: every project, also those made later
 # The choices of the settings page's normal mode.

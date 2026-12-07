@@ -40,7 +40,7 @@ from memorive.platform.language.text import choose
 PUBLIC_METHODS=frozenset({'memo.capabilities','memo.search','memo.read_evidence','memo.prepare_tension',
     'memo.propose_feedback','memo.submit_draft','memo.job_status','memo.skill_context','memo.skill_answer'})
 DEVELOPER_METHODS=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
-AGENT_CONNECT_METHODS=frozenset({'memo.agent_connections','memo.agent_connect','memo.agent_disconnect'})  # agent_connect.METHODS
+AGENT_CONNECT_METHODS=frozenset({'memo.agent_detect','memo.agent_connect','memo.agent_disconnect','memo.agent_add'})  # agent_connect.METHODS
 RESEARCH_SETTINGS_METHODS=frozenset({'memo.research_settings','memo.research_settings_save'})
 DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|AGENT_CONNECT_METHODS|RESEARCH_SETTINGS_METHODS|frozenset({
     'memo.state','memo.settings_save','memo.project_save','memo.index_refresh','memo.thread_create','memo.thread_get',

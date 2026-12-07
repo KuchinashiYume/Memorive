@@ -1,24 +1,30 @@
-"""One-click access of the Agents on this computer, for the settings page's normal mode (window only).
+"""The Agents on this computer and their accesses, for the settings page's normal mode (window only): a table of
+one row per Agent, each with a switch.
 
-An Agent counts as installed when its program is on PATH. Connecting turns on an access for it (a new one reads
-every project; one it already has is turned on as it was set) and has the Agent's own command add Memorive to its
-MCP servers; disconnecting turns the access off and has the Agent remove it. Memorive never writes an Agent's
-configuration files. DeepSeek Harness has no command for this: its access is turned on here, and the user pastes
-the entry the row gives into the Harness's MCP settings.
+An Agent of skill_install.AGENTS is found when one of its programs is on PATH or its home folder is there; it has a
+row while it is found or has an access. Switching a row on turns on its access (a new one reads every project; one
+it already has is turned on as it was set). Codex and Claude Code are then told by their own command to add
+Memorive to their MCP servers; any other Agent, and these two when their program is not on PATH, get the entry the
+row gives, for the user to copy. Switching off turns the access off and has those two remove the entry. An Agent
+found nowhere is added by its name alone; its access is its row. Memorive never writes an Agent's configuration.
 """
-import os,subprocess,threading
+import json,os,subprocess,threading
 from pathlib import Path
 from memorive.models.cli.windows import native_process_path,template_command
-from memorive.research.workspace.agent_forms import AGENTS,forms
+from memorive.research.workspace.agent_forms import forms
 from memorive.research.workspace.developer_api import ACCESS_PRESETS,ALL_PROJECTS,CLIENT_FIELDS
+from memorive.research.workspace.skill_install import AGENTS
 
-METHODS=frozenset({'memo.agent_connections','memo.agent_connect','memo.agent_disconnect'})
+METHODS=frozenset({'memo.agent_detect','memo.agent_connect','memo.agent_disconnect','memo.agent_add'})
 SERVER='memorive'
-NAMES={'codex':'Codex','claude-code':'Claude Code','deepseek-harness':'DeepSeek Harness'}
-PROGRAMS={'codex':'codex','claude-code':'claude','deepseek-harness':'dsh'}
+KNOWN={a['id']:a for a in AGENTS}
+# The programs each Agent puts on PATH (Cursor: its CLI, then the editor's launcher).
+PROGRAMS={'claude-code':('claude',),'codex':('codex',),'cursor':('cursor-agent','cursor'),'gemini-cli':('gemini',),
+          'github-copilot':('copilot',),'opencode':('opencode',),'deepseek-harness':('dsh',),'codebuddy':('codebuddy',)}
 # The Agents' own commands, as the help of the installed programs gives them (2026-12-07: Codex `mcp add <NAME> --
-# <COMMAND>...`, Claude Code `mcp add -s, --scope <scope> <name> <command> [args...]`). The user scope of Claude
-# Code holds it for every folder, as the access holds every project. DeepSeek Harness 44.7 has no such command.
+# <COMMAND>...`, Claude Code `mcp add -s, --scope <scope> <name> <command> [args...]`; the forms of agent_forms.py,
+# checked 2026-11-25). The user scope of Claude Code holds it in every folder, as the access holds every project.
+# DeepSeek Harness 44.7 has no such command (its MCP servers are set in its settings or a patch file).
 ADD={'codex':['mcp','add',SERVER,'--'],'claude-code':['mcp','add','--scope','user',SERVER,'--']}
 REMOVE={'codex':['mcp','remove',SERVER],'claude-code':['mcp','remove','--scope','user',SERVER]}
 READ=next(p['scopes'] for p in ACCESS_PRESETS if p['id']=='read')
@@ -28,9 +34,13 @@ CMD_SPECIAL=frozenset('"%!^&|<>\r\n')
 _busy=threading.Lock()
 
 
-def find(agent):
-    """The Agent's program in the folders of PATH, in their order; None when it is in none of them."""
-    names=[PROGRAMS[agent]+e for e in ('.exe','.cmd','.bat')] if os.name=='nt' else [PROGRAMS[agent]]
+def home():
+    return Path.home()
+
+
+def find(programs):
+    """The first of these programs in the folders of PATH, in their order; None when none is there."""
+    names=[p+e for p in programs for e in ('.exe','.cmd','.bat')] if os.name=='nt' else list(programs)
     for folder in os.environ.get('PATH','').split(os.pathsep):
         folder=folder.strip().strip('"')
         if folder and Path(folder).is_absolute():
@@ -70,76 +80,106 @@ def run(program,arguments):
     return False,(lines[0] if lines else f'exit code {done.returncode}')[:200]
 
 
+def form(command,agent):
+    """What the user copies into an Agent: the form agent_forms gives for it, else the mcpServers entry most
+    Agents read (where it goes is the Agent's to say)."""
+    return forms(command).get(agent) or {'format':'json','file':None,
+        'text':json.dumps({'mcpServers':{SERVER:{'command':command[0],'args':command[1:]}}},ensure_ascii=False,indent=2)+'\n'}
+
+
 class AgentConnect:
     def __init__(self,ws):
         self.ws=ws;self.store=ws.store;self.developer=ws.developer
 
     def call(self,method,p):
-        if method=='memo.agent_connections':
+        if method=='memo.agent_detect':
             if p:
                 raise ValueError('API_ARGUMENTS_INVALID')
-            return {'agents':[self.row(a) for a in AGENTS]}
-        if set(p)!={'agent'} or p['agent'] not in AGENTS:
+            return {'agents':self.rows()}
+        key='name' if method=='memo.agent_add' else 'id'
+        if set(p)!={key} or not isinstance(p[key],str):
             raise ValueError('API_ARGUMENTS_INVALID')
         with _busy:
-            return (self.connect if method=='memo.agent_connect' else self.disconnect)(p['agent'])
+            return {'memo.agent_add':self.add,'memo.agent_connect':self.connect,'memo.agent_disconnect':self.disconnect}[method](p[key])
 
-    def client(self,agent):
-        """The access the Agent was connected with, else the first one that names it (one row per Agent)."""
-        link=self.store.get('agent_link',agent) or {}
-        found=self.store.get('developer_client',link['client_id']) if link.get('client_id') else None
-        return found or next((c for c in self.store.list('developer_client') if c.get('agent')==agent),None)
+    def found(self,agent):
+        return find(PROGRAMS[agent]) is not None or (home()/KNOWN[agent]['home']).is_dir()
 
-    def row(self,agent):
-        """state: missing (not on PATH), ready or connected; error and detail: why the last connect or disconnect
-        did not finish. manual: the entry for DeepSeek Harness's settings, while it is connected."""
-        link,c=self.store.get('agent_link',agent) or {},self.client(agent)
-        connected=bool(link.get('connected') and c and c['id']==link.get('client_id') and c['enabled'])
-        row={'agent':agent,'name':NAMES[agent],'state':'connected' if connected else 'ready' if find(agent) else 'missing',
-             'client_id':c['id'] if c else None,'error':link.get('error'),'detail':link.get('detail','')}
-        if agent not in ADD:
-            row['manual']=forms(self.developer.config(c['id'])['command']+['--mcp'])[agent] if connected else None
-        return row
+    def mine(self,identity,clients=None):
+        """The accesses of a row: of an Agent of KNOWN, those that name it, the ones on first; else the access of
+        that id that names no Agent."""
+        clients=self.store.list('developer_client') if clients is None else clients
+        if identity in KNOWN:
+            return sorted((c for c in clients if c.get('agent')==identity),key=lambda c:not c['enabled'])
+        return [c for c in clients if c['id']==identity and not c.get('agent')]
+
+    def row(self,identity,error=None,detail='',clients=None):
+        """id: the Agent's id, or for one added by name the id of its access (agent ''). found: its program or home
+        folder is here. command: switching it on and off runs its own command. form: what to copy, while it is on
+        and has no command. error and detail: why the switch did not finish."""
+        known,c=KNOWN.get(identity),next(iter(self.mine(identity,clients)),None)
+        command=identity in ADD and find(PROGRAMS[identity]) is not None
+        on=bool(c and c['enabled'])
+        return {'id':identity,'name':known['name'] if known else c['name'],'agent':identity if known else '',
+                'client_id':c['id'] if c else None,'found':bool(known) and self.found(identity),'command':command,
+                'connected':on,'form':form(self.developer.config(c['id'])['command']+['--mcp'],identity) if on and not command else None,
+                'error':error,'detail':detail}
+
+    def rows(self):
+        clients=self.store.list('developer_client')
+        named=sorted((c for c in clients if not c.get('agent')),key=lambda c:c['name'].casefold())
+        return [self.row(a,clients=clients) for a in KNOWN if self.mine(a,clients) or self.found(a)]+[self.row(c['id'],clients=clients) for c in named]
 
     def turn(self,c,enabled):
         return self.developer.save(dict({k:c.get(k,'') for k in CLIENT_FIELDS},enabled=enabled),c['id'],c['revision'])
 
-    def link(self,agent,c,connected,error=None,detail=''):
-        self.store.put('agent_link',agent,'',{'client_id':c['id'] if c else None,'connected':connected,'error':error,'detail':detail})
-        return self.row(agent)
-
-    def connect(self,agent):
-        program=find(agent)
+    def connect(self,identity):
+        mine=self.mine(identity)
+        if identity not in KNOWN and not mine:
+            raise ValueError('AGENT_NOT_FOUND')
+        before=mine[0] if mine else None
+        c=before if before and before['enabled'] else self.turn(before,True) if before else self.developer.save({
+            'name':KNOWN[identity]['name'],'enabled':True,'agent':identity,'projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
+        program=find(PROGRAMS[identity]) if identity in ADD else None
         if program is None:
-            return self.link(agent,self.client(agent),False,'AGENT_NOT_INSTALLED')
-        old=self.client(agent)
-        c=self.turn(old,True) if old else self.developer.save({'name':NAMES[agent],'enabled':True,'agent':agent,
-            'projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
-        if agent in ADD:
-            command=self.developer.config(c['id'])['command']+['--mcp']
-            try:
-                # An entry of an earlier connection, or one the user wrote, would make the Agent refuse the new one.
-                run(program,REMOVE[agent])
-                done,detail=run(program,ADD[agent]+command)
-            except ValueError as e:
-                done,detail,code=False,'',str(e)
-            else:
-                code='AGENT_COMMAND_FAILED'
-            if not done:
-                return self.link(agent,c if old and old['enabled'] else self.turn(c,False),False,code,detail)
-        return self.link(agent,c,True)
-
-    def disconnect(self,agent):
-        c=self.client(agent)
-        if c and c['enabled']:
-            c=self.turn(c,False)
-        if agent not in REMOVE:
-            return self.link(agent,c,False)
-        program=find(agent)
-        if program is None:
-            return self.link(agent,c,False,'AGENT_NOT_INSTALLED')
+            return self.row(identity)
         try:
-            done,detail=run(program,REMOVE[agent])
+            # An entry of an earlier connection, or one the user wrote, would make the Agent refuse the new one.
+            run(program,REMOVE[identity])
+            done,detail=run(program,ADD[identity]+self.developer.config(c['id'])['command']+['--mcp'])
         except ValueError as e:
-            return self.link(agent,c,False,str(e))
-        return self.link(agent,c,False,None if done else 'AGENT_COMMAND_FAILED',detail)
+            done,detail,code=False,'',str(e)
+        else:
+            code='AGENT_COMMAND_FAILED'
+        if done:
+            return self.row(identity)
+        if not (before and before['enabled']):
+            self.turn(c,False)
+        return self.row(identity,code,detail)
+
+    def disconnect(self,identity):
+        mine=self.mine(identity)
+        if identity not in KNOWN and not mine:
+            raise ValueError('AGENT_NOT_FOUND')
+        for c in mine:
+            if c['enabled']:
+                self.turn(c,False)
+        program=find(PROGRAMS[identity]) if identity in ADD else None
+        if program is None:
+            return self.row(identity)
+        try:
+            done,detail=run(program,REMOVE[identity])
+        except ValueError as e:
+            return self.row(identity,str(e))
+        return self.row(identity,None if done else 'AGENT_COMMAND_FAILED',detail)
+
+    def add(self,name):
+        """An Agent by its name: one of KNOWN (its name or id) is switched on as its row is; an access of that name
+        is turned on; else a new access of that name is made, switched on."""
+        key=name.strip().casefold()
+        agent=next((a['id'] for a in AGENTS if key in {a['id'],a['name'].casefold()}),None)
+        same=next((c for c in self.store.list('developer_client') if not c.get('agent') and c['name'].strip().casefold()==key),None)
+        if agent or same:
+            return self.connect(agent or same['id'])
+        c=self.developer.save({'name':name,'enabled':True,'agent':'','projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
+        return self.row(c['id'])
