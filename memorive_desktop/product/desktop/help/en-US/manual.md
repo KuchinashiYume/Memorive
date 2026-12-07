@@ -271,9 +271,9 @@ You need the project from [3.1](#31-five-minutes-ask-about-a-paper) with one pap
 
 **Step 1　Connect.** Go to **Settings** → **Agent Access** and select **Normal Mode** at the upper right. Click the magnifier **Find agents** at the upper right, then turn on the switch on the Claude Code row.
 
-What you see: The row reads **Connected: it reads every project**. Memorive has added itself to Claude Code's MCP servers and installed the research Skill.
+What you see: The dot at the left of the row turns green. Hover over it to see **Connected: it reads every project**. Memorive has added itself to Claude Code's MCP servers and installed the research Skill.
 
-If the switch turns back off, the row says which step did not finish. Do what it says and turn it on again. If Claude Code is not listed, see [8.2](#82-connect).
+If the switch turns back off, the dot turns red and the line below the list says which step did not finish (hovering over the red dot shows it too). Do what it says and turn it on again. If Claude Code is not listed, see [8.2](#82-connect).
 
 **Step 2　Ask a question.** Reopen Claude Code, allow it to use memorive, and say:
 
@@ -715,7 +715,7 @@ Memorive backs up a config file before writing it, and writes or removes only th
 
 For an Agent not listed, expand **Add another agent**, enter its name, and click **Add**. It is connected once added. Copy its configuration from its row into its own MCP configuration.
 
-Turn the switch off to disconnect. The access is turned off, Memorive is removed from the Agent's MCP servers, and the Skill moves to the backups. If a switch does not finish, it returns to off and the row says which step did not finish.
+Turn the switch off to disconnect. The access is turned off, Memorive is removed from the Agent's MCP servers, and the Skill moves to the backups. If a switch does not finish, it returns to off, the row's dot turns red, and the line below the list says which step did not finish. Hovering over the red dot shows it too.
 
 An Agent can also connect itself. Tell it "Connect yourself to Memorive." It runs Memorive's connect command, which does what the switch does. The command and each Agent's id are in the Agent guide shipped with the program, `integrations/developer/MEMORIVE_AGENT.md`.
 
@@ -756,7 +756,7 @@ It lists the projects, searches, and retrieves original excerpts. Before writing
 
 Claude Code gets partway through investigating an error. The next day, open Codex and say "Continue." It knows where work stopped, what might be wrong, and what to do next. The first Agent records this in Memorive and the next one reads it.
 
-When connecting, select **Read, and carry work on (beta)**. Tell the Agent "Record this in Memorive" or "Continue yesterday's work." If two items match, it lists their names for you to choose.
+After connecting, open the Agent's row in **Advanced Configuration** under **Settings** → **Agent Access** and switch it to **Carry on (beta)** ([8.2](#82-connect)). Tell the Agent "Record this in Memorive" or "Continue yesterday's work." If two items match, it lists their names for you to choose.
 
 ![Figure 30](figures/8-4-work.jpg)
 
