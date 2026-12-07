@@ -11,8 +11,10 @@ chunks. A table passage carries the captions of the passages right before and af
 is not decided here (a caption can stand above or below its table).
 
 The card's fields and the anchors of each field are read as its entries are (entries.py), before the view folds a
-passage quoted and drawn from into one source; a card's entries keep every anchor. Reads cards of every shape
-(config.py: v1 to v7); a part a card does not have stays empty. Nothing is written.
+passage quoted and drawn from into one source; a card's entries keep every anchor. Each row the view shows names the
+entry it is (field_path, as entries.py writes it; a field's items in field_paths), so a person's note can be kept
+beside the entry (research/workspace/entry_notes.py); a row that is no entry, such as an empty item, has None.
+Reads cards of every shape (config.py: v1 to v7); a part a card does not have stays empty. Nothing is written.
 """
 from __future__ import annotations
 
@@ -66,10 +68,12 @@ def card_view(card, chunk_places=None):
 
     def field(name):
         value = fields.get(name)
-        items = [str(v) for v in value if str(v).strip()] if isinstance(value, list) else (
-            [str(value)] if value not in (None, '') and str(value).strip() else [])
+        shown = [(str(v), _entry_path(v, f'/{name}/{i}')) for i, v in enumerate(value) if str(v).strip()] if isinstance(
+            value, list) else ([(str(value), _entry_path(value, '/' + name))]
+                               if value not in (None, '') and str(value).strip() else [])
         check = checks.get(name) if isinstance(checks.get(name), dict) else {}
-        return {'field': name, 'items': items, 'list': isinstance(value, list),
+        return {'field': name, 'items': [text for text, _path in shown],
+                'field_paths': [path for _text, path in shown], 'list': isinstance(value, list),
                 'checked': str(check.get('credibility') or CRED_UNKNOWN), 'check_note': check.get('note'),
                 'sources': _sources(anchors.get(name, []), known)}
 
@@ -83,19 +87,29 @@ def card_view(card, chunk_places=None):
         'title': _plain(fields.get('title')),
         'question': field('research_question'),
         'findings': field('key_results'),
-        'numbers': [_number(entry, known) for entry in fields.get('key_data') or [] if isinstance(entry, dict)],
-        'limitations': [_quoted(entry, known) for entry in aux.get('limitations') or []],
+        'numbers': [dict(_number(entry, known), field_path=_entry_path(entry, f'/key_data/{i}'))
+                    for i, entry in enumerate(fields.get('key_data') or []) if isinstance(entry, dict)],
+        'limitations': _aux_rows(aux, 'limitations', known),
         'conditions': field('boundary_conditions'),
         'more': [field(name) for name in MORE_FIELDS],
-        'outlook': [_quoted(entry, known) for entry in aux.get('outlook') or []],
-        'comparisons': [_comparison(entry, known)
-                        for entry in _comparisons(fields.get('comparison_context')) if isinstance(entry, dict)],
+        'outlook': _aux_rows(aux, 'outlook', known),
+        'comparisons': [dict(_comparison(entry, known), field_path=_entry_path(entry, path))
+                        for path, entry in _comparisons(fields.get('comparison_context')) if isinstance(entry, dict)],
         'machine': {name: fields[name] for name in MACHINE_FIELDS if name in fields},
         'chunks_known': bool(known),
     }
     # The passages the places point at, once each (with_text places only).
     view['passages'] = {cid: known[cid]['text'] for cid in sorted(_chunks_of(view)) if 'text' in known.get(cid, {})}
     return view
+
+
+def entry_sources(anchors, chunk_places):
+    """(sources, passages) of one entry's anchors (entries.py) in places() of the paper: its places as the view shows
+    a part's, and the passages they point at (with_text places only). What an entry of an older card version shows
+    when it is opened (documents/library/card_reading.py version_entry)."""
+    sources = _sources(anchors, chunk_places)
+    return sources, {cid: chunk_places[cid]['text'] for cid in sorted(_chunks_of(sources))
+                     if 'text' in chunk_places.get(cid, {})}
 
 
 def cited_places(card, rows):
@@ -118,8 +132,22 @@ def _sources(anchors, known):
 
 
 def _comparisons(value):
-    # v4 cards wrote one comparison as a mapping; later cards write a list.
-    return [value] if isinstance(value, dict) else value or []
+    """(field path, comparison) of each comparison: v4 cards wrote one as a mapping; later cards write a list."""
+    if isinstance(value, dict):
+        return [('/comparison_context', value)]
+    return [(f'/comparison_context/{i}', entry) for i, entry in enumerate(value or [])]
+
+
+def _aux_rows(aux, block, known):
+    """The limitations or the outlook as the view shows them, each with its field path."""
+    items = aux.get(block) or []
+    return [dict(_quoted(entry, known), field_path=_entry_path(entry, f'/author_limitations_outlook/{block}/{i}')
+                 if isinstance(items, list) else None) for i, entry in enumerate(items)]
+
+
+def _entry_path(value, path):
+    """path, or None for a value the card's entries leave out (entries.py: an empty value is no entry)."""
+    return None if value in (None, '', [], {}) or (isinstance(value, str) and not value.strip()) else path
 
 
 def _comparison(entry, known):

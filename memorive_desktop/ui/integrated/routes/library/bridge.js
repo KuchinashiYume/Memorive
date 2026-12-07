@@ -25,7 +25,8 @@
     'library.effect_metrics',
     'library.rename_paper',
     'library.card_view',
-    'library.card_source'
+    'library.card_source',
+    'library.card_version_entry'
   ]);
   const bindings = new Map();
   let receiptCount = 0;

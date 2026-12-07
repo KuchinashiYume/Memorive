@@ -54,6 +54,7 @@ LIBRARY_METHODS = frozenset(
         "library.rename_paper",
         "library.card_view",
         "library.card_source",
+        "library.card_version_entry",
     }
 )
 
@@ -1939,6 +1940,13 @@ class LibraryProductController:
             from memorive.documents.library import card_reading
             read = card_reading.view if method == "library.card_view" else card_reading.source
             return read(self, str(accepted["artifact_id"]))
+        if method == "library.card_version_entry":
+            # An entry of an older card version of the paper and its passages: what a note kept beside an entry the
+            # card made again no longer has opens (card_reading.py version_entry).
+            self._require_keys(accepted, {"artifact_id", "card_version_id", "entry_id"})
+            from memorive.documents.library import card_reading
+            return card_reading.version_entry(self, str(accepted["artifact_id"]), str(accepted["card_version_id"]),
+                                              str(accepted["entry_id"]))
         if method == "library.refresh":
             # register_cards: False when a job's event re-reads the library (page_events.py); the person's refresh
             # registers the cards that wait (register_card_versions).

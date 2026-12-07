@@ -15,6 +15,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - paper_reading.py: a project's papers read by their cards, for those clients
 - entry_evidence.py: where an anchor of a card entry stands in the paper's text the project holds
 - card_entry_index.py: a project's card entries by their parts and places, which paper_reading.py searches
+- entry_notes.py: the person's notes beside the entries of a paper's card (desktop only)
 - research_settings.py: the settings as one document
 The model is optional: without one a question gets the excerpts found, said as such.
 """
@@ -30,6 +31,7 @@ from memorive.research.workspace.connections import Connections,DESKTOP as CONNE
 from memorive.research.workspace.answer_evidence import AnswerEvidence,METHODS as ANSWER_EVIDENCE_METHODS
 from memorive.research.workspace.answer_saves import AnswerSaves,METHODS as ANSWER_SAVE_METHODS
 from memorive.research.workspace.paper_reading import PaperReading
+from memorive.research.workspace.entry_notes import EntryNotes,METHODS as ENTRY_NOTE_METHODS
 from memorive.research.workspace.agents import CLI_ADAPTERS,agent_matches,desktop_agent,desktop_handoff,validate_agent_settings  # noqa: F401 (desktop_handoff: runtime.py)
 from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.workspace import answer_coverage
@@ -50,7 +52,7 @@ DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|AGENT_CONNECT_METHODS|RESEARCH
     'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add',
     'memo.memory_folder','memo.memory_folder_open','memo.rebuild_index'})
     |CONNECTION_METHODS|CONVERSATION_METHODS|ATTACHMENT_METHODS|ANSWER_EVIDENCE_METHODS|answer_versions.METHODS
-    |ANSWER_SAVE_METHODS)
+    |ANSWER_SAVE_METHODS|ENTRY_NOTE_METHODS)
 SETTINGS_FIELDS={'profile_ref','memory_enabled','use_recent_interests','context_chars','recent_messages','agent',
                  'agent_profile_ref','default_project','custom_agents','desktop_agents'}
 # Kinds of record that belong to one conversation and go with it when it is forgotten.
@@ -642,6 +644,8 @@ class ResearchWorkspace:
             return self.answer_evidence.call(method, p)
         if method in ANSWER_SAVE_METHODS:
             return self.saves.call(method, p)
+        if method in ENTRY_NOTE_METHODS:
+            return EntryNotes(self).call(method, p)
         if method in DEVELOPER_METHODS:
             return self.developer.desktop(method, p)
         if method in AGENT_CONNECT_METHODS:
