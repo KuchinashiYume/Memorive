@@ -11,7 +11,7 @@
   const q = (selector) => root.querySelector(selector);
   const { call, refresh, bootstrap, notify: showToast } = Memorive.settingsBridge;
   const SENSITIVE_RESET_SCOPES = new Set(['api', 'cli', 'local-models', 'workflow', 'refinement']);
-  const resetGroups = { viewer:['viewer'], notice:['notice'], behavior:['behavior'], appearance:['appearance'], network:['network', 'privacy'] };
+  const RESETTABLE_SCOPES = new Set(['viewer', 'notice', 'behavior', 'network', 'privacy', 'appearance']);
   const RESET_COUNTDOWN_SECONDS = 10;
 
   let activeResetScope = 'none';
@@ -52,7 +52,7 @@
     const button = q('#settings-reset');
     if (!button) return;
     const isSensitive = SENSITIVE_RESET_SCOPES.has(next);
-    button.hidden = isSensitive || !Object.hasOwn(resetGroups, next);
+    button.hidden = isSensitive || !RESETTABLE_SCOPES.has(next);
     button.dataset.resetScope = button.hidden ? '' : next;
     if (!button.hidden && !resetArmedScope) renderScopedResetIdle();
   };
@@ -62,7 +62,7 @@
     resetArmedScope = null;
     resetArmedRevision = null;
     resetDeadline = 0;
-    if (scope !== activeResetScope || !Object.hasOwn(resetGroups, scope)) {
+    if (scope !== activeResetScope || !RESETTABLE_SCOPES.has(scope)) {
       updateScopedResetAvailability(activeResetScope);
       return null;
     }
@@ -73,16 +73,15 @@
       button.removeAttribute('aria-pressed');
     }
     try {
-      let receipt;
-      for (const group of resetGroups[scope]) {
-        receipt = await call('settings.reset_scope', { scope:group, expected_revision:expectedRevision });
-        expectedRevision = receipt.revision;
-        if (group === 'notice') await Memorive.reports?.reset();
-      }
+      const receipt = await call('settings.reset_scope', {
+        scope,
+        expected_revision: expectedRevision
+      });
+      if(scope==='notice')await Memorive.reports?.reset();
+      await refresh();
       showToast('当前项已恢复默认');
       return receipt;
     } finally {
-      await refresh();
       updateScopedResetAvailability(activeResetScope);
     }
   };
@@ -109,7 +108,7 @@
   const armScopedReset = async () => {
     await bootstrap();
     const scope = activeResetScope;
-    if (!Object.hasOwn(resetGroups, scope) || SENSITIVE_RESET_SCOPES.has(scope)) return null;
+    if (!RESETTABLE_SCOPES.has(scope) || SENSITIVE_RESET_SCOPES.has(scope)) return null;
     if (resetArmedScope === scope) {
       cancelScopedReset({ announce: true });
       return null;

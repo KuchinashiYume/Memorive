@@ -32,7 +32,8 @@
                   <button class="desktop-settings-category" type="button" data-category="viewer" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">DOC</span><span class="desktop-settings-category-copy"><strong>文档与外部查看</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="notice" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">N</span><span class="desktop-settings-category-copy"><strong>通知与提醒</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="behavior" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">APP</span><span class="desktop-settings-category-copy"><strong>应用行为</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
-                  <button class="desktop-settings-category" type="button" data-category="network" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">NET</span><span class="desktop-settings-category-copy"><strong data-i18n="settings.category.network">网络与隐私</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="network" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">NET</span><span class="desktop-settings-category-copy"><strong>网络与代理</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
+                  <button class="desktop-settings-category" type="button" data-category="privacy" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">LOG</span><span class="desktop-settings-category-copy"><strong>隐私、日志与存储</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="appearance" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">Aa</span><span class="desktop-settings-category-copy"><strong>外观与辅助功能</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                   <button class="desktop-settings-category" type="button" data-category="update" role="option" aria-selected="false"><span class="desktop-settings-cat-icon" aria-hidden="true">UP</span><span class="desktop-settings-category-copy"><strong>关于与版本</strong></span><span class="desktop-settings-category-chevron" aria-hidden="true">›</span></button>
                 </div>
@@ -440,6 +441,37 @@
                     </div>
                   </div>
 
+                  <div class="desktop-settings-panel" data-panel="network" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>网络与代理</h3></div></div></div>
+                    <div class="desktop-settings-form-stack">
+                      <label class="field-label">代理模式<select class="select" id="settings-proxy-mode"><option value="system">跟随系统代理</option><option value="none">不使用代理</option><option value="custom">自定义代理</option></select></label>
+                      <div class="desktop-settings-control-row"><span><strong>当前状态</strong><small id="settings-network-copy">检查本地与出口网络</small></span><span class="desktop-settings-inline"><span class="status-dot yellow" id="settings-network-dot"></span><span id="settings-network-status">尚未检测</span><button class="soft-button" id="settings-network-test" type="button">检查网络</button></span></div>
+                      <div class="desktop-settings-network-results" id="settings-network-results" aria-live="polite">
+                        <span><small>本地 IP</small><strong class="mono" id="settings-local-ip">—</strong></span>
+                        <span><small>出口 IP</small><strong class="mono" id="settings-egress-ip">—</strong></span>
+                        <span><small>出口位置</small><strong class="mono" id="settings-egress-location">—</strong></span>
+                      </div>
+                      <div class="desktop-settings-advanced-grid" id="settings-custom-proxy-fields" hidden><label class="field-label">自定义代理地址<input class="field mono" id="settings-proxy-address" placeholder="代理主机与端口"></label><label class="field-label">请求超时<input class="field" id="settings-request-timeout" type="number" min="1" max="600" value="60"></label></div>
+                      <div class="warning-banner" id="settings-network-error" hidden><span class="status-dot red"></span><span>代理地址格式有误。</span></div>
+                    </div>
+                  </div>
+
+                  <div class="desktop-settings-panel" data-panel="privacy" hidden>
+                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>隐私、日志与存储</h3></div></div></div>
+                    <div class="desktop-settings-form-stack">
+                      <div class="desktop-settings-three"><label class="field-label">日志级别<select class="select" id="settings-log-level"><option value="NORMAL">普通</option><option value="DETAILED">详细</option></select></label><label class="field-label">日志保留<select class="select" id="settings-retention-days"><option value="30">30 天</option><option value="7">7 天</option><option value="90">90 天</option></select></label><label class="field-label">最大缓存<select class="select" id="settings-cache-limit"><option value="5120">5 GB</option><option value="1024">1 GB</option><option value="10240">10 GB</option></select></label></div>
+                      <div class="desktop-settings-action-grid"><button class="soft-button" id="settings-open-log" type="button">打开日志目录</button><button class="soft-button" id="settings-export-support" type="button">导出诊断包</button><button class="danger-button" id="settings-clear-cache" type="button">清理临时缓存</button></div>
+                      <div class="warning-banner" id="settings-cache-confirm" hidden><span class="status-dot yellow"></span><span>清理临时缓存？用户文件将保留。</span><button class="soft-button" id="settings-clear-confirm" type="button">确认清理</button></div>
+                      <div class="desktop-settings-control-row"><span><strong>用户配置</strong><small>凭据不随配置导出</small></span><span class="desktop-settings-inline"><button class="soft-button" id="settings-export-settings" type="button">导出</button><button class="soft-button" id="settings-import-settings" type="button">导入</button></span></div>
+                      <div class="desktop-settings-control-row" id="settings-console-connection">
+                        <span><strong>允许接入控制台</strong></span>
+                        <span class="desktop-settings-inline"><span id="settings-console-status" role="status">未连接</span><button class="switch" id="settings-console-access" type="button" role="switch" aria-label="允许接入控制台" aria-checked="false" disabled></button></span>
+                      </div>
+                      <!-- Compatibility value only: no sender exists, and upgrading must not rewrite saved preferences. -->
+                      <button hidden class="switch" id="settings-telemetry" type="button" role="switch" aria-checked="false" data-local-switch></button>
+                    </div>
+                  </div>
+
                   <div class="desktop-settings-panel" data-panel="appearance" hidden>
                     <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>外观与辅助功能</h3></div></div></div>
                     <div class="desktop-settings-form-stack">
@@ -457,38 +489,6 @@
                       <div class="desktop-settings-popover" id="settings-shortcut-popover" data-open="false" aria-hidden="true"><strong>固定快捷键</strong><dl><dt>Ctrl+B</dt><dd>切换左侧导航栏</dd><dt>Ctrl+Alt+B</dt><dd>显示/隐藏右侧面板</dd><dt>Ctrl+J</dt><dd>切换底部面板显示</dd></dl></div>
                     </div>
                   </div>
-
-
-                  <div class="desktop-settings-panel" data-panel="network" hidden>
-                    <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3 data-i18n="settings.category.network">网络与隐私</h3></div></div></div>
-                    <div class="desktop-settings-form-stack">
-                      <h4>网络与代理</h4>
-                      <label class="field-label">代理模式<select class="select" id="settings-proxy-mode"><option value="system">跟随系统代理</option><option value="none">不使用代理</option><option value="custom">自定义代理</option></select></label>
-                      <div class="desktop-settings-control-row"><span><strong>当前状态</strong><small id="settings-network-copy">检查本地与出口网络</small></span><span class="desktop-settings-inline"><span class="status-dot yellow" id="settings-network-dot"></span><span id="settings-network-status">尚未检测</span><button class="soft-button" id="settings-network-test" type="button">检查网络</button></span></div>
-                      <div class="desktop-settings-network-results" id="settings-network-results" aria-live="polite">
-                        <span><small>本地 IP</small><strong class="mono" id="settings-local-ip">—</strong></span>
-                        <span><small>出口 IP</small><strong class="mono" id="settings-egress-ip">—</strong></span>
-                        <span><small>出口位置</small><strong class="mono" id="settings-egress-location">—</strong></span>
-                      </div>
-                      <div class="desktop-settings-advanced-grid" id="settings-custom-proxy-fields" hidden><label class="field-label">自定义代理地址<input class="field mono" id="settings-proxy-address" placeholder="代理主机与端口"></label><label class="field-label">请求超时<input class="field" id="settings-request-timeout" type="number" min="1" max="600" value="60"></label></div>
-                      <div class="warning-banner" id="settings-network-error" hidden><span class="status-dot red"></span><span>代理地址格式有误。</span></div>
-                    </div>
-                    <div class="desktop-settings-form-stack">
-                      <h4>隐私、日志与存储</h4>
-                      <div class="desktop-settings-three"><label class="field-label">日志级别<select class="select" id="settings-log-level"><option value="NORMAL">普通</option><option value="DETAILED">详细</option></select></label><label class="field-label">日志保留<select class="select" id="settings-retention-days"><option value="30">30 天</option><option value="7">7 天</option><option value="90">90 天</option></select></label><label class="field-label">最大缓存<select class="select" id="settings-cache-limit"><option value="5120">5 GB</option><option value="1024">1 GB</option><option value="10240">10 GB</option></select></label></div>
-                      <div class="desktop-settings-action-grid"><button class="soft-button" id="settings-open-log" type="button">打开日志目录</button><button class="soft-button" id="settings-export-support" type="button">导出诊断包</button><button class="danger-button" id="settings-clear-cache" type="button">清理临时缓存</button></div>
-                      <div class="warning-banner" id="settings-cache-confirm" hidden><span class="status-dot yellow"></span><span>清理临时缓存？用户文件将保留。</span><button class="soft-button" id="settings-clear-confirm" type="button">确认清理</button></div>
-                      <div class="desktop-settings-control-row"><span><strong>用户配置</strong><small>凭据不随配置导出</small></span><span class="desktop-settings-inline"><button class="soft-button" id="settings-export-settings" type="button">导出</button><button class="soft-button" id="settings-import-settings" type="button">导入</button></span></div>
-                      <div class="desktop-settings-control-row" id="settings-console-connection">
-                        <span><strong>允许接入控制台</strong></span>
-                        <span class="desktop-settings-inline"><span id="settings-console-status" role="status">未连接</span><button class="switch" id="settings-console-access" type="button" role="switch" aria-label="允许接入控制台" aria-checked="false" disabled></button></span>
-                      </div>
-                      <!-- Compatibility value only: no sender exists, and upgrading must not rewrite saved preferences. -->
-                      <button hidden class="switch" id="settings-telemetry" type="button" role="switch" aria-checked="false" data-local-switch></button>
-                    </div>
-                  </div>
-
-
 
                   <div class="desktop-settings-panel" data-panel="update" hidden>
                     <div class="desktop-settings-panel-head"><div class="desktop-settings-panel-title"><button class="icon-button desktop-settings-back" type="button" aria-label="返回设置目录" data-desktop-tip="返回设置目录" data-desktop-placement="right">‹</button><div><p class="page-eyebrow" hidden></p><h3>关于与版本</h3></div></div></div>

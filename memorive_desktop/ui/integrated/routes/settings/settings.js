@@ -4645,7 +4645,7 @@
     }
     finally{await refreshConsoleConnection();}
   });
-  q('[data-category="network"]')?.addEventListener('click',refreshConsoleConnection);
+  q('[data-category="privacy"]')?.addEventListener('click',refreshConsoleConnection);
   window.addEventListener('desktop:settings-locale-change',()=>void refreshConsoleConnection());
   // A first read that failed leaves nothing to show; entering settings again reads once more.
   const startFailed = (error) => showToast(/APPLICATION_SERVICE_NOT_LIVE|DESKTOP_SERVICE_NOT_CONNECTED/.test(String(error?.message))
