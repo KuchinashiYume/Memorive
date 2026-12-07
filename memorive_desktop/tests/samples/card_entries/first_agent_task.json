@@ -10,13 +10,13 @@
   },
   "version": {
     "card": "cards/b.md",
-    "card_version_id": "e82b0e40fb5088bd1d64cad8cdbc3371e82a628eda5d7fa9331178e62deca729",
+    "card_version_id": "0a323f99d8391ae304962bc65a7dcdf2c8b910d121e8944e28bd8dc330027fd7",
     "revision": 2,
     "label": "current"
   },
   "entry": {
     "field_path": "/key_data/6",
-    "entry_id": "76aae174-6099-5d68-a205-8541b92c946a",
+    "entry_id": "277d87bf-33e1-50be-bbbb-281c36cc4e31",
     "value": "5.71",
     "unit": "%",
     "metric": "top-5 error",
@@ -100,9 +100,9 @@
          "first_excerpt": {"layer": "card", "field_path": "/key_results",
            "text": "ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation."}}
       ],
-      "memo.card_entries": {"card_version_id": "e82b0e40fb5088bd1d64cad8cdbc3371e82a628eda5d7fa9331178e62deca729", "label": "project_included",
+      "memo.card_entries": {"card_version_id": "0a323f99d8391ae304962bc65a7dcdf2c8b910d121e8944e28bd8dc330027fd7", "label": "project_included",
         "current_state": "available", "entries": 24, "comparisons": 4, "evidence_count": 0, "otherwise_as_with_card_and_paper": true},
-      "memo.read_card_entry": {"entry_id": "76aae174-6099-5d68-a205-8541b92c946a", "evidence": [], "otherwise_as_with_card_and_paper": true},
+      "memo.read_card_entry": {"entry_id": "277d87bf-33e1-50be-bbbb-281c36cc4e31", "evidence": [], "otherwise_as_with_card_and_paper": true},
       "memo.read_entry_evidence": {"anchor_id": "/key_data/6", "card_quote": "| ResNet-152 | 21.43 | 5.71 |", "original_read": false,
         "locations": [], "gaps": ["card_only"], "read_scope": ["card"], "open": []}
     },

@@ -183,8 +183,8 @@ comparison_context:
   scenario: ImageNet classification
   applicability: The 34-layer plain net is worse than the 18-layer one; the residual net reverses this
   anchors:
-  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0001
-    quote: 'Deeper plain networks show a degradation problem: their training error rises with depth.'
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0002
+    quote: We present a residual learning framework to ease the training of networks that are substantially deeper than those used before.
     section_page: 1. Introduction p.1
 - object: shortcut options A, B and C
   condition: ResNet-34 variants, ImageNet validation, 10-crop testing

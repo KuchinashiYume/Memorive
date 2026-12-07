@@ -215,12 +215,13 @@ COMPARISONS = {
                            'ResNet-152 is better than VGG-16 and PReLU-net'),
 }
 # b.md is a card of schema v7: each comparison names its own places. The depth comparison stands on the introduction's
-# degradation sentence; the shortcut comparison names none; Table 4's comparison stands on its caption and on the
+# sentence on training deeper networks (not on the degradation sentence, which only the paper's text says); the
+# shortcut comparison names none; Table 4's comparison stands on its caption and on the
 # default of section 3 its condition takes; the detection comparison on Table 8's caption and the sentence that the
 # detection implementation is the same.
 OWN_PLACES = {
-    'depth': [(1, 'Deeper plain networks show a degradation problem: their training error rises with depth.',
-               '1. Introduction p.1')],
+    'depth': [(2, 'We present a residual learning framework to ease the training of networks that are substantially '
+                  'deeper than those used before.', '1. Introduction p.1')],
     'shortcuts': [],
     'single b': [(7, 'Table 4. Error rates (%) of single-model results on the ImageNet validation set.',
                   '4.1 ImageNet classification p.6'),

@@ -100,7 +100,7 @@
       "coco_sentence": {"quote": "The detection implementation is the same for both networks", "only_in": ["/boundary_conditions/1", "/comparison_context/3"]},
       "values_absent": ["28.07", "6.43"],
       "comparisons": {
-        "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"], "anchors": ["c0001"]},
+        "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"], "anchors": ["c0002"]},
         "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"], "anchors": []},
         "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"], "anchors": ["c0007", "c0003"]},
         "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"], "anchors": ["c0010", "c0012"]}

@@ -2,12 +2,12 @@
   "record_schema_version": 1,
   "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
   "paper_id": "core-product-8393cd0c90e65ad93e45e44f",
-  "card_version_id": "e82b0e40fb5088bd1d64cad8cdbc3371e82a628eda5d7fa9331178e62deca729",
+  "card_version_id": "0a323f99d8391ae304962bc65a7dcdf2c8b910d121e8944e28bd8dc330027fd7",
   "card_ref": {
     "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
     "job_id": "sample-job-b",
     "artifact_id": "core-card",
-    "sha256": "BCBEBC459F9A5231F47E41437799369BB5290817607E6A77CE94DDACF04C8891"
+    "sha256": "833967FD7B1F067E2E22E86C6C0B0B2396B80829886BCFBCA09DA5703EDABB34"
   },
   "parent_card_version_id": "24cdb620b37157b849be5f14126a7a9ca2ddc16552ac5df49aeb882799dd4576",
   "chunks_ref": {
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "entry_id": "9d267bd1-d199-5657-9b6e-f22e9d2ce8f0",
+      "entry_id": "241b0fc1-6794-5f4f-aa02-58056c8e7854",
       "field_path": "/research_object/0",
       "kind": "object",
       "raw_value": "COCO object detection",
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "entry_id": "39d8b5d3-8555-5636-a731-8e6282516570",
+      "entry_id": "acdc79d0-ddd6-5753-bcd3-04cf9aacf884",
       "field_path": "/research_object/1",
       "kind": "object",
       "raw_value": "ImageNet 2012 classification (1000 classes)",
@@ -176,7 +176,7 @@
       ]
     },
     {
-      "entry_id": "c1d9d586-2a02-5e27-8e89-f203e0118eaf",
+      "entry_id": "d64a615e-2613-52bd-a28a-e0d153c6c77b",
       "field_path": "/method/0",
       "kind": "method",
       "raw_value": "Residual learning with identity shortcuts",
@@ -222,7 +222,7 @@
       ]
     },
     {
-      "entry_id": "4df976c9-87b7-5f6a-8665-2f4f14f5b8eb",
+      "entry_id": "3bfdd524-3af1-571c-9856-9947e7588169",
       "field_path": "/method/1",
       "kind": "method",
       "raw_value": "Batch normalization after each convolution; 10-crop testing on the validation set",
@@ -274,7 +274,7 @@
       ]
     },
     {
-      "entry_id": "ade8e249-c836-5ae6-bc81-338778ff765f",
+      "entry_id": "fd5b6ea8-0f96-51a9-80a7-78fd6f3cd57d",
       "field_path": "/key_results",
       "kind": "result",
       "raw_value": "ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation.",
@@ -404,7 +404,7 @@
       ]
     },
     {
-      "entry_id": "897798cf-e060-5656-a8fd-fe18e5a0117d",
+      "entry_id": "fe5a87be-7bc2-5b52-b479-b4c9d2f63c31",
       "field_path": "/boundary_conditions/0",
       "kind": "boundary",
       "raw_value": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise.",
@@ -480,7 +480,7 @@
       ]
     },
     {
-      "entry_id": "60dece9b-9b7c-5ac7-ba7c-9f6b287f7c97",
+      "entry_id": "04e2f4ce-a580-53e4-9fa1-a2985a73d39d",
       "field_path": "/boundary_conditions/1",
       "kind": "boundary",
       "raw_value": "The COCO gain uses the same Faster R-CNN implementation for both networks.",
@@ -836,7 +836,7 @@
       ]
     },
     {
-      "entry_id": "b5b54663-ba88-55fd-bed7-b9e53c108277",
+      "entry_id": "e5b87b71-2372-5866-b956-e85d8a1457f7",
       "field_path": "/key_data/4",
       "kind": "key_data",
       "raw_value": {
@@ -894,7 +894,7 @@
       ]
     },
     {
-      "entry_id": "bfad8a41-5089-5736-974a-6686d76885aa",
+      "entry_id": "b401ac08-1a20-5b53-8421-b5c1ce3b2d32",
       "field_path": "/key_data/5",
       "kind": "key_data",
       "raw_value": {
@@ -973,7 +973,7 @@
       ]
     },
     {
-      "entry_id": "76aae174-6099-5d68-a205-8541b92c946a",
+      "entry_id": "277d87bf-33e1-50be-bbbb-281c36cc4e31",
       "field_path": "/key_data/6",
       "kind": "key_data",
       "raw_value": {
@@ -1128,7 +1128,7 @@
       ]
     },
     {
-      "entry_id": "dcecb114-35e6-54ef-a05a-22a36dead938",
+      "entry_id": "0256ee11-6b2c-56a1-b5aa-c800e6951e45",
       "field_path": "/key_data/8",
       "kind": "key_data",
       "raw_value": {
@@ -1196,7 +1196,7 @@
       ]
     },
     {
-      "entry_id": "b25e6609-0dc0-58ac-8eec-5bc038f17d6f",
+      "entry_id": "ecd4ffef-80a0-58b2-b775-7fcdbc9377c4",
       "field_path": "/comparison_context/0",
       "kind": "comparison",
       "raw_value": {
@@ -1217,8 +1217,8 @@
         {
           "anchor_id": "/comparison_context/0/anchors/0",
           "scope": "entry",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0001",
-          "quote": "Deeper plain networks show a degradation problem: their training error rises with depth.",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
+          "quote": "We present a residual learning framework to ease the training of networks that are substantially deeper than those used before.",
           "section_page": "1. Introduction p.1"
         }
       ],
@@ -1243,7 +1243,7 @@
       "evidence": [
         {
           "anchor_id": "/comparison_context/0/anchors/0",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0001",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
           "page": 1,
           "section": "1. Introduction",
           "table": null,
@@ -1252,8 +1252,8 @@
           "condition": null,
           "ranges": [
             {
-              "start": 61,
-              "end": 149,
+              "start": 0,
+              "end": 127,
               "role": "quote"
             }
           ]
@@ -1261,7 +1261,7 @@
       ]
     },
     {
-      "entry_id": "f8732400-0983-5d0c-ba5a-d320480e38e9",
+      "entry_id": "b787faae-7472-591d-b922-40143021fcf1",
       "field_path": "/comparison_context/1",
       "kind": "comparison",
       "raw_value": {
@@ -1300,7 +1300,7 @@
       "evidence": []
     },
     {
-      "entry_id": "57940051-be65-54f2-91b7-907377f850a2",
+      "entry_id": "6d780d02-c52f-5785-bd8f-45d8f13f5f48",
       "field_path": "/comparison_context/2",
       "kind": "comparison",
       "raw_value": {
@@ -1388,7 +1388,7 @@
       ]
     },
     {
-      "entry_id": "f19a7429-bc42-5462-a5ac-7b2d03e56798",
+      "entry_id": "cc05a1b6-8c95-51e6-9cf3-ee0251ac1610",
       "field_path": "/comparison_context/3",
       "kind": "comparison",
       "raw_value": {

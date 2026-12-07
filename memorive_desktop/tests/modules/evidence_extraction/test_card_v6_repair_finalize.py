@@ -64,9 +64,10 @@ class CardV6RepairFinalizeTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def test_new_cards_start_as_v6_pending_review_without_omissions(self) -> None:
-        self.assertEqual(CARD_SCHEMA_VERSION, 6)
-        self.assertEqual(self.fm["schema_version"], 6)
+    def test_new_cards_start_pending_review_without_omissions(self) -> None:
+        # v6 brought completion and omissions; v7 (the items each anchor of a list field supports) keeps them.
+        self.assertEqual(CARD_SCHEMA_VERSION, 7)
+        self.assertEqual(self.fm["schema_version"], 7)
         self.assertEqual(self.fm["completion_status"], "pending_review")
         self.assertEqual(self.fm["omissions"], [])
 
@@ -119,7 +120,7 @@ class CardV6RepairFinalizeTest(unittest.TestCase):
         )
 
         final = _frontmatter(self.card)
-        self.assertEqual(final["schema_version"], 6)
+        self.assertEqual(final["schema_version"], CARD_SCHEMA_VERSION)
         self.assertEqual(final["completion_status"], "passed_with_omissions")
         self.assertEqual(final["method"], ["PANDAseq processed reads"])
         self.assertIsNone(final["key_results"])
