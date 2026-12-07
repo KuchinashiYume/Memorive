@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "022613726fd5455ce4167d3120407fedbbdaf6b66221d498db3308ffcb303f87",
-      "bytes": 9212
+      "sha256": "53fdb39e63e3816db7dfe4709309354688ea606b346c9660f254f426ceec1235",
+      "bytes": 10809
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
@@ -6527,8 +6527,8 @@
     },
     {
       "path": "source/memorive/research/workspace/agent_entry.py",
-      "sha256": "efaee8104c5cbb4a76fcff04a284c3ce53e272a598a92158c2c3e07cbf5f7070",
-      "bytes": 4684
+      "sha256": "b8502586adae7b0c9df5e836357443eb35a8af4813e9d26a5e74f4b84295489d",
+      "bytes": 5940
     },
     {
       "path": "source/memorive/research/workspace/agent_forms.py",

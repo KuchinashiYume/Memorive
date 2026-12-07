@@ -1,4 +1,5 @@
-"""The Agents on this computer and their accesses, a switch each (research/workspace/agent_connect.py).
+"""The Agents on this computer and their accesses, a switch each (research/workspace/agent_connect.py), also switched from
+the command line an Agent runs to connect itself (agent_entry.py).
 
 The Agents here are stand-ins: a folder that is the whole PATH of the test, with a .cmd wrapper per program that runs
 fake_agent.py with Python, which keeps the MCP servers it was told of in a file beside it; and a home folder of the
@@ -9,8 +10,10 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 import pytest
 import yaml
@@ -337,3 +340,31 @@ def test_a_wrapper_is_not_run_through_cmd_with_what_cmd_would_read(tmp_path):
     program = tmp_path / "codex.exe"
     program.write_bytes(b"")
     assert command_line(program, ["mcp", "add", "a&b"]) == [str(program), "mcp", "add", "a&b"]
+
+
+ENTRY = Path(__file__).resolve().parents[1] / "source/memorive/research/workspace/agent_entry.py"
+
+
+def entry(ws, *options):
+    """agent_entry.py as an Agent runs it when the user tells it to connect itself (Memorive.exe --memo-agent ...),
+    in this test's PATH and home folder."""
+    return subprocess.run([sys.executable, "-X", "utf8", str(ENTRY), "--workspace", str(ws.store.root), *options],
+                          capture_output=True, encoding="utf-8", timeout=120, env=dict(os.environ, PYTHONUTF8="1"))
+
+
+def test_an_agent_connects_itself_from_the_command_line_as_its_switch_does(ws, here):
+    here.programs("codex")
+    refused = entry(ws, "--agent-connect", "my-agent")   # only an Agent of the table
+    assert refused.returncode == 2 and "my-agent" in refused.stderr and accesses(ws) == [] and here.calls() == []
+    done = entry(ws, "--agent-connect", "codex")
+    assert done.returncode == 0, done.stderr
+    row = json.loads(done.stdout)
+    [access] = accesses(ws)
+    assert (row["connected"], row["error"], row["client_id"]) == (True, None, access["id"])
+    assert (access["agent"], access["enabled"], access["projects"], access["scopes"]) == ("codex", True, ["*"], ["read", "events"])
+    # The Agent starts Memorive as this access; the settings page shows the switch on.
+    assert here.servers("codex")["memorive"][-3:] == ["--client", access["id"], "--mcp"] and here.skill(".codex/skills")
+    assert table(ws)["codex"]["connected"]
+    assert [(r["id"], r["connected"]) for r in json.loads(entry(ws, "--agent-detect").stdout)["agents"]] == [("codex", True)]
+    off = json.loads(entry(ws, "--agent-disconnect", "codex").stdout)
+    assert not off["connected"] and here.servers("codex") == {} and not table(ws)["codex"]["connected"]

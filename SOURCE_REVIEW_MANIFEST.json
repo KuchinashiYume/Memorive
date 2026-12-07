@@ -811,8 +811,8 @@
     },
     {
       "path": "memorive_desktop/integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "022613726fd5455ce4167d3120407fedbbdaf6b66221d498db3308ffcb303f87",
-      "bytes": 9212
+      "sha256": "53fdb39e63e3816db7dfe4709309354688ea606b346c9660f254f426ceec1235",
+      "bytes": 10809
     },
     {
       "path": "memorive_desktop/integrations/NOTICE.md",
@@ -2406,8 +2406,8 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "585c6d1bb007e17d95a0774163effdb07b6f868a3761d1800eaafd96c59abb03",
-      "bytes": 274796
+      "sha256": "e94e0f6e142760b87b181a4d1bf17f45589cf4c558096a5c152f614e15add02e",
+      "bytes": 274797
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -3466,8 +3466,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "fd94cdd95ba47b8a4f8ee1bbb541df2d940bea85551e88633b200d4a0cd371fb",
-      "bytes": 56723
+      "sha256": "4750632d8270bb7ca283109c9a3a306126700f4a37f114ac673db92798bd8dec",
+      "bytes": 56927
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
@@ -7251,8 +7251,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_entry.py",
-      "sha256": "efaee8104c5cbb4a76fcff04a284c3ce53e272a598a92158c2c3e07cbf5f7070",
-      "bytes": 4684
+      "sha256": "b8502586adae7b0c9df5e836357443eb35a8af4813e9d26a5e74f4b84295489d",
+      "bytes": 5940
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_protocol.py",

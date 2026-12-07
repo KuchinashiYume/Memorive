@@ -8,6 +8,31 @@ Use Memorive when the user asks about their own project: where a number comes fr
 
 Do not use it to translate or summarise text the user has already given you. Then create nothing and save nothing.
 
+## Connecting to Memorive
+
+When the user asks you to connect yourself (「把你接入 Memorive」), run Memorive with your id from the table below. It does what switching you on in **Settings › Agent Access** does: an access that reads every project, Memorive among your MCP servers, and the memo-research Skill installed for you.
+
+```powershell
+& "$env:USERPROFILE\Memorive\App\Memorive.exe" --memo-agent --agent-connect codex | Out-String
+```
+
+- Memorive.exe is in `%USERPROFILE%\Memorive\App`, or in `%LOCALAPPDATA%\Programs\Memorive` for an earlier install; if it is in neither, ask the user where Memorive is. In PowerShell keep `| Out-String`, or nothing is printed.
+- The answer is one line of JSON: `connected` is `true` when it worked, else `error` and `detail` say why. `MEMO_WORKSPACE_NOT_INITIALIZED`: ask the user to open Memorive's research page once, then run it again. A `form` in the answer means Memorive could not add itself to your MCP servers: add the server it gives yourself.
+- The `memo_` tools come in your next session.
+- `--agent-disconnect <id>` switches you off the same way; `--agent-detect` lists the Agents found and which are on.
+- Run from source, the same options go to `python memorive_desktop/source/memorive/research/workspace/agent_entry.py --workspace <research workspace>`.
+
+| Agent | id |
+|---|---|
+| Claude Code | `claude-code` |
+| Codex | `codex` |
+| Grok Build | `cursor` |
+| Antigravity | `antigravity` |
+| GitHub Copilot | `github-copilot` |
+| OpenCode | `opencode` |
+| DeepSeek Harness | `deepseek-harness` |
+| CodeBuddy | `codebuddy` |
+
 ## Before you start
 
 Tool names below are examples. Call the capabilities tool first and use the names it returns. MCP tool names use underscores (`memo_paper_search`); your host may add a prefix. Do not guess a tool name and do not switch to another way into the library. Do not ask for keys or passwords.
@@ -16,7 +41,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 
 | What you see | What to ask the user |
 |---|---|
-| No `memo_` tools | Register a client for you there and copy its configuration into this host. |
+| No `memo_` tools | Switch you on there, or let you connect yourself (above). |
 | The Memorive server does not start (`MEMO_WORKSPACE_NOT_INITIALIZED`) | Open Memorive's research page once, then restart the Memorive server in this host. If it still fails, the configuration points to another data folder. |
 | Only `memo_capabilities`, and calls fail with `CLIENT_DISABLED_OR_UNKNOWN` | Switch this client on there, or make a new one and give you its configuration. |
 | capabilities returns a `next` with `why` | Do what `why` says (give the client a project, add papers on the research page), then call capabilities again. |
