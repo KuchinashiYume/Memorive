@@ -496,7 +496,8 @@ class ResearchWorkspace:
 
     def weight_save(self, config, expected_revision, project=None, inherit=False):
         """Save the ranking settings (memo.weight_save); a vector model chosen in them begins its work. A project's
-        weights set here take the place of the preset its paper searches chose, in the same transaction."""
+        weights changed here, its own or the global ones again, take the place of the preset its paper searches chose,
+        in the same transaction."""
         with self.store.tx() as db:
             before = project and self.weights.settings(project, db=db)['config']['weights']
             self.weights.save(config, expected_revision, project, inherit, db=db)

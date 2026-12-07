@@ -371,7 +371,7 @@ A project's search preferences are `records/paper_search_preference.jsonl` in it
 (`client_id` and `name` of an Agent, or `desktop`). A field it does not have is inherited. Each change is a line of
 `records/paper_search_preference_change.jsonl`, id `<project>:<revision>`: `of` (the project), `fields`, each changed one with `before`
 and `after` (null: inherited), `by`, `at`, `preference_revision` (the record's revision it made), `undoes` (the id of the change it sets back) and `reason`
-(`weights_edited` when the project's own ranking weights took a preset's place). The kinds are new in v3.00.
+(`weights_edited` when the project's ranking weights changed, its own or the global ones again, and took a preset's place). The kinds are new in v3.00.
 
 ## The order of a write
 

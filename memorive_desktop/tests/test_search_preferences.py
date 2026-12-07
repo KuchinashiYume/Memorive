@@ -2,8 +2,8 @@
 「这次五篇」 keeps nothing, 「以后本课题五篇」 changes that one field and another host can undo it back to what the project
 inherits; a change of one field leaves clients, the project's folder and the ranking weights alone; a preview made
 while the project inherits fixes nothing of what it inherits; only a change the preview depended on asks for a new
-one; the project's own weights set on the settings page take a preset's place; and whether a project's questions are
-recorded as interests is the project's own switch. The papers are the card-entry samples (test_card_entry_access.py);
+one; the project's weights changed on the settings page, its own or the global ones again, take a preset's place; and
+whether a project's questions are recorded as interests is the project's own switch. The papers are the card-entry samples (test_card_entry_access.py);
 the question is the stand-in model's of examples/research_qa.py. No real model is asked.
 """
 from __future__ import annotations
@@ -53,9 +53,9 @@ def kept(desk):
     return (desk.ws.store.get('paper_search_preference', 'default') or {}).get('fields')
 
 
-def save_weights(desk, project=None, **config):
+def save_weights(desk, project=None, inherit=False, **config):
     now = desk.ws.weights.settings(project)
-    return desk.ws.weight_save(dict(now['config'], **config), now['revision'], project)
+    return desk.ws.weight_save(dict(now['config'], **config), now['revision'], project, inherit)
 
 
 # -- 「这次」 and 「以后本课题」 --
@@ -161,7 +161,7 @@ def test_an_undo_of_a_field_changed_since_writes_nothing_and_shows_both(desk):
     assert writer('memo.search_preferences', project='default')['changes'][0]['by'] == {'desktop': True}
 
 
-def test_weights_set_on_the_settings_page_take_the_presets_place(desk):
+def test_weights_changed_on_the_settings_page_take_the_presets_place(desk):
     writer = agent(desk, 'read', 'preferences')
     change(writer, preset='locate', paper_limit=5)
     assert desk.ws.paper_reading.paper_search('default', QUERY)['preferences']['preset'] == 'locate'
@@ -172,6 +172,10 @@ def test_weights_set_on_the_settings_page_take_the_presets_place(desk):
     save_weights(desk, 'default', weights=preset_weights('compare'))
     assert kept(desk) == {'paper_limit': 5} and values(writer)['preset'] == ('compare', 'ranking_weights')
     assert writer('memo.search_preferences', project='default')['changes'][0]['reason'] == 'weights_edited'
+    # Given back to the global ones, the weights change as well: the preset gives way again.
+    change(writer, preset='locate')
+    save_weights(desk, 'default', inherit=True)
+    assert kept(desk) == {'paper_limit': 5} and values(writer)['preset'] == ('balanced', 'ranking_weights')
 
 
 # -- recent interests, the project's own switch --

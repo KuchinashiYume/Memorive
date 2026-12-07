@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.2.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.3.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 

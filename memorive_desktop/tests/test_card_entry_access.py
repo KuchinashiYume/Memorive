@@ -518,6 +518,8 @@ def test_the_guide_names_what_the_program_serves():
     text = guide.read_text(encoding='utf-8')
     named = {'memo.' + name for name in re.findall(r'\bmemo[._]([a-z][a-z_]*)', text)}
     assert named and named <= set(SCHEMAS), sorted(named - set(SCHEMAS))
+    # It names the API version it is written for; that line once stayed behind a new version.
+    assert f'API {VERSION}.' in text
     # The guide sends the user to the settings the program's own answers name.
     assert ' › '.join(WHERE_GRANTED.removeprefix('Memorive: ').split(', ')) in text
 

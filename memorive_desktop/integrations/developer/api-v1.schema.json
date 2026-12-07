@@ -949,13 +949,13 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 24,
-          "description": "Papers to return, for this call only (8 if left out)."
+          "description": "Papers to return, for this call only (left out: the project's search preferences)."
         },
         "excerpts_per_paper": {
           "type": "integer",
           "minimum": 1,
           "maximum": 5,
-          "description": "Excerpts of each paper, for this call only (2 if left out)."
+          "description": "Excerpts of each paper, for this call only (left out: the project's search preferences)."
         }
       },
       "required": [

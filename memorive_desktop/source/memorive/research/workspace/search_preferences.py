@@ -17,8 +17,8 @@ inherited value changed since is not written (PREVIEW_STALE), one the preview di
 Only the fields named are written; clients, folders, the ranking weights and the workspace settings are not touched.
 Each change is kept ('paper_search_preference_change') and can be undone by the desktop or any client allowed to
 change preferences: an undo of a field changed again since writes nothing and says what is there now (CONFLICT).
-Setting the project's own ranking weights on the settings page takes the preset away in the same transaction
-(weights_saved).
+When the project's ranking weights change on the settings page, set as its own or given back to the global ones, the
+preset is taken away in the same transaction (weights_saved).
 """
 # As a module: research_policy imports the workspace package, which imports this module.
 from memorive.research.ranking import research_policy as policy
@@ -190,8 +190,8 @@ class SearchPreferences:
         return {'status': 'UNDONE', 'change_id': done['id'], 'preferences': self.effective(project)}
 
     def weights_saved(self, project, weights_before, db):
-        """The project's own ranking weights were set on the settings page: a preset it chose for paper searches gives
-        way to them, when they changed."""
+        """The project's ranking weights were saved on the settings page, as its own or given back to the global ones:
+        a preset it chose for paper searches gives way to them, when they changed."""
         kept = self._kept(project, db)
         weights = policy.ResearchPolicy(self.store).settings(project, db=db)['config']['weights']
         if 'preset' in kept and weights != weights_before:
