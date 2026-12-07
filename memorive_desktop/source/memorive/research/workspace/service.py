@@ -450,15 +450,25 @@ class ResearchWorkspace:
         from memorive.research.workspace.knowledge_health import revise
         return revise(self, identity, expected_revision, changes, evidence_ids)
 
-    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None):
-        """Ask the chosen command-line agent instead of the chat model (memo.agent_dispatch). artifact_ids: the material
-        of this one question, as with ask."""
+    def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None, agent=None):
+        """Ask a command-line agent instead of the chat model (memo.agent_dispatch). agent: the id of an agent's access
+        on the settings page (a developer client). Codex and Claude Code run here on their command line on this
+        computer; any other agent, or one whose command line is not here, is handed the conversation in a folder
+        instead (AGENT_HANDOFF_REQUIRED: agents.desktop_handoff with the same agent). Without agent, the agent of the
+        research settings of earlier versions. artifact_ids: the material of this one question, as with ask."""
         settings = self.settings()
-        agent = settings['agent']
+        kind = self.developer.client(agent).get('agent', '') if agent is not None else settings['agent']
+        if agent is not None and kind not in CLI_ADAPTERS:
+            raise ValueError('AGENT_HANDOFF_REQUIRED')
         options = [o['profile_ref'] for o in self.catalog()
-                   if o['profile_kind'] == 'CLI' and o['eligible'] and agent_matches(o, agent)]
+                   if o['profile_kind'] == 'CLI' and o['eligible'] and agent_matches(o, kind)]
+        if agent is not None and not options:
+            raise ValueError('AGENT_HANDOFF_REQUIRED')
+        saved = settings.get('agent_profile_ref')
+        if agent is not None and saved not in options:
+            saved = None  # chosen for another agent
         # Without a chosen model, Codex and Claude Code run on their first connected command line.
-        ref = profile_ref or settings.get('agent_profile_ref') or (options[0] if options and agent in CLI_ADAPTERS else None)
+        ref = profile_ref or saved or (options[0] if options and kind in CLI_ADAPTERS else None)
         if ref not in options:
             raise ValueError('AGENT_MODEL_UNAVAILABLE')
         if not self.agent_model:

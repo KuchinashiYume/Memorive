@@ -236,6 +236,30 @@ def test_a_handoff_folder_that_could_not_be_removed_goes_at_the_next_start(tmp_p
     finally:
         restarted.close()
 
+def test_an_agent_of_the_access_list_is_handed_a_folder_without_a_model(ws, sourced, tmp_path):
+    # Settings › Agent access: an agent Memorive does not run is handed the conversation in a folder, with the prompt
+    # to paste; no model or app is asked for, and the desktop agent of earlier versions' settings is not needed.
+    config = {"name": "Grok Build", "enabled": True, "agent": "", "projects": ["*"], "connection_ids": [], "scopes": ["read"]}
+    client = ws.developer.save(config)
+    result = desktop_handoff(ws, sourced["id"], "What changed?", tmp_path / "handoff", agent=client["id"])
+    row = ws.store.get("desktop_handoff", result["id"])
+    assert (result["agent_name"], row["agent"], row["model"], row["app_path"]) == ("Grok Build", client["id"], "", "")
+    start = (Path(result["path"]) / "START_HERE.md").read_text(encoding="utf-8")
+    assert "Grok Build" in start and "What changed?" in result["prompt"]
+    assert not any(word in text for text in (start, result["prompt"]) for word in ("期望模型", "Requested model", "希望するモデル"))
+    assert ws.handoffs.validate_desktop(row)["status"] == "READY"
+    ws.developer.save(dict(config, enabled=False), client["id"], client["revision"])
+    with pytest.raises(ValueError, match="^CLIENT_DISABLED_OR_UNKNOWN$"):
+        desktop_handoff(ws, sourced["id"], "What changed?", tmp_path / "handoff", agent=client["id"])
+
+
+def test_the_desktop_agent_of_earlier_settings_still_asks_for_its_model(ws, desktop):
+    # Without an access, the desktop agent and model of earlier versions' settings, as before.
+    assert desktop["model"] == "gpt-test" and desktop["agent"] == "codex-desktop"
+    start = (Path(desktop["path"]) / "START_HERE.md").read_text(encoding="utf-8")
+    assert "gpt-test" in start
+
+
 def test_an_untouched_desktop_handoff_is_ready(ws, desktop):
     ready = ws.handoffs.validate_desktop(desktop)
     assert (ready["status"], ready["model_called"]) == ("READY", False)
