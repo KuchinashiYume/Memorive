@@ -15,8 +15,8 @@ only after changing what the samples hold, and then check `expected.json` by han
 | `paper.raw.md` | The raw conversion: the same text and a Table 9 on page 10 that cleaning dropped (`33.33`). |
 | `chunks.jsonl` | The paper's passages as document processing writes them (`DOC_5A3E5A3E5A3E5A3E#c0001` to `#c0014`). |
 | `cards/a.md`, `cards/a.json` | The first card (job `sample-job-a`), as Markdown and as the same fields in JSON. |
-| `cards/b.md` | The second card of the same paper (job `sample-job-b`). |
-| `cards/c.md` | The third card of the same paper (job `sample-job-c`), made again from `b.md` (S5). |
+| `cards/b.md` | The second card of the same paper (job `sample-job-b`), of schema version 7: each list item and each comparison has sources of its own (S7). |
+| `cards/c.md` | The third card of the same paper (job `sample-job-c`), made again from `b.md` (S5), of schema version 6. |
 | `cards/legacy/` | Cards of schema versions 1, 3, 4, 5 and a qualitative v6 card, a card whose header is not YAML, and a reading note that is no card. |
 | `paper2/` | A second paper (`DOC_B2B2B2B2B2B2B2B2`) with its text, passages and card. |
 | `first_agent_task.json` | The first task an Agent does with Memorive on this paper, with only the card granted as its counterpart: what it should find, where the place is, and where it should stop. |
@@ -45,6 +45,13 @@ on page 8.
 quotes are kept. The first condition of `a.md` stands on the table body (`#c0006`), its caption (`#c0005`) and the
 method passage (`#c0003`).
 
+**S7 · each entry its own sources.** In `b.md` every anchor of a list field names the items it supports, and each
+comparison has its own anchors. The comparison of Table 4 (`/comparison_context/2`) opens Table 4's caption on page
+6 and the section 3 sentence that makes 10-crop testing the default; the COCO sentence ("The detection
+implementation is the same for both networks") stands only for the COCO condition (`/boundary_conditions/1`) and
+the COCO comparison (`/comparison_context/3`). The shortcut comparison names no anchor. `a.md` and `c.md` are of version 6: every list item reads all its field's
+anchors and a comparison has none (`item_scope` in `expected.json`).
+
 **S6 · older cards and text that is no card.** v1 (one place for the whole card, lists written as one text), v3
 (`{section_page, chunk_ids}`, a field with a page and no passage, a field with no place), v4 (one comparison
 object, no credibility), v5 (credibility, no completion, waiting for review) and a v6 card with no numbers, its
@@ -65,8 +72,9 @@ and no analysis either. `located` says where the entry's anchor is read back in 
 
 **Card versions.** `a.md` is version 1 and `b.md` version 2 (the current one). In version 2 the entries that keep
 an id of version 1 are those the rule of the data contract allows: the same source, the same quoted range or
-table cell, the same object, metric and qualifiers, one on each side. Text items anchored only to their whole
-field, comparisons (which have no place of their own) and a reworded paragraph get new ids with candidates;
+table cell, the same object, metric and qualifiers, one on each side. Version 1's text items and comparisons have
+no place of their own (a version 6 card), so version 2's, which have, get new ids with candidates, as does a
+reworded paragraph;
 version 1's entries that no entry of version 2 keeps are in `not_extracted`. Each entry has its evidence: one
 place per anchor, with page, section, table, row, column and condition (the table's caption without its label)
 where the tables say so, and code-point ranges in the passage text (the quote, and for a table cell the value and

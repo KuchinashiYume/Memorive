@@ -166,16 +166,15 @@ def test_a_word_of_the_card_s_title_finds_the_entries_it_stands_beside(desk):
         assert opening['arguments']['evidence_id'] == paper['excerpts'][0]['evidence_id'] and call(**opening)['text']
 
 def test_a_caption_the_card_quotes_finds_its_entries_with_only_the_card(desk):
-    # The conditions' second anchor quotes Table 3's caption; neither says 'Table 3' in any part of its own, so only
-    # that quote finds them.
+    # The first condition's second anchor quotes Table 3's caption; it says 'Table 3' in no part of its own, so only
+    # that quote finds it. The COCO condition stands on the COCO sentence alone (b.md names each anchor's items).
     call = unpack(desk.agent('read', projects=['*']))
     paper, = call('memo.paper_search', project=desk.card_only, query='Table 3', excerpts_per_paper=5)['papers']
-    first = [e['field_path'] for e in paper['excerpts'][:2]]
-    assert paper['hit_layers'] == ['card'] and first == ['/boundary_conditions/0', '/boundary_conditions/1']
+    assert paper['hit_layers'] == ['card'] and paper['excerpts'][0]['field_path'] == '/boundary_conditions/0'
     assert 'boundary_conditions' in paper['reasons'] and call(**paper['next'][1])['text']
     index = CardEntryIndex(desk.ws)
     found = {h['field_path']: h for h in index.search(desk.card_only, 'Table 3')}
-    assert found['/boundary_conditions/0']['matched'] == found['/boundary_conditions/1']['matched'] == ['/anchors/1/quote']
+    assert found['/boundary_conditions/0']['matched'] == ['/anchors/1/quote'] and '/boundary_conditions/1' not in found
     # A key number quotes its table row, whose other cells are other numbers: a row is no part. 21.43 finds the
     # number that gives it, not Table 3's 5.71 beside it.
     numbers = {h['field_path'] for h in index.search(desk.card_only, '21.43')}

@@ -1,6 +1,8 @@
 """One repair round before a finished card becomes active (repair_and_admit, re-exported; tests call
 it): whole-card review, one distill-model repair, a review of the changed items only, unresolved
-items omitted with tombstones, then Card v6 finalized and admitted.
+items omitted with tombstones, then the card finalized and admitted. A list field whose anchors name items
+(card schema v7) keeps them named: a repair's anchors name the repaired item, and items taken out take their
+anchors with them (card.py).
 """
 from __future__ import annotations
 from memorive.models.gateway.prompt_cache import split_repair_sources, source_first, canonical
@@ -23,8 +25,10 @@ from memorive.documents.card_distillation.card import (
     DANGER_UNKNOWN_FIELD,
     DANGER_UNKNOWN_KD,
     LIST_FIELDS,
+    add_item_anchors,
     finalize_card_after_repair,
     detect_card_lang,
+    reindex_item_anchors,
 )
 from memorive.documents.card_states import ACTIVE, DecisionError, Trigger, transition
 from memorive.models.gateway import call as gateway_call
@@ -285,7 +289,7 @@ def _build_repair_bundle(
         # That temporary review scope is not a Card anchor and must not become
         # the repair prompt's current evidence set.
         subject = actual_subjects_by_location.get(location)
-        current_ids = list(subject.chunk_ids) if subject is not None else []
+        current_ids = _tx._item_scope(subject, item_index) if subject is not None else []
         candidates = _candidate_chunk_ids(
             str(value),
             problem_rows,
@@ -606,6 +610,9 @@ def _apply_repairs_in_memory(fm: dict, repairs: list[dict]) -> tuple[dict, set[t
                 else:
                     working[field] = repair["replacement"]
             anchors = working["source_anchor"]["by_field"][field]
+            if isinstance(working[field], list):
+                anchors[:] = add_item_anchors(anchors, repair["anchors"], item_index)
+                continue
             existing = {
                 (anchor.get("chunk_id"), anchor.get("quote"))
                 for anchor in anchors
@@ -650,11 +657,13 @@ def _filtered_batch_input(
         item_texts = _tx._card_item_texts(subject.value_text)
         if any(index >= len(item_texts) for index in indexes):
             raise RepairContractError(f"repaired item index outside current value: {location}/{indexes}")
+        own = subject.item_chunks is not None and len(subject.item_chunks) == len(item_texts)
         rendered.append({
             "location": location,
             "field": subject.field,
             "card_items": [
-                {"item_index": index, "text": item_texts[index]}
+                {"item_index": index, "text": item_texts[index],
+                 **({"chunk_ids": list(subject.item_chunks[index])} if own else {})}
                 for index in indexes
             ],
             "chunk_ids": list(subject.chunk_ids),
@@ -688,6 +697,7 @@ def _partition_filtered_review_input(
         proxies.append(subject._replace(
             value_text=proxy_value,
             chunk_ids=list(row["chunk_ids"]),
+            item_chunks=None,
         ))
     partitions = _tx._partition_batch_subjects(proxies, chunk_texts)
     batches = []
@@ -698,6 +708,9 @@ def _partition_filtered_review_input(
         for subject in partition:
             row = copy.deepcopy(rows_by_location[subject.location])
             row["chunk_ids"] = list(subject.chunk_ids)
+            for item in row["card_items"]:
+                if "chunk_ids" in item:
+                    item["chunk_ids"] = [cid for cid in item["chunk_ids"] if cid in row["chunk_ids"]]
             subjects.append(row)
             for chunk_id in subject.chunk_ids:
                 if chunk_id not in seen_sources:
@@ -980,13 +993,16 @@ def _final_payload(
             match = _KEY_DATA_LOCATION_RE.fullmatch(location)
             if match:
                 kd_removals.add(int(match.group(1)))
+    by_field = copy.deepcopy(working["source_anchor"]["by_field"])
     for field, indexes in core_removals.items():
         value = fields[field]
         if isinstance(value, list):
-            value = [((retained_clauses or {}).get((f'by_field.{field}',index)) or item)
-                     for index, item in enumerate(value)
-                     if index not in indexes or (f'by_field.{field}',index) in (retained_clauses or {})]
+            kept = [index for index in range(len(value))
+                    if index not in indexes or (f'by_field.{field}',index) in (retained_clauses or {})]
+            value = [(retained_clauses or {}).get((f'by_field.{field}',index)) or value[index] for index in kept]
             fields[field] = value or None
+            if value and isinstance(by_field.get(field), list):
+                by_field[field] = reindex_item_anchors(by_field[field], kept)
         elif 0 in indexes:
             fields[field] = (retained_clauses or {}).get((f'by_field.{field}',0))
 
@@ -1037,7 +1053,6 @@ def _final_payload(
                 "note": None,
                 "danger": unknown_field,
             }
-    by_field = copy.deepcopy(working["source_anchor"]["by_field"])
     return fields, by_field, key_data, field_credibility
 
 

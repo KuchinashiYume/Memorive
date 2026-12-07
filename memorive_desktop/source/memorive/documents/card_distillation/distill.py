@@ -33,7 +33,7 @@ from memorive.platform.naming import display_title, file_name
 from memorive.documents.card_distillation.anchor_repair import (AnchorRepairContractError, collect_core_anchor_issues,
                             recover_core_anchors_once, write_trace_exclusive)
 from memorive.documents.card_distillation.card import (CONTENT_FIELDS, KEY_DATA_SAMPLE_SLOTS, KEY_DATA_STAT_SLOTS, LIST_FIELDS,
-                   build_card, detect_card_lang, key_data_labels, write_card)
+                   build_card, detect_card_lang, key_data_labels, merge_item_anchors, with_items, write_card)
 from memorive.documents.card_distillation.config import (AUX_MAX_TOKENS, AUX_MAX_TOKENS_RETRY, AUX_PROMPT_MODULE, CARD_SCHEMA_VERSION,
                       CORE_ANCHOR_REPAIR_MAX_TOKENS, CORE_ANCHOR_REPAIR_PROMPT_MODULE,
                       CORE_JSON_RECOVERY_PROMPT_MODULE,
@@ -394,25 +394,39 @@ def _validate_core_structure(obj, paper_id) -> None:
                       "distill/结构校验", paper_id=paper_id)
 
 
+def _anchor_items(anchor: dict, count: int) -> list[int] | None:
+    """The items of a list field the model says an anchor supports, as indexes into the field's list; an
+    index outside the list is dropped. The one item of a one-item list needs no naming."""
+    items = anchor.get("items")
+    found = sorted({i for i in items if type(i) is int and 0 <= i < count}) if isinstance(items, list) else []
+    return found or ([0] if count == 1 else None)
+
+
 def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
     """Checks the reply and builds fields and by_field. by_field is soft: a quote not found becomes null
     (whether a paraphrase is faithful is for the second-vendor review). Only non-null quotes are checked,
     so the model is not pushed into inventing them.
+    An anchor of a list field keeps the items it names (card.py); the same quote named for two items is
+    one anchor naming both. A field's anchors that name no item stand for its items that have none of their
+    own, as in an older card; they are logged, as the prompt asks for items.
     """
     _validate_core_structure(obj, paper_id)
     meta = {r["chunk_id"]: r for r in recs}
-    fields, by_field, cited = {}, {}, []
+    fields, by_field, cited, items_of = {}, {}, [], {}
     for f in CONTENT_FIELDS:
         node = obj[f]
         value, anchors = node["value"], node["anchors"]
         seen, built = set(), []
         for a in anchors:
             cid = a["chunk_id"]
-            if cid in seen:
+            q = a.get("quote")
+            q = q if (isinstance(q, str) and q.strip()) else None
+            if f in LIST_FIELDS:
+                items_of.setdefault(f, []).append(_anchor_items(a, len(value)))
+            elif cid in seen:
                 continue
             seen.add(cid)
-            q = a.get("quote")
-            built.append({"chunk_id": cid, "quote": q if (isinstance(q, str) and q.strip()) else None})
+            built.append({"chunk_id": cid, "quote": q})
             cited.append(cid)
         fields[f] = value
         by_field[f] = built
@@ -437,6 +451,12 @@ def _validate_and_build(obj, recs, chunk_texts: dict, paper_id):
             log(_MODULE, "by_field_quote_coverage", level="detail", data={
                 "paper_id": paper_id, "field": f, "anchors": len(by_field[f]),
                 "note": "gated 字段无任何逐字 quote 锚(prompt 未产 / 全降级);warning-only、不 gate、给人核 / EVIDENCE_REVIEW"})
+        if f in LIST_FIELDS:
+            unnamed = sum(items is None for items in items_of[f])
+            if unnamed:
+                log(_MODULE, "list_anchor_without_items", level="detail", data={
+                    "paper_id": paper_id, "field": f, "anchors": len(items_of[f]), "without_items": unnamed})
+            by_field[f] = merge_item_anchors([with_items(a, items) for a, items in zip(by_field[f], items_of[f])])
     return fields, by_field
 
 
@@ -1205,7 +1225,8 @@ def _aux_language_facts(value, key=""):
     return value
 
 
-def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, ownership: str):
+def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, ownership: str,
+                 chunk_texts: dict | None = None, meta: dict | None = None):
     """The extra blocks in one call, stored but not used yet. None when the step fails; the card is then
     written without them. The log tells not run, failed and succeeded apart (aux_call, aux_failed,
     aux_finished).
@@ -1271,12 +1292,38 @@ def _extract_aux(chunk_text: str, real_ids: set, paper_id, card_lang: str, owner
         except SourceLanguageDriftError as exc:
             raise CardLanguageDriftError("AUX_LANGUAGE_RECOVERY_FAILED") from exc
         obj = replacement
-    return _validate_aux(obj, real_ids, paper_id, card_lang)
+    return _validate_aux(obj, real_ids, paper_id, card_lang, chunk_texts=chunk_texts, meta=meta)
 
 
-def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
+def _comparison_anchors(value, real_ids: set, chunk_texts: dict, meta: dict, card_lang: str, drop) -> list[dict]:
+    """A comparison's own anchors [{chunk_id, quote, section_page}]: an anchor on a chunk the paper does not
+    have goes; a quote its chunk does not hold becomes null, as in a core field, without a re-copy call."""
+    if not isinstance(value, list):
+        if value is not None:
+            drop("comparison_context", "anchors 应为列表")
+        return []
+    anchors, seen = [], set()
+    for anchor in value:
+        cid = anchor.get("chunk_id") if isinstance(anchor, dict) else None
+        if not (isinstance(cid, str) and cid in real_ids):
+            drop("comparison_context", f"anchor chunk_id 杜撰或缺:{cid}")
+            continue
+        quote = anchor.get("quote")
+        quote = quote.strip() if isinstance(quote, str) and quote.strip() else None
+        if quote is not None and _quote_reason(quote, chunk_texts.get(cid) or "") is not None:
+            drop("comparison_context", f"anchor quote 非 chunk 原文子串,置 null:{cid}")
+            quote = None
+        if (cid, quote) not in seen:
+            seen.add((cid, quote))
+            anchors.append({"chunk_id": cid, "quote": quote, "section_page": _section_page([cid], meta, card_lang)})
+    return anchors
+
+
+def _validate_aux(obj, real_ids: set, paper_id, card_lang: str, *, chunk_texts: dict | None = None,
+                  meta: dict | None = None) -> dict:
     """Structure checks only; a bad entry is dropped and logged, never refusing the card.
-    - comparison_context: tidied to its 7 keys (missing slots get the placeholder); empty shells go.
+    - comparison_context: tidied to its 7 keys (missing slots get the placeholder) and its own anchors
+      (_comparison_anchors); empty shells go.
     - limitations and outlook: exactly {quote, chunk_id}, a real chunk_id and a signal word.
     - terms {term, definition} and citations {ref, relation}: both parts real, no placeholders.
     """
@@ -1311,6 +1358,8 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str) -> dict:
         if not groups and all(entry[k] == ng for k in _CC):
             drop("comparison_context", "全空壳")
             continue
+        entry["anchors"] = _comparison_anchors(e.get("anchors"), real_ids, chunk_texts or {}, meta or {},
+                                               card_lang, drop)
         cc.append(entry)
 
     # (2) author_limitations_outlook (strict)
@@ -1541,7 +1590,8 @@ def _distill(source, *, max_tokens, overwrite,
     log(_MODULE, "key_data_finished", data={
         "paper_id": paper_id, "entry_count": len(key_data), "needs_review_all": True, "empty": not key_data})
 
-    aux = _extract_aux(chunk_text, real_ids, paper_id, card_lang, ownership)
+    aux = _extract_aux(chunk_text, real_ids, paper_id, card_lang, ownership, chunk_texts=chunk_texts,
+                       meta={r["chunk_id"]: r for r in recs})
     if aux is not None:
         _alo = aux["author_limitations_outlook"]
         log(_MODULE, "aux_finished", data={

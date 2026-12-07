@@ -15,7 +15,9 @@ CORE_ANCHOR_REPAIR_PROMPT_MODULE = "distill_anchor_repair"
 # v4: by_field is a list of anchors [{chunk_id, quote, section_page}] (v2, v3: {section_page, chunk_ids}).
 # v5: a credibility per field and key_data entry (older cards read as unknown).
 # v6: completion_status and omissions.
-CARD_SCHEMA_VERSION = 6
+# v7: an anchor of a list field names the items it supports (items, card.py); each comparison has its
+#     own anchors. A v6 card's list items share their field's anchors and its comparisons have none.
+CARD_SCHEMA_VERSION = 7
 
 # Never the DeepSeek adapter's default of 16 (the model reasons before answering). 4096 cut a whole
 # card's JSON short; raise it for long papers.

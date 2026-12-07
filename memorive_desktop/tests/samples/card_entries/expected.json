@@ -10,6 +10,7 @@
     "cards/a.md": {
       "same_entries_as": "cards/a.json",
       "card_schema_version": 6,
+      "item_scope": "field",
       "card_language": "en",
       "title": "[Sample] Deep Stacked Residual Nets",
       "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
@@ -64,16 +65,45 @@
       "three_places_for_one_condition": {"entry": "/boundary_conditions/0", "chunks": ["c0006", "c0005", "c0003"]}
     },
     "cards/b.md": {
-      "card_schema_version": 6,
+      "card_schema_version": 7,
       "card_language": "en",
       "card": {"review_status": "active", "completion_status": "complete", "omissions": 0},
       "kinds": {"question": 1, "object": 2, "method": 2, "result": 1, "conclusion": 1, "boundary": 2, "key_data": 9, "comparison": 4, "limitation": 1, "outlook": 1},
+      "entries": [
+        ["/research_question", "question", ["/source_anchor/by_field/research_question/0"]],
+        ["/research_object/0", "object", ["/source_anchor/by_field/research_object/0"]],
+        ["/research_object/1", "object", ["/source_anchor/by_field/research_object/1"]],
+        ["/method/0", "method", ["/source_anchor/by_field/method/0"]],
+        ["/method/1", "method", ["/source_anchor/by_field/method/1"]],
+        ["/key_results", "result", ["/source_anchor/by_field/key_results/0", "/source_anchor/by_field/key_results/1"]],
+        ["/author_conclusion", "conclusion", ["/source_anchor/by_field/author_conclusion/0"]],
+        ["/boundary_conditions/0", "boundary", ["/source_anchor/by_field/boundary_conditions/0", "/source_anchor/by_field/boundary_conditions/1"]],
+        ["/boundary_conditions/1", "boundary", ["/source_anchor/by_field/boundary_conditions/2"]],
+        ["/key_data/0", "key_data", ["/key_data/0"]],
+        ["/key_data/1", "key_data", ["/key_data/1"]],
+        ["/key_data/2", "key_data", ["/key_data/2"]],
+        ["/key_data/3", "key_data", ["/key_data/3"]],
+        ["/key_data/4", "key_data", ["/key_data/4"]],
+        ["/key_data/5", "key_data", ["/key_data/5"]],
+        ["/key_data/6", "key_data", ["/key_data/6"]],
+        ["/key_data/7", "key_data", ["/key_data/7"]],
+        ["/key_data/8", "key_data", ["/key_data/8"]],
+        ["/comparison_context/0", "comparison", ["/comparison_context/0/anchors/0"]],
+        ["/comparison_context/1", "comparison", []],
+        ["/comparison_context/2", "comparison", ["/comparison_context/2/anchors/0", "/comparison_context/2/anchors/1"]],
+        ["/comparison_context/3", "comparison", ["/comparison_context/3/anchors/0", "/comparison_context/3/anchors/1"]],
+        ["/author_limitations_outlook/limitations/0", "limitation", ["/author_limitations_outlook/limitations/0"]],
+        ["/author_limitations_outlook/outlook/0", "outlook", ["/author_limitations_outlook/outlook/0"]]
+      ],
+      "item_scope": "entry",
+      "table_4_comparison": {"entry": "/comparison_context/2", "anchor": 1, "chunk": "c0003", "page": 3, "section": "3. Method", "quote": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise."},
+      "coco_sentence": {"quote": "The detection implementation is the same for both networks", "only_in": ["/boundary_conditions/1", "/comparison_context/3"]},
       "values_absent": ["28.07", "6.43"],
       "comparisons": {
-        "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"]},
-        "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"]},
-        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"]},
-        "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"]}
+        "/comparison_context/0": {"groups": ["plain-18", "plain-34", "ResNet-18", "ResNet-34 A"], "own_words": ["plain-18", "zero-padding"], "anchors": ["c0002"]},
+        "/comparison_context/1": {"groups": ["plain-34", "ResNet-34 A", "ResNet-34 B", "ResNet-34 C"], "own_words": ["ResNet-34 C"], "anchors": []},
+        "/comparison_context/2": {"groups": ["VGG-16", "PReLU-net", "ResNet-152"], "condition": "ImageNet validation, single model, 10-crop testing", "own_words": ["PReLU-net", "ResNet-152"], "anchors": ["c0007", "c0003"]},
+        "/comparison_context/3": {"groups": ["VGG-16", "ResNet-101"], "own_words": ["Faster R-CNN", "ResNet-101"], "anchors": ["c0010", "c0012"]}
       },
       "key_data": {
         "/key_data/0": {"value": "27.2"},

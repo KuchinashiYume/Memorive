@@ -107,6 +107,27 @@ def test_a_card_made_again_keeps_an_id_only_in_the_same_place(tmp_path):
     assert number["lineage"]["match_basis"] == "same_table_cell"
 
 
+def test_a_comparison_on_the_same_places_keeps_its_id_only_with_the_same_parts(tmp_path):
+    # b.md (a v7 card) gives each comparison places of its own. Carded again with Table 4's comparison under another
+    # condition, that comparison quotes the same caption and sentence but is another comparison (data contract 2.3).
+    versions = CardVersions(tmp_path)
+    b = register(versions, "cards/b.md", "sample-job-b")["card_version_id"]
+    data = (SAMPLES / "cards/b.md").read_bytes()
+    changed = data.replace(b"condition: ImageNet validation, single model, 10-crop testing",
+                           b"condition: ImageNet validation, single model, multi-scale testing")
+    assert changed != data
+    again = versions.register(
+        {"source_sha256": SOURCE, "job_id": "sample-job-b2", "artifact_id": "core-card", "sha256": sha(changed)},
+        changed, CHUNKS, parent=b,
+        chunks_ref={"job_id": "sample-job-b2", "artifact_id": "core-chunks", "sha256": sha(CHUNKS_BYTES)})
+    inherited, candidates, gone = lineage(versions.read_version(SOURCE, b),
+                                          versions.read_version(SOURCE, again["card_version_id"]))
+    assert "/comparison_context/2" not in inherited and "/comparison_context/2" in gone
+    assert candidates["/comparison_context/2"] == [["/comparison_context/2", "condition_changed"]]
+    # The COCO comparison, on the same places with the same parts, keeps its id.
+    assert inherited["/comparison_context/3"] == "/comparison_context/3"
+
+
 def table_page(*rows: tuple[str, str]) -> dict:
     """passages() of one page's rows (block type, text), chunk ids c1, c2, ..."""
     return card_versions_module.passages([{"chunk_id": f"c{n}", "block_type": kind, "page_start": 6, "text": text}

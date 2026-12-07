@@ -2,12 +2,12 @@
   "record_schema_version": 1,
   "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
   "paper_id": "core-product-8393cd0c90e65ad93e45e44f",
-  "card_version_id": "179a98a08d4dbe6b1dacfb02bc50c7536ff2e2e7ee6e6f65e334c27c782d950a",
+  "card_version_id": "0a323f99d8391ae304962bc65a7dcdf2c8b910d121e8944e28bd8dc330027fd7",
   "card_ref": {
     "source_sha256": "1EFBC72B9D1FD96D51C078DF87A3F330599773055AF1C8CB6D11B3A639F1C134",
     "job_id": "sample-job-b",
     "artifact_id": "core-card",
-    "sha256": "829E02C482B7B9D8B54BFFC2089075CE646D25E07A43E488650F0EF7A6AE098E"
+    "sha256": "833967FD7B1F067E2E22E86C6C0B0B2396B80829886BCFBCA09DA5703EDABB34"
   },
   "parent_card_version_id": "24cdb620b37157b849be5f14126a7a9ca2ddc16552ac5df49aeb882799dd4576",
   "chunks_ref": {
@@ -16,7 +16,7 @@
     "sha256": "008B626AAF0731DA618E5C323483BF5818AE21C59F27CD2056A6CE43511801FA"
   },
   "projection_version": 1,
-  "card_schema_version": 6,
+  "card_schema_version": 7,
   "card_language": "en",
   "title": "[Sample] Deep Stacked Residual Nets",
   "card": {
@@ -84,24 +84,17 @@
       ]
     },
     {
-      "entry_id": "38648fc4-16bd-5830-9921-908da21180ba",
+      "entry_id": "241b0fc1-6794-5f4f-aa02-58056c8e7854",
       "field_path": "/research_object/0",
       "kind": "object",
       "raw_value": "COCO object detection",
       "anchors": [
         {
           "anchor_id": "/source_anchor/by_field/research_object/0",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
           "quote": null,
           "section_page": "4.3 Object detection on COCO p.8"
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/research_object/1",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
-          "quote": null,
-          "section_page": "4.1 ImageNet classification p.5"
         }
       ],
       "status": {
@@ -133,36 +126,18 @@
           "col_name": null,
           "condition": null,
           "ranges": []
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/research_object/1",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
-          "page": 5,
-          "section": "4.1 ImageNet classification",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": []
         }
       ]
     },
     {
-      "entry_id": "3057fdf5-7759-584c-8620-f4d48d850305",
+      "entry_id": "acdc79d0-ddd6-5753-bcd3-04cf9aacf884",
       "field_path": "/research_object/1",
       "kind": "object",
       "raw_value": "ImageNet 2012 classification (1000 classes)",
       "anchors": [
         {
-          "anchor_id": "/source_anchor/by_field/research_object/0",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
-          "quote": null,
-          "section_page": "4.3 Object detection on COCO p.8"
-        },
-        {
           "anchor_id": "/source_anchor/by_field/research_object/1",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
           "quote": null,
           "section_page": "4.1 ImageNet classification p.5"
@@ -188,17 +163,6 @@
       },
       "evidence": [
         {
-          "anchor_id": "/source_anchor/by_field/research_object/0",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
-          "page": 8,
-          "section": "4.3 Object detection on COCO",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": []
-        },
-        {
           "anchor_id": "/source_anchor/by_field/research_object/1",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0004",
           "page": 5,
@@ -212,24 +176,17 @@
       ]
     },
     {
-      "entry_id": "a229dfb2-7479-5b14-8632-eb2d3cedb1b8",
+      "entry_id": "d64a615e-2613-52bd-a28a-e0d153c6c77b",
       "field_path": "/method/0",
       "kind": "method",
       "raw_value": "Residual learning with identity shortcuts",
       "anchors": [
         {
           "anchor_id": "/source_anchor/by_field/method/0",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
           "quote": null,
           "section_page": "1. Introduction p.1"
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/method/1",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
-          "quote": "We adopt batch normalization right after each convolution and before activation.",
-          "section_page": "3. Method p.3"
         }
       ],
       "status": {
@@ -261,42 +218,18 @@
           "col_name": null,
           "condition": null,
           "ranges": []
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/method/1",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
-          "page": 3,
-          "section": "3. Method",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": [
-            {
-              "start": 0,
-              "end": 80,
-              "role": "quote"
-            }
-          ]
         }
       ]
     },
     {
-      "entry_id": "0f9c6e94-802f-5086-a173-f519f8747b25",
+      "entry_id": "3bfdd524-3af1-571c-9856-9947e7588169",
       "field_path": "/method/1",
       "kind": "method",
       "raw_value": "Batch normalization after each convolution; 10-crop testing on the validation set",
       "anchors": [
         {
-          "anchor_id": "/source_anchor/by_field/method/0",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
-          "quote": null,
-          "section_page": "1. Introduction p.1"
-        },
-        {
           "anchor_id": "/source_anchor/by_field/method/1",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
           "quote": "We adopt batch normalization right after each convolution and before activation.",
           "section_page": "3. Method p.3"
@@ -322,17 +255,6 @@
       },
       "evidence": [
         {
-          "anchor_id": "/source_anchor/by_field/method/0",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
-          "page": 1,
-          "section": "1. Introduction",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": []
-        },
-        {
           "anchor_id": "/source_anchor/by_field/method/1",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
           "page": 3,
@@ -352,7 +274,7 @@
       ]
     },
     {
-      "entry_id": "852e8c27-ec85-5efc-b646-987ccb5845f3",
+      "entry_id": "fd5b6ea8-0f96-51a9-80a7-78fd6f3cd57d",
       "field_path": "/key_results",
       "kind": "result",
       "raw_value": "ResNet-101 improves COCO mAP@[.5, .95] from 21.2% to 27.2%, and the 152-layer net reaches 21.43% top-1 error on ImageNet validation.",
@@ -482,31 +404,24 @@
       ]
     },
     {
-      "entry_id": "909acaf5-c155-5984-b80f-933e3466a779",
+      "entry_id": "fe5a87be-7bc2-5b52-b479-b4c9d2f63c31",
       "field_path": "/boundary_conditions/0",
       "kind": "boundary",
       "raw_value": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise.",
       "anchors": [
         {
           "anchor_id": "/source_anchor/by_field/boundary_conditions/0",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
           "quote": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise.",
           "section_page": "3. Method p.3"
         },
         {
           "anchor_id": "/source_anchor/by_field/boundary_conditions/1",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0005",
           "quote": "Table 3. Error rates (%, 10-crop testing) on ImageNet validation.",
           "section_page": "4.1 ImageNet classification p.6"
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/2",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
-          "quote": "The detection implementation is the same for both networks",
-          "section_page": "4.3 Object detection on COCO p.8"
         }
       ],
       "status": {
@@ -561,49 +476,18 @@
               "role": "quote"
             }
           ]
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/2",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
-          "page": 8,
-          "section": "4.3 Object detection on COCO",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": [
-            {
-              "start": 0,
-              "end": 58,
-              "role": "quote"
-            }
-          ]
         }
       ]
     },
     {
-      "entry_id": "55a6810a-473f-5662-bbf7-99852339a1be",
+      "entry_id": "04e2f4ce-a580-53e4-9fa1-a2985a73d39d",
       "field_path": "/boundary_conditions/1",
       "kind": "boundary",
       "raw_value": "The COCO gain uses the same Faster R-CNN implementation for both networks.",
       "anchors": [
         {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/0",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
-          "quote": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise.",
-          "section_page": "3. Method p.3"
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/1",
-          "scope": "field",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0005",
-          "quote": "Table 3. Error rates (%, 10-crop testing) on ImageNet validation.",
-          "section_page": "4.1 ImageNet classification p.6"
-        },
-        {
           "anchor_id": "/source_anchor/by_field/boundary_conditions/2",
-          "scope": "field",
+          "scope": "entry",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
           "quote": "The detection implementation is the same for both networks",
           "section_page": "4.3 Object detection on COCO p.8"
@@ -628,40 +512,6 @@
         ]
       },
       "evidence": [
-        {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/0",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
-          "page": 3,
-          "section": "3. Method",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": [
-            {
-              "start": 81,
-              "end": 177,
-              "role": "quote"
-            }
-          ]
-        },
-        {
-          "anchor_id": "/source_anchor/by_field/boundary_conditions/1",
-          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0005",
-          "page": 6,
-          "section": "4.1 ImageNet classification",
-          "table": null,
-          "row_name": null,
-          "col_name": null,
-          "condition": null,
-          "ranges": [
-            {
-              "start": 0,
-              "end": 65,
-              "role": "quote"
-            }
-          ]
-        },
         {
           "anchor_id": "/source_anchor/by_field/boundary_conditions/2",
           "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
@@ -986,7 +836,7 @@
       ]
     },
     {
-      "entry_id": "378170a5-7462-55e3-b8b0-975588a7d3a2",
+      "entry_id": "e5b87b71-2372-5866-b956-e85d8a1457f7",
       "field_path": "/key_data/4",
       "kind": "key_data",
       "raw_value": {
@@ -1044,7 +894,7 @@
       ]
     },
     {
-      "entry_id": "27799d70-029b-5e17-abe6-53c8147be400",
+      "entry_id": "b401ac08-1a20-5b53-8421-b5c1ce3b2d32",
       "field_path": "/key_data/5",
       "kind": "key_data",
       "raw_value": {
@@ -1123,7 +973,7 @@
       ]
     },
     {
-      "entry_id": "5c56b564-fee0-521a-b0e1-2fcfcae5a278",
+      "entry_id": "277d87bf-33e1-50be-bbbb-281c36cc4e31",
       "field_path": "/key_data/6",
       "kind": "key_data",
       "raw_value": {
@@ -1278,7 +1128,7 @@
       ]
     },
     {
-      "entry_id": "568c74e2-073b-5a36-b338-f7d7bdcacee7",
+      "entry_id": "0256ee11-6b2c-56a1-b5aa-c800e6951e45",
       "field_path": "/key_data/8",
       "kind": "key_data",
       "raw_value": {
@@ -1346,7 +1196,7 @@
       ]
     },
     {
-      "entry_id": "3ce0dcde-ca26-539f-bbb8-d4c157274989",
+      "entry_id": "ecd4ffef-80a0-58b2-b775-7fcdbc9377c4",
       "field_path": "/comparison_context/0",
       "kind": "comparison",
       "raw_value": {
@@ -1363,7 +1213,15 @@
         "scenario": "ImageNet classification",
         "applicability": "The 34-layer plain net is worse than the 18-layer one; the residual net reverses this"
       },
-      "anchors": [],
+      "anchors": [
+        {
+          "anchor_id": "/comparison_context/0/anchors/0",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
+          "quote": "We present a residual learning framework to ease the training of networks that are substantially deeper than those used before.",
+          "section_page": "1. Introduction p.1"
+        }
+      ],
       "status": {
         "needs_review": null,
         "credibility": "unknown",
@@ -1382,10 +1240,28 @@
           }
         ]
       },
-      "evidence": []
+      "evidence": [
+        {
+          "anchor_id": "/comparison_context/0/anchors/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0002",
+          "page": 1,
+          "section": "1. Introduction",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 127,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "0f62011d-16cc-5f75-8dcf-8eca128bef99",
+      "entry_id": "b787faae-7472-591d-b922-40143021fcf1",
       "field_path": "/comparison_context/1",
       "kind": "comparison",
       "raw_value": {
@@ -1424,7 +1300,7 @@
       "evidence": []
     },
     {
-      "entry_id": "291f839b-cf18-5e08-bcb8-63419ec30951",
+      "entry_id": "6d780d02-c52f-5785-bd8f-45d8f13f5f48",
       "field_path": "/comparison_context/2",
       "kind": "comparison",
       "raw_value": {
@@ -1440,7 +1316,22 @@
         "scenario": "ImageNet classification",
         "applicability": "ResNet-152 is better than VGG-16 and PReLU-net"
       },
-      "anchors": [],
+      "anchors": [
+        {
+          "anchor_id": "/comparison_context/2/anchors/0",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0007",
+          "quote": "Table 4. Error rates (%) of single-model results on the ImageNet validation set.",
+          "section_page": "4.1 ImageNet classification p.6"
+        },
+        {
+          "anchor_id": "/comparison_context/2/anchors/1",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
+          "quote": "All error rates are measured with 10-crop testing on the validation set unless stated otherwise.",
+          "section_page": "3. Method p.3"
+        }
+      ],
       "status": {
         "needs_review": null,
         "credibility": "unknown",
@@ -1459,10 +1350,45 @@
           }
         ]
       },
-      "evidence": []
+      "evidence": [
+        {
+          "anchor_id": "/comparison_context/2/anchors/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0007",
+          "page": 6,
+          "section": "4.1 ImageNet classification",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 80,
+              "role": "quote"
+            }
+          ]
+        },
+        {
+          "anchor_id": "/comparison_context/2/anchors/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0003",
+          "page": 3,
+          "section": "3. Method",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 81,
+              "end": 177,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
-      "entry_id": "6e54c050-f9f2-54eb-b1ff-9d57e7000f88",
+      "entry_id": "cc05a1b6-8c95-51e6-9cf3-ee0251ac1610",
       "field_path": "/comparison_context/3",
       "kind": "comparison",
       "raw_value": {
@@ -1477,7 +1403,22 @@
         "scenario": "COCO object detection",
         "applicability": "The gain comes from the better network"
       },
-      "anchors": [],
+      "anchors": [
+        {
+          "anchor_id": "/comparison_context/3/anchors/0",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
+          "quote": "Table 8. Object detection mAP (%) on COCO validation, Faster R-CNN.",
+          "section_page": "4.3 Object detection on COCO p.8"
+        },
+        {
+          "anchor_id": "/comparison_context/3/anchors/1",
+          "scope": "entry",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
+          "quote": "The detection implementation is the same for both networks",
+          "section_page": "4.3 Object detection on COCO p.8"
+        }
+      ],
       "status": {
         "needs_review": null,
         "credibility": "unknown",
@@ -1496,7 +1437,42 @@
           }
         ]
       },
-      "evidence": []
+      "evidence": [
+        {
+          "anchor_id": "/comparison_context/3/anchors/0",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0010",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 67,
+              "role": "quote"
+            }
+          ]
+        },
+        {
+          "anchor_id": "/comparison_context/3/anchors/1",
+          "chunk_id": "DOC_5A3E5A3E5A3E5A3E#c0012",
+          "page": 8,
+          "section": "4.3 Object detection on COCO",
+          "table": null,
+          "row_name": null,
+          "col_name": null,
+          "condition": null,
+          "ranges": [
+            {
+              "start": 0,
+              "end": 58,
+              "role": "quote"
+            }
+          ]
+        }
+      ]
     },
     {
       "entry_id": "9640c298-c782-53db-b207-017406a425b6",

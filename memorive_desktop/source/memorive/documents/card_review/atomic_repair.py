@@ -12,6 +12,7 @@ import re
 from collections import defaultdict
 from typing import Any
 
+from memorive.documents.card_distillation.card import add_item_anchors, reindex_item_anchors
 from memorive.documents.card_review.atomic_review import CORE_FIELDS
 from memorive.documents.card_review.reviewer_contract import MODEL_REVIEW_PASS
 from memorive.documents.card_review.atomic_review import build_atomic_review_view
@@ -638,9 +639,14 @@ def validate_atomic_repair_gateway_response(
     )
 
 
-def _set_field_anchors(card: dict[str, Any], field: str, anchors: list[dict[str, Any]], *, replace: bool) -> None:
+def _set_field_anchors(card: dict[str, Any], field: str, anchors: list[dict[str, Any]], *, replace: bool,
+                       item: int | None = None) -> None:
     source_anchor = card.setdefault("source_anchor", {})
     by_field = source_anchor.setdefault("by_field", {})
+    if item is not None:
+        # Anchors of one list item: they name it where the field's anchors name items (card.py).
+        by_field[field] = add_item_anchors(list(by_field.get(field) or []), copy.deepcopy(anchors), item, replace=replace)
+        return
     if replace:
         by_field[field] = copy.deepcopy(anchors)
         return
@@ -678,7 +684,8 @@ def apply_atomic_repairs(
             key_match = _KEY_DATA_TARGET.fullmatch(path)
             if list_match:
                 working[list_match.group(1)][int(list_match.group(2))] = repair["replacement"]
-                _set_field_anchors(working, list_match.group(1), repair["anchors"], replace=False)
+                _set_field_anchors(working, list_match.group(1), repair["anchors"], replace=False,
+                                   item=int(list_match.group(2)))
             elif key_match:
                 working["key_data"][int(key_match.group(1))] = copy.deepcopy(repair["replacement"])
             elif path in SCALAR_FIELDS:
@@ -692,7 +699,7 @@ def apply_atomic_repairs(
                 raise AtomicRepairContractError(f"append cannot map target: {path}")
             realized_path = f"{path}[{len(values)}]"
             values.append(repair["replacement"])
-            _set_field_anchors(working, path, repair["anchors"], replace=False)
+            _set_field_anchors(working, path, repair["anchors"], replace=False, item=len(values) - 1)
         elif action == "reanchor":
             key_match = _KEY_DATA_TARGET.fullmatch(path)
             if key_match:
@@ -704,7 +711,9 @@ def apply_atomic_repairs(
                 field = _field_for_path(path)
                 if field is None:
                     raise AtomicRepairContractError(f"reanchor cannot map target: {path}")
-                _set_field_anchors(working, field, repair["anchors"], replace=True)
+                list_match = _LIST_TARGET.fullmatch(path)
+                _set_field_anchors(working, field, repair["anchors"], replace=True,
+                                   item=int(list_match.group(2)) if list_match else None)
         elif action != "no_change":
             raise AtomicRepairContractError(f"unsupported validated action: {action}")
         after = _target_value(working, realized_path if action == "append" else path, "list_item" if action == "append" else kind)
@@ -1047,6 +1056,7 @@ def prune_unresolved_targets(
         if not isinstance(values, list):
             blockers.append({"target": field, "reason": "list residual target is no longer a list"})
             continue
+        before = len(values)
         for index in sorted(indexes, reverse=True):
             if index >= len(values):
                 blockers.append({"target": f"{field}[{index}]", "reason": "list residual index is out of range"})
@@ -1056,6 +1066,11 @@ def prune_unresolved_targets(
         if not values:
             working[field] = None
             governed_omitted_fields.add(field)
+        else:
+            current = _anchors(working, field)
+            renumbered = reindex_item_anchors(current, [i for i in range(before) if i not in indexes])
+            if renumbered != current:
+                _set_field_anchors(working, field, renumbered, replace=True)
 
     values = working.get("key_data")
     if key_drops and not isinstance(values, list):

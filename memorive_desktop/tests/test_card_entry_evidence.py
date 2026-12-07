@@ -14,11 +14,12 @@ from pathlib import Path
 import pytest
 
 from memorive.research.workspace.entry_evidence import EntryEvidence, pages
-from tests.card_entries_samples import SAMPLES, SOURCE_SHA256 as SOURCE
+from tests.card_entries_samples import EXPECTED, SAMPLES, SOURCE_SHA256 as SOURCE
 from tests.test_card_entry_access import PAPER_ID, Desk, unpack
 
 VERSIONS = json.loads((SAMPLES / 'card_versions' / 'paper.json').read_text(encoding='utf-8'))['versions']
 FIRST, SECOND = (next(v['card_version_id'] for v in VERSIONS if v['revision'] == n) for n in (1, 2))
+EXPECTED_B = EXPECTED['cards']['cards/b.md']
 
 
 @pytest.fixture
@@ -98,6 +99,22 @@ def test_a_condition_on_a_table_caption_and_a_method_passage_is_read_at_both(des
     # A number of the text without a condition beside it: found, its condition left to be checked.
     (cifar,) = read(desk, '/key_data/6', project=desk.first, version=FIRST)['locations']
     assert (cifar['status'], cifar['missing']) == ('quote_found_condition_pending', ['condition'])
+
+
+def test_table_4_s_comparison_opens_its_caption_and_section_3(desk):
+    # Version 2 (a v7 card) names the comparison's own places: Table 4's caption and the default of section 3 its
+    # condition takes. Version 1 (v6) names none.
+    case = EXPECTED_B['table_4_comparison']
+    caption, method = (read(desk, case['entry'], n) for n in (0, case['anchor']))
+    (at_caption,), (at_method,) = caption['locations'], method['locations']
+    assert (at_caption['page'], at_caption['status']) == (6, 'quote_found')
+    assert (at_method['page'], at_method['status'], at_method['missing']) == (case['page'], 'quote_found', [])
+    assert case['quote'] in said(at_method).values()
+    call = unpack(desk.window)
+    entries = call('memo.card_entries', project=desk.first, paper_id=PAPER_ID, card_version_id=FIRST, limit=100)['entries']
+    first = next(e for e in entries if e['field_path'] == case['entry'])
+    assert call('memo.read_card_entry', project=desk.first, paper_id=PAPER_ID, card_version_id=FIRST,
+                entry_id=first['entry_id'])['anchors'] == []
 
 
 def place_of(ws, quote, material, *, kind='key_data', held=None, project='default'):

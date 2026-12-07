@@ -25,16 +25,24 @@ source_anchor:
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0010
       quote: null
       section_page: 4.3 Object detection on COCO p.8
+      items:
+      - 0
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0004
       quote: null
       section_page: 4.1 ImageNet classification p.5
+      items:
+      - 1
     method:
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0002
       quote: null
       section_page: 1. Introduction p.1
+      items:
+      - 0
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0003
       quote: We adopt batch normalization right after each convolution and before activation.
       section_page: 3. Method p.3
+      items:
+      - 1
     key_results:
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0011
       quote: '| ResNet-101 | 48.4 | 27.2 |'
@@ -50,12 +58,18 @@ source_anchor:
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0003
       quote: All error rates are measured with 10-crop testing on the validation set unless stated otherwise.
       section_page: 3. Method p.3
+      items:
+      - 0
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0005
       quote: Table 3. Error rates (%, 10-crop testing) on ImageNet validation.
       section_page: 4.1 ImageNet classification p.6
+      items:
+      - 0
     - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0012
       quote: The detection implementation is the same for both networks
       section_page: 4.3 Object detection on COCO p.8
+      items:
+      - 1
 key_data:
 - value: '27.2'
   unit: '%'
@@ -168,6 +182,10 @@ comparison_context:
   time: Not given
   scenario: ImageNet classification
   applicability: The 34-layer plain net is worse than the 18-layer one; the residual net reverses this
+  anchors:
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0002
+    quote: We present a residual learning framework to ease the training of networks that are substantially deeper than those used before.
+    section_page: 1. Introduction p.1
 - object: shortcut options A, B and C
   condition: ResNet-34 variants, ImageNet validation, 10-crop testing
   groups:
@@ -179,6 +197,7 @@ comparison_context:
   time: Not given
   scenario: ImageNet classification
   applicability: Projection shortcuts are not essential
+  anchors: []
 - object: single-model results against earlier methods
   condition: ImageNet validation, single model, 10-crop testing
   groups:
@@ -189,6 +208,13 @@ comparison_context:
   time: Not given
   scenario: ImageNet classification
   applicability: ResNet-152 is better than VGG-16 and PReLU-net
+  anchors:
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0007
+    quote: Table 4. Error rates (%) of single-model results on the ImageNet validation set.
+    section_page: 4.1 ImageNet classification p.6
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0003
+    quote: All error rates are measured with 10-crop testing on the validation set unless stated otherwise.
+    section_page: 3. Method p.3
 - object: VGG-16 vs ResNet-101 for object detection
   condition: Faster R-CNN, the same detection implementation, COCO validation
   groups:
@@ -198,6 +224,13 @@ comparison_context:
   time: Not given
   scenario: COCO object detection
   applicability: The gain comes from the better network
+  anchors:
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0010
+    quote: Table 8. Object detection mAP (%) on COCO validation, Faster R-CNN.
+    section_page: 4.3 Object detection on COCO p.8
+  - chunk_id: DOC_5A3E5A3E5A3E5A3E#c0012
+    quote: The detection implementation is the same for both networks
+    section_page: 4.3 Object detection on COCO p.8
 author_limitations_outlook:
   limitations:
   - quote: The 1202-layer network may overfit on this small dataset.
@@ -239,7 +272,7 @@ omissions: []
 review_status: active
 is_derived: false
 data_ownership: self
-schema_version: 6
+schema_version: 7
 distill_model: sample-model
 distilled_at: 2026-12-01T21:57+09:00
 ---

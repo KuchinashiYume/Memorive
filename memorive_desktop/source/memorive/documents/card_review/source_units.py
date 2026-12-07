@@ -138,8 +138,11 @@ def augment_review_rows(rows, subjects, chunk_texts, item_texts):
     keys = {(row['location'], row['item_index'], row['card_quote'], row['source_quote'])
             for row in rows}
     for location, subject in subjects.items():
-        sources = {cid: chunk_texts[cid] for cid in subject.chunk_ids if cid in chunk_texts}
+        item_chunks = getattr(subject, 'item_chunks', None)
         for index, claim in enumerate(item_texts(subject.value_text)):
+            # An item with its own anchors is held to their chunks only (transcription.item_chunks).
+            ids = item_chunks[index] if item_chunks is not None and index < len(item_chunks) else subject.chunk_ids
+            sources = {cid: chunk_texts[cid] for cid in ids if cid in chunk_texts}
             for finding in (*denominator_conflicts(claim, sources), *symbol_conflicts(claim, sources)):
                 key = location, index, finding['card_quote'], finding['source_quote']
                 if key not in keys:
