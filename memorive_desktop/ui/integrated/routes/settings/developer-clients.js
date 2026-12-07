@@ -38,20 +38,29 @@
  const states={UNAVAILABLE:'历史记录已移除',PAUSED:'已暂停',CANCELLING:'正在取消',QUEUED:'排队中',RUNNING:'执行中',DISPATCHED:'已交给处理流程',COMPLETE:'已完成',ERROR:'失败',CANCELLED:'已取消',INTERRUPTED:'已中断'};
  // data: memo.developer_state; presets: the permission presets (memo.research_settings); found: the rows of the
  // table (memo.agent_detect), null before the first look, finding while one runs or after it failed. drafts: the changed clients
- // by id, 'new:…' for those to add; removed: the saved ones to delete. failed: the cards whose last switch failed.
- // opened: the card open in advanced mode. code: the JSON as typed in developer mode while it differs from what the
- // drafts give, and whether it is wrong.
- let data=null,presets=[],found=null,finding=null,drafts=new Map(),removed=new Set(),failed=new Set(),opened=null,
+ // by id, 'new:…' for those to add; removed: the saved ones to delete. failed: the cards whose last switch failed, with
+ // why (a message, see why). opened: the card open in advanced mode. code: the JSON as typed in developer mode while it
+ // differs from what the drafts give, and whether it is wrong.
+ let data=null,presets=[],found=null,finding=null,drafts=new Map(),removed=new Set(),failed=new Map(),opened=null,
    automation=null,autoDirty=false,loading=null,mode='normal',code={text:null,error:false};
  const dirty=()=>drafts.size>0||removed.size>0||autoDirty,sync=()=>Memorive.settingsBridge?.syncSaveState();
- function status(key,error=false,scope='clients'){
+ function status(key,error=false,scope='clients',values=null){
    const n=q(scope==='clients'?'#memo-dev-status':'#memo-auto-status');
-   i18n.set(n,key||null);
+   i18n.set(n,key||null,values);
    if(!key)n.textContent='';
    n.hidden=!key;
    n.dataset.error=String(error);
  }
  const fail=(e,scope='clients')=>status(String(e).includes('REVISION_CONFLICT')?'aa.fail.conflict':'aa.fail',true,scope);
+ // Why a switch or 添加 did not finish (the row's error and detail, agent_connect.Failed): what Memorive was doing, then
+ // the first line the agent, its config file or Windows gave; an error without words of its own keeps the general one.
+ const WHY={AGENT_COMMAND_FAILED:'aa.fail.command',AGENT_CONFIG_FAILED:'aa.fail.config',
+   SKILL_INSTALL_FAILED:'aa.fail.skill',SKILL_REMOVE_FAILED:'aa.fail.skill.remove',AGENT_COMMAND_UNSAFE:'aa.fail.unsafe'};
+ function why(row){
+   const what=WHY[row.error];
+   if(!what)return {key:'aa.fail',values:null};
+   return row.detail?{key:'aa.fail.why',values:{what:{key:what},detail:row.detail}}:{key:what,values:null};
+ }
  function copyText(text){
   const area=document.createElement('textarea');
   area.value=text;
@@ -101,15 +110,21 @@
   const mine=new Map(clients().map(c=>[c.key,c]));
   return (found||[]).map(r=>({...r,key:r.id,c:r.client_id&&mine.get(r.client_id)||null}));
  }
- // A switch, removing: done at once, then everything read again.
+ // A switch, removing: done at once, then everything read again. Why it failed stays on the card's dot and in the line
+ // below the cards, since the table read again no longer has it.
  async function act(what,r){
   try{
    const row=await agents[what](r);
-   if(row?.error)throw Error(row.error);
-   failed.delete(r.key);
-   status('');
+   if(row?.error){
+     const w=why(row);
+     failed.set(r.key,w);
+     status(w.key,true,'clients',w.values);
+   }else{
+     failed.delete(r.key);
+     status('');
+   }
   }catch(e){
-   failed.add(r.key);
+   failed.set(r.key,{key:'aa.fail',values:null});
    fail(e);
   }
   await Promise.all([load(),find()]);
@@ -121,9 +136,12 @@
   if(rows().some(r=>r.name.toLowerCase()===name.toLowerCase()))return status('aa.add.exists',true);
   try{
    const row=await agents.add(name);
-   if(row?.error)throw Error(row.error);
    input.value='';
-   status('');
+   if(row?.error){  // a known agent added by its name whose switch failed: its card stays, off, with why
+     const w=why(row);
+     failed.set(row.id,w);
+     status(w.key,true,'clients',w.values);
+   }else status('');
   }catch(e){fail(e);}
   await Promise.all([load(),find()]);
  }
@@ -192,7 +210,8 @@
     dot=el('span','status-dot '+(failed.has(r.key)?'red':on?'green':'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
     actions=el('span','desktop-settings-inline');
   box.dataset.agent=r.key;
-  i18n.set(dot,failed.has(r.key)?'aa.fail':on?'aa.on':'aa.off',null,'tip');
+  const bad=failed.get(r.key);
+  i18n.set(dot,bad?bad.key:on?'aa.on':'aa.off',bad?.values||null,'tip');
   copy.append(plain(el('strong'),r.name));
   if(mode==='advanced'&&c)copy.append(el('small','',presetLabel(c)));
   if(r.form)actions.append(copyButton(r,'copy:'+r.key));

@@ -76,6 +76,12 @@ Memorive.i18n.define({
   'aa.code.invalid': ['配置无效，请核对字段', 'Invalid configuration: check the fields', '設定が無効です。項目を確認してください'],
   'aa.fail.conflict': ['设置已变化，请重新载入后修改', 'Settings changed. Reload before editing.', '設定が変更されました。再読み込みしてください。'],
   'aa.fail': ['操作未完成，请检查设置后重试', 'Check the settings and try again', '設定を確認して再試行してください'],
+  'aa.fail.why': ['{what}：{detail}', '{what}: {detail}', '{what}：{detail}'],
+  'aa.fail.command': ['Agent 的接入命令没有完成', "The agent's own command did not finish", 'Agent の接続コマンドが完了しませんでした'],
+  'aa.fail.config': ['没能改 Agent 的配置文件', "Could not change the agent's config file", 'Agent の設定ファイルを変更できませんでした'],
+  'aa.fail.skill': ['Skill 没装上', 'The Skill was not installed', 'Skill をインストールできませんでした'],
+  'aa.fail.skill.remove': ['Skill 没移除', 'The Skill was not removed', 'Skill を削除できませんでした'],
+  'aa.fail.unsafe': ['Agent 程序的路径里有命令行不能用的字符', "The agent program's path has characters the command line cannot take", 'Agent のパスにコマンドラインで使えない文字があります'],
 
   // Developer mode.
   'rs.code.title': ['结构化配置编辑器', 'Structured Configuration Editor', '構造化設定エディター'],
