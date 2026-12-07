@@ -1132,7 +1132,8 @@ class Connections:
             materials = self._materials(connection, asked) if asked else None
             # What of the reader's own Zotero notes Memorive may not send to a model for a client stays out (held): a
             # question of the conversation's material, of the whole project too, leaves it out of that; one about some
-            # papers is asked of the rest of theirs, and names only the papers that keep any.
+            # papers is asked of the rest of theirs, and names only the papers that keep any. An earlier answer of the
+            # conversation that cites it or was given it is not part of what the model is told (topic.snapshot).
             client = action.get('client_id') and self.ws.developer.client(action['client_id'])
             held = private_notes.unsendable(self.ws, client, connection['project']) if client else set()
             if asked and held:

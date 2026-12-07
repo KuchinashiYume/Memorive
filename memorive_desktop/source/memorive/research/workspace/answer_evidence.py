@@ -374,12 +374,13 @@ class AnswerEvidence:
             return result
         return self.check(thread_id,answer_id)
 
-    def probe(self,thread_id,answer_id,expected_binding,facet_id,*,language_context=None):
+    def probe(self,thread_id,answer_id,expected_binding,facet_id,*,language_context=None,held=()):
+        """held: material not searched, of what the client asking may not have sent to a model (private_notes.py)."""
         language_context=validate_language(language_context) if language_context is not None else freeze(self.ws.language_settings_get())
         check=self._bound(thread_id,answer_id,expected_binding)
         cov=check['coverage']
         # The materials chosen for the answer; of a whole project, those its search found.
-        scope=cov['scope_ids'] or [s['id'] for s in cov['sources']]
+        scope=[i for i in cov['scope_ids'] or [s['id'] for s in cov['sources']] if i not in held]
         if not scope:
             raise ValueError('EXPLICIT_MATERIAL_SCOPE_REQUIRED')
         facet=next((f for f in cov['facets'] if f['id']==facet_id),None) or coverage.facet(facet_id)

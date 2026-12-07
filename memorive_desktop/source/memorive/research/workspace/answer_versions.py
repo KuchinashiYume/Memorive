@@ -239,7 +239,8 @@ class AnswerVersions:
     def enqueue(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None,
                 path_token_expected=None, retry=None, output_language=None, withheld=()):
         """The same request id returns the same job. retry: answer an earlier question again with its frozen
-        inputs. withheld: material left out of the conversation's for this question (without artifact_ids).
+        inputs. withheld: material left out of the conversation's for this question (without artifact_ids), with the
+        earlier answers that cite it or were given it (topic.snapshot); the job keeps it as withheld_ids.
         """
         if not isinstance(question, str) or not question.strip() or len(question) > 8000:
             raise ValueError('QUESTION_INVALID')
@@ -297,7 +298,7 @@ class AnswerVersions:
                                 artifact_ids=(selected if inputs['named'] is None else inputs['named']) or [])
                 generation_thread = copy.deepcopy(thread)
                 generation_thread['messages'] = copy.deepcopy(ancestors)
-                topic_snapshot = self.ws.topic.snapshot(generation_thread, selected, db=db)
+                topic_snapshot = self.ws.topic.snapshot(generation_thread, selected, db=db, held=withheld)
                 job = self.store.put('job', identity, thread['project'], dict(
                     project=thread['project'], thread_id=thread_id, status='QUEUED',
                     kind='agent' if agent_profile_ref else 'chat', question_hash=digest(question),
@@ -307,7 +308,8 @@ class AnswerVersions:
                     question_message=user, parent_path=copy.deepcopy(ancestors), parent_path_hash=path_token(ancestors),
                     memory_snapshot=inputs['memory_snapshot'], topic_snapshot=topic_snapshot,
                     selection_revision=thread['selection_revision'], retry_of=retry['answer_id'] if retry else None,
-                    retry_snapshot=retry['generation'] if retry else None, created_at=now(), cancel_requested=False), db=db)
+                    retry_snapshot=retry['generation'] if retry else None, created_at=now(), cancel_requested=False,
+                    **({'withheld_ids': sorted(withheld)} if withheld else {})), db=db)
             self.ws.futures[identity] = self.ws.pool.submit(self.ws._answer, identity, question, selected)
         return job
 
