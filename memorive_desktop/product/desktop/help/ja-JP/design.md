@@ -743,7 +743,7 @@ API中継サービスはインターフェース形式とHTTPSアドレスで指
 
 `model`権限なしの検索はどのモデルも呼ばない。ローカルも使わず、検索語を生成せず、書誌サービスを待たず、質問を埋め込みサービスに送らない。ローカルに既存のベクトルがあれば使える。
 
-プリセットは3つである。`read + events`、それに`work`を追加したもの、さらに`draft`を追加したもの。開発者モードは会話、Agent、アクセス、自動化を1文書として編集する（`research_settings.py`）。各部分のリビジョンを含めてすべて検証し、1トランザクションで書く。1か所でも不適合なら何も書かない。
+プリセットは3つである。`read + events`、それに`work`を追加したもの、さらに`draft`を追加したもの。開発者モードは会話、Agent、アクセス、自動化を1文書として編集する（`research_settings.py`）。各部分のリビジョンを含めてすべて検証し、1トランザクションで書く。1か所でも不適合なら何も書かない。「Agent 接続」の開発者モードはアクセスと自動化だけを編集し、消したアクセスは保存時に削除する。
 
 ### 11.4 資料の検索
 
@@ -810,7 +810,7 @@ API中継サービスはインターフェース形式とHTTPSアドレスで指
 
 同梱のSkillには3つのコマンドがある。`find`で引き継ぎ資料の番号付き段落を語で探し、`read`ですべて残し、`answer --return`で下書きを確認して返す。下書きの各文の後に`[E3: "逐語引用"]`を置き、引用に文中のすべての数字を含める。計算による推定は`[inference E3: …]`と書く。一般知識には印も数字も付けない。資料にないことを記憶で補わない。`answer`はどの段落にも報告されていない値を拒否する。
 
-Pythonがない場合は`Memorive.exe --memo-bridge`（同梱のPython）またはSkill同梱のC実行ファイル`memo_bridge.exe`を使える。8種のAgentのskillsフォルダーまたは任意のフォルダーに入れられる（`skill_install.py`）。ホームディレクトリーの有無でAgentの導入を判定し、フォルダー全体のハッシュで版を判定する。置き換え前に旧版をバックアップに移す。人の操作なしにインストールや更新は行わない。
+Pythonがない場合は`Memorive.exe --memo-bridge`（同梱のPython）またはSkill同梱のC実行ファイル`memo_bridge.exe`を使える。8種のAgentのskillsフォルダーに入れられる（`skill_install.py`）。「Agent 接続」でAgentのスイッチをオンにすると入り、オフにするとバックアップに移る（`agent_connect.py`）。ホームディレクトリーの有無でAgentの導入を判定し、フォルダー全体のハッシュで版を判定する。置き換え前に旧版をバックアップに移す。スイッチがオンでなければインストールも更新も行わない。
 
 ### 11.9 スクリプト用API
 
@@ -820,7 +820,7 @@ APIの版は`1.0.0`。スキーマは`integrations/developer/api-v1.schema.json`
 
 未対応は、作業メモリを閲覧・編集・削除する画面、作業記録の意味検索、セッションの発言をそのまま記録の出典にする機能、確認済み知識と作業記録の相互参照、動作を確認していないAgent、WSL上のAgent、デスクトップアプリを入れない単体利用である。時期と仕様は未定。
 
-**コードとテスト。** `memorive/research/workspace/`の`developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`。`integrations/skills/memo-research/`。`tests/test_agent_workspace.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
+**コードとテスト。** `memorive/research/workspace/`の`developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`agent_connect.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`。`integrations/skills/memo-research/`。`tests/test_agent_workspace.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
 
 ## 12 外部との接続
 
