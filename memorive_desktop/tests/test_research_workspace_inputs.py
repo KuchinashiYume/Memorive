@@ -334,6 +334,8 @@ def test_a_developer_client_cannot_reach_a_connection_of_another_project(workspa
         workspace.developer.save(_client(connection_ids=[connection["id"]]))
     with pytest.raises(ValueError, match="CLIENT_NOT_FOUND"):
         workspace.developer.save(_client(), client_id="client_missing")
+    # A client of every project may have the connections of any of them.
+    assert workspace.developer.save(_client(projects=["*"], connection_ids=[connection["id"]]))["projects"] == ["*"]
 
 def test_a_memory_is_forgotten_only_at_its_current_revision(tmp_path):
     workspace = ResearchWorkspace(tmp_path / "forget", catalog=lambda: [])
