@@ -272,7 +272,7 @@ def test_an_agent_with_neither_command_nor_file_is_switched_on_here_and_given_it
 
 # -- the desktop apps --
 
-def js(loader, tag, node):
+def js(loader, node):
     return ("js", loader.construct_scalar(node))
 
 
