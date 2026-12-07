@@ -18,7 +18,8 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 VERSION='1.1.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
-WHERE_GRANTED="Memorive: Settings, Research Chat & Connections, Advanced Configuration, Access"
+# Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
+WHERE_GRANTED="Memorive: Settings, Agent Access"
 SCOPES=('read','events','import','draft','export','writeback','automation','model','work')
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (the id of one of skill_install.AGENTS, or '') may be left out.

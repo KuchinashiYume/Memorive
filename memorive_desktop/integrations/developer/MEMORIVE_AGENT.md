@@ -37,7 +37,7 @@ When the user asks you to connect yourself (「把你接入 Memorive」), run Me
 
 Tool names below are examples. Call the capabilities tool first and use the names it returns. MCP tool names use underscores (`memo_paper_search`); your host may add a prefix. Do not guess a tool name and do not switch to another way into the library. Do not ask for keys or passwords.
 
-What the user changes in Memorive counts from your next call; nobody needs to restart anything. All settings named below are in Memorive under **Settings › Research Chat & Connections › Advanced Configuration › Access**.
+What the user changes in Memorive counts from your next call; nobody needs to restart anything. All settings named below are in Memorive under **Settings › Agent Access**.
 
 | What you see | What to ask the user |
 |---|---|
