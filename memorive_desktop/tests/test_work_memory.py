@@ -4,7 +4,6 @@ developer_protocol.py. Nothing is sent and no model is asked.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -12,8 +11,6 @@ from memorive.research.workspace.developer_api import ACCESS_PRESETS, METHOD_SCO
 from memorive.research.workspace.work_memory import DESCRIPTIONS, PAGE_CHARS, SCHEMAS
 from tests.test_connected_questions import Desk
 from tests.test_developer_access import Agent, client
-
-PAGE = Path(__file__).resolve().parents[1] / "ui/integrated/routes/settings/developer-clients.js"
 
 
 @pytest.fixture
@@ -229,11 +226,8 @@ def test_what_is_kept_says_its_format_and_who_wrote(desk, claude):
 
 
 def test_the_permission_is_off_unless_chosen(desk):
-    # A client made in the page (an agent switched on or added) starts on the read preset; only 接着做 (continue)
-    # carries the work scope.
-    text = PAGE.read_text("utf-8")
-    assert "const reading=()=>[...presets.find(p=>p.id==='read').scopes];" in text
-    assert text.count("projects:['*'],connection_ids:[],scopes:reading()") == 2
+    # An agent switched on or added is saved by the service on the read preset (test_agent_connect); only
+    # 接着做 (continue) carries the work scope.
     presets = {p["id"]: p["scopes"] for p in ACCESS_PRESETS}
     assert presets["read"] == ["read", "events"] and [i for i, s in presets.items() if "work" in s] == ["continue"]
     assert all(set(s) <= set(SCOPES) for s in presets.values())
