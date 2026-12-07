@@ -318,50 +318,95 @@ def test_a_queued_question_is_asked_of_the_whole_project_without_the_notes(desk,
     assert prompts and not [p for p in prompts if COMMENT in p or NOTE in p or "读后记" in p]
 
 
+def stand_in(write):
+    """A model that searches by the word flux and answers write(job id, what it is sent) -> (text, cited excerpt ids)."""
+    def model(*, profile_ref, prompt, job_id, response_schema):
+        receipt = {"model_name": "m", "execution_receipt": {"status": "PASS", "token_usage": {"input_tokens": 1}}}
+        properties = response_schema.get("properties", {})
+        if "words" in properties:
+            return dict(receipt, response={"words": ["flux"]})
+        text, cited = write(job_id, decode_research_prompt(prompt))
+        answer = {"answer": text, "citations": cited, "needs_agent": False}
+        return dict(receipt, response=dict(answer, opportunities=[]) if "opportunities" in properties else answer)
+    return model
+
+
+def conversation(desk, model):
+    """A conversation of the default project answered by the model; clients may queue questions."""
+    desk.ws.catalog = lambda: [dict(CHAT), dict(AGENT)]
+    desk.ws.model = desk.ws.agent_model = model
+    desk.ws.settings_save({"profile_ref": "api:chat"}, desk.ws.settings()["revision"])
+    desk.ws.developer.save_automation({"enabled": True, "max_queued": 20}, 0)
+    return desk.ws.thread_create("default")["id"]
+
+
+def answered(desk, job_id):
+    for future in list(desk.ws.futures.values()):
+        future.result(timeout=60)
+    job = desk.ws.store.get("job", job_id)
+    assert job["status"] == "COMPLETE", job.get("error")
+    return job
+
+
+def asked_in(desk, thread, question, request, grants=()):
+    """A question a client with these grants queues in the conversation, once answered: what memo.job_status says."""
+    library = desk.libraries["default"]["id"]
+    client = desk.client(grants, scopes=("read", "automation", "model"), connections=[library])
+    action = desk.call(client, "memo.job_submit", connection_id=library, kind="ask", question=question, request_id=request, thread_id=thread)
+    desk.connections.pump()
+    answered(desk, desk.ws.store.get("connector_action", action["id"])["result"]["job_id"])
+    return desk.call(client, "memo.job_status", job_id=action["id"])
+
+
 def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes(desk):
     """Asked in a conversation of the desktop's: an answer that was given the notes (citing only the paper), and the one
     that repeats it, are not told to the model for a client that may not send the notes; with the grant they are."""
     private, prompts = notes_of(desk, "default"), {}
 
-    def model(*, profile_ref, prompt, job_id, response_schema):
-        receipt = {"model_name": "m", "execution_receipt": {"status": "PASS", "token_usage": {"input_tokens": 1}}}
-        if "words" in response_schema.get("properties", {}):
-            return dict(receipt, response={"words": ["flux"]})
-        data = decode_research_prompt(prompt)
-        prompts[job_id] = json.dumps(data, ensure_ascii=False)
-        repeats = any(COMMENT in m["text"] for m in data["recent_messages"])
-        if repeats or private & {e["artifact_id"] for e in data["evidence"]}:
+    def write(job_id, seen):
+        prompts[job_id] = json.dumps(seen, ensure_ascii=False)
+        repeats = any(COMMENT in m["text"] for m in seen["recent_messages"])
+        if repeats or private & {e["artifact_id"] for e in seen["evidence"]}:
             text = ("As noted before, " if repeats else "I noted: ") + COMMENT + " [1]."
         else:
             text = "The flux was 42 LMH [1]."
-        answer = {"answer": text, "citations": [e["id"] for e in data["evidence"] if e["artifact_id"] not in private][:1], "needs_agent": False}
-        return dict(receipt, response=dict(answer, opportunities=[]) if "opportunities" in response_schema.get("properties", {}) else answer)
-    desk.ws.catalog = lambda: [dict(CHAT), dict(AGENT)]
-    desk.ws.model = desk.ws.agent_model = model
-    desk.ws.settings_save({"profile_ref": "api:chat"}, desk.ws.settings()["revision"])
-    desk.ws.developer.save_automation({"enabled": True, "max_queued": 20}, 0)
-    library, thread = desk.libraries["default"]["id"], desk.ws.thread_create("default")["id"]
-
-    def answered(job_id):
-        for future in list(desk.ws.futures.values()):
-            future.result(timeout=60)
-        job = desk.ws.store.get("job", job_id)
-        assert job["status"] == "COMPLETE", job.get("error")
-        return job
-    answered(desk.ws.ask(thread, "What did I note about the flux?", "request-desk-1")["id"])
+        return text, [e["id"] for e in seen["evidence"] if e["artifact_id"] not in private][:1]
+    thread = conversation(desk, stand_in(write))
+    answered(desk, desk.ws.ask(thread, "What did I note about the flux?", "request-desk-1")["id"])
     paper = [a for a in desk.document("default")["artifact_ids"] if a not in private]
-    answered(desk.ws.ask(thread, "And the flux, again?", "request-desk-2", artifact_ids=paper)["id"])
+    answered(desk, desk.ws.ask(thread, "And the flux, again?", "request-desk-2", artifact_ids=paper)["id"])
     given, repeated = [m for m in desk.ws.thread_get(thread)["messages"] if m["role"] == "assistant"]
     assert COMMENT in given["text"] and COMMENT in repeated["text"]
     assert not private & {c["artifact_id"] for m in (given, repeated) for c in m["citations"]}
     assert not private & {r["artifact_id"] for r in repeated["evidence_context"]["retained"]}
     for request, grants, told in (("request-none", (), False), ("request-granted", (desk.grant("default", model=True),), True)):
-        client = desk.client(grants, scopes=("read", "automation", "model"), connections=[library])
-        action = desk.call(client, "memo.job_submit", connection_id=library, kind="ask", question="How high was the flux?",
-                           request_id=request, thread_id=thread)
-        desk.connections.pump()
-        job = answered(desk.ws.store.get("connector_action", action["id"])["result"]["job_id"])
-        assert (COMMENT in prompts[job["id"]]) is told
+        status = asked_in(desk, thread, "How high was the flux?", request, grants)
+        assert (COMMENT in prompts[status["result"]["job_id"]]) is told
+
+
+def test_a_follow_up_on_the_previous_answer_shows_nothing_of_the_notes(desk):
+    """The evidence of the previous answer, asked for in a conversation by a client that may not send the notes: an answer
+    that was given them is not the previous one, and a search for more leaves them out; with the grant it is as before."""
+    private = notes_of(desk, "default")
+
+    def write(job_id, seen):
+        noted = private & {e["artifact_id"] for e in seen["evidence"]}
+        return (f"I noted: {COMMENT} [1]." if noted else "It was tested at 1 bar [1]."), [e["id"] for e in seen["evidence"]][:1]
+    thread = conversation(desk, stand_in(write))
+    paper = [a for a in desk.document("default")["artifact_ids"] if a not in private]
+    answered(desk, desk.ws.ask(thread, "At what pressure was it tested?", "request-desk-1", artifact_ids=paper)["id"])
+    answered(desk, desk.ws.ask(thread, "What did I note about the flux?", "request-desk-2")["id"])
+    first, noted = [m for m in desk.ws.thread_get(thread)["messages"] if m["role"] == "assistant"]
+    for n, (question, grants, told) in enumerate((("what evidence is still missing from the previous answer", (), False),
+                                                  ("find methods for the previous answer", (), False),
+                                                  ("what evidence is still missing from the previous answer", (desk.grant("default", model=True),), True))):
+        reply = asked_in(desk, thread, question, f"request-follow-up-{n}", grants)["answer"]
+        assert (COMMENT in json.dumps(reply, ensure_ascii=False)) is told
+        assert reply["e1_target_answer_id"] == (noted if told else first)["id"]
+    # The search for more of an answer that was given them, for such a client.
+    check = desk.ws.answer_evidence.check(thread, noted["id"])
+    found = lambda held: {r["artifact_id"] for r in desk.ws.answer_evidence.probe(thread, noted["id"], check["binding"], "methods", held=held)["results"]}
+    assert private & found(()) and not private & found(private)
 
 
 # what the reader's own is: where it came from

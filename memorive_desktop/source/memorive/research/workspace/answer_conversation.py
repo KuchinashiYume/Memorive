@@ -82,10 +82,16 @@ def run_if_requested(ws,identity,question):
             request={'action':'review',**sel}
         else:
             return False
-    source=next((m for m in reversed(thread['messages']) if m['role']=='assistant' and not m.get('e1_action')),None)
+    # Asked by a client that may not send the reader's Zotero notes to a model (held, private_notes.py): an answer kept
+    # out of its question (topic.snapshot) is not the last one, and nothing of the notes is in what it is told.
+    held=set(job.get('withheld_ids') or ())
+    skipped=set((job.get('topic_snapshot') or {}).get('withheld_message_ids') or ()) if held else set()
+    source=next((m for m in reversed(thread['messages']) if m['role']=='assistant' and not m.get('e1_action') and m['id'] not in skipped),None)
     if source is None:
         raise ValueError('ANSWER_NOT_FOUND')
-    check=ws.answer_evidence.check(thread['id'],source['id'])
+    check=_without(ws.answer_evidence.check(thread['id'],source['id']),held)
+    if held:
+        source=dict(source,artifact_ids=[i for i in source.get('artifact_ids',[]) if i not in held])
     action=request['action']
     started=time.monotonic()
     from memorive.platform.language import locale
@@ -106,7 +112,7 @@ def run_if_requested(ws,identity,question):
     elif action=='coverage':
         text,refs=coverage_reply(check,lang)
     elif action=='probe':
-        text,refs=_probe(ws,check,request,thread,source,job,lang)
+        text,refs=_probe(ws,check,request,thread,source,job,lang,held)
     else:
         if not 0<=request['index']<len(check['claims']):
             raise ValueError('CLAIM_NOT_FOUND')
@@ -119,6 +125,17 @@ def run_if_requested(ws,identity,question):
         return True
     _save_reply(ws,identity,job,thread,question,text,refs,source,action,request,started)
     return True
+
+
+def _without(check,held):
+    """The check of an answer without the material in held: its excerpts, and its sources in the coverage."""
+    if not held:
+        return check
+    kept=lambda refs:[r for r in refs if r['artifact_id'] not in held]
+    cov=check['coverage']
+    cov=dict(cov,sources=[s for s in cov['sources'] if s['id'] not in held],
+             facets=[dict(f,sources=[c for c in f['sources'] if c['source_id'] not in held]) for f in cov['facets']])
+    return dict(check,coverage=cov,retained_evidence=kept(check['retained_evidence']),claims=[dict(c,evidence=kept(c['evidence'])) for c in check['claims']])
 
 
 def _resolve_target(request,action,check):
@@ -165,12 +182,12 @@ def _clarify(lang,request):
     return say(lang,*prompts[request.get('reason','target')]),[]
 
 
-def _probe(ws,check,request,thread,source,job,lang):
+def _probe(ws,check,request,thread,source,job,lang,held):
     from memorive.research.workspace.answer_coverage import facet as standard_facet
     facet=next((f for f in check['coverage']['facets'] if request['facet']==f['id'] or request['facet'] in f['label']),None) or standard_facet(request['facet'])
     if facet is None:
         raise ValueError('FACET_NOT_FOUND')
-    value=ws.answer_evidence.probe(thread['id'],source['id'],check['binding'],facet['id'],language_context=job.get('language_context'))
+    value=ws.answer_evidence.probe(thread['id'],source['id'],check['binding'],facet['id'],language_context=job.get('language_context'),held=held)
     refs=value['results']
     text='\n\n'.join(f'[{n}] {r["title"]}\n{r["text"]}' for n,r in enumerate(refs,1)) or say(lang,'本次选定材料中未检索到对应片段。','No matching excerpt was retrieved from the selected materials.','今回選択した資料から該当断片は見つかりませんでした。')
     return text,refs
