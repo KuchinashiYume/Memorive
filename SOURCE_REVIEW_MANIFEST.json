@@ -2406,7 +2406,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "2a17e7827da1b8bf520aa4b6726ebc54b41b85f4081598bea2e5093088dc2646",
+      "sha256": "95bb38b1db6f036f687a73caf324507c302806ef991301b3f282425b429ee69b",
       "bytes": 274796
     },
     {
@@ -3471,8 +3471,8 @@
     },
     {
       "path": "memorive_desktop/DEVELOPING.md",
-      "sha256": "2a8a22cd233a42a0c6f60faa88f092062bfec8321e4e21ba17cb9e6d5bfa846d",
-      "bytes": 55870
+      "sha256": "b49edd08a293bcfffca7c1fe019ca3f8c385605dd5f07a00be24da451ca292c5",
+      "bytes": 56525
     },
     {
       "path": ".agents/skills/memorive-development/SKILL.md",
@@ -7426,8 +7426,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_install.py",
-      "sha256": "0cbdddd1174b54bff0965ca2120e0096b8bd4ccdbd3e918565c9755174725b75",
-      "bytes": 7532
+      "sha256": "0d2c6f569a3e9bc8e93b8b322e233bd18dafad2273de72d3c8e8af46b4af8e7c",
+      "bytes": 8297
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/skill_runner.py",
@@ -7476,8 +7476,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_forms.py",
-      "sha256": "e23dfe81bf356bf8097f7d182af0b6da6e7203a52a50212f5c4c0a496ff9d4b4",
-      "bytes": 1689
+      "sha256": "a721889bc48e4d2fc2f3a5cd6abb06cebbf08532258b6accd0e58cf597f7f2c5",
+      "bytes": 2003
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/research_settings.py",
@@ -7566,8 +7566,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/agent_connect.py",
-      "sha256": "653bab48695c8f4e47804da1b671d1e1e151c1aa3112c245243157cc88cb494e",
-      "bytes": 10404
+      "sha256": "1e120470dbbeb2e27b5189146241e32e6f68c0b01b131966b198b32690bb56ac",
+      "bytes": 10835
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/__init__.py",

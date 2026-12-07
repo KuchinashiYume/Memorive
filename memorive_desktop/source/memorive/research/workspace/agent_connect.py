@@ -1,11 +1,11 @@
 """The Agents on this computer and their accesses, for the settings page's normal mode (window only): a table of
 one row per Agent, each with a switch.
 
-An Agent of skill_install.AGENTS is found when one of its programs is on PATH or its home folder is there; it has a
-row while it is found or has an access. Switching a row on turns on its access (a new one reads every project; one
-it already has is turned on as it was set). Codex and Claude Code are then told by their own command to add
-Memorive to their MCP servers; any other Agent, and these two when their program is not on PATH, get the entry the
-row gives, for the user to copy. Switching off turns the access off and has those two remove the entry. An Agent
+An Agent of skill_install.AGENTS is found when one of its programs is on PATH or one of its home folders is there; it
+has a row while it is found or has an access. Switching a row on turns on its access (a new one reads every project;
+one it already has is turned on as it was set). Codex, Claude Code and Antigravity are then told by their own command
+to add Memorive to their MCP servers; any other Agent, and these when the program of the command is not on PATH, get
+the entry the row gives, for the user to copy. Switching off turns the access off and has those remove the entry. An Agent
 found nowhere is added by its name alone; its access is its row. Memorive never writes an Agent's configuration.
 """
 import json,os,subprocess,threading
@@ -13,20 +13,23 @@ from pathlib import Path
 from memorive.models.cli.windows import native_process_path,template_command
 from memorive.research.workspace.agent_forms import forms
 from memorive.research.workspace.developer_api import ACCESS_PRESETS,ALL_PROJECTS,CLIENT_FIELDS
-from memorive.research.workspace.skill_install import AGENTS
+from memorive.research.workspace.skill_install import AGENTS,present
 
 METHODS=frozenset({'memo.agent_detect','memo.agent_connect','memo.agent_disconnect','memo.agent_add'})
 SERVER='memorive'
 KNOWN={a['id']:a for a in AGENTS}
-# The programs each Agent puts on PATH (Cursor: its CLI, then the editor's launcher).
-PROGRAMS={'claude-code':('claude',),'codex':('codex',),'cursor':('cursor-agent','cursor'),'gemini-cli':('gemini',),
+# The programs each Agent puts on PATH (Cursor and Antigravity: the CLI, then the editor's launcher).
+PROGRAMS={'claude-code':('claude',),'codex':('codex',),'cursor':('cursor-agent','cursor'),'antigravity':('agy','antigravity'),
           'github-copilot':('copilot',),'opencode':('opencode',),'deepseek-harness':('dsh',),'codebuddy':('codebuddy',)}
 # The Agents' own commands, as the help of the installed programs gives them (2026-12-07: Codex `mcp add <NAME> --
 # <COMMAND>...`, Claude Code `mcp add -s, --scope <scope> <name> <command> [args...]`; the forms of agent_forms.py,
-# checked 2026-11-25). The user scope of Claude Code holds it in every folder, as the access holds every project.
-# DeepSeek Harness 44.7 has no such command (its MCP servers are set in its settings or a patch file).
-ADD={'codex':['mcp','add',SERVER,'--'],'claude-code':['mcp','add','--scope','user',SERVER,'--']}
-REMOVE={'codex':['mcp','remove',SERVER],'claude-code':['mcp','remove','--scope','user',SERVER]}
+# checked 2026-11-25; Antigravity `agy mcp add [flags] <name> <commandOrUrl> [args...]` into ~/.gemini/config/mcp_config.json,
+# which its App, IDE and CLI read, antigravity.google/docs/mcp, checked 2026-12-07). The user scope of Claude Code holds
+# it in every folder, as the access holds every project. DeepSeek Harness 44.7 has no such command (its MCP servers are
+# set in its settings or a patch file). RUNS: the program that takes the command.
+RUNS={'codex':('codex',),'claude-code':('claude',),'antigravity':('agy',)}
+ADD={'codex':['mcp','add',SERVER,'--'],'claude-code':['mcp','add','--scope','user',SERVER,'--'],'antigravity':['mcp','add',SERVER,'--']}
+REMOVE={'codex':['mcp','remove',SERVER],'claude-code':['mcp','remove','--scope','user',SERVER],'antigravity':['mcp','remove',SERVER]}
 READ=next(p['scopes'] for p in ACCESS_PRESETS if p['id']=='read')
 TIMEOUT=60
 # What cmd.exe would read in a wrapper's arguments other than as text: such a wrapper is not run.
@@ -103,7 +106,7 @@ class AgentConnect:
             return {'memo.agent_add':self.add,'memo.agent_connect':self.connect,'memo.agent_disconnect':self.disconnect}[method](p[key])
 
     def found(self,agent):
-        return find(PROGRAMS[agent]) is not None or (home()/KNOWN[agent]['home']).is_dir()
+        return find(PROGRAMS[agent]) is not None or present(home(),KNOWN[agent])
 
     def mine(self,identity,clients=None):
         """The accesses of a row: of an Agent of KNOWN, those that name it, the ones on first; else the access of
@@ -118,7 +121,7 @@ class AgentConnect:
         folder is here. command: switching it on and off runs its own command. form: what to copy, while it is on
         and has no command. error and detail: why the switch did not finish."""
         known,c=KNOWN.get(identity),next(iter(self.mine(identity,clients)),None)
-        command=identity in ADD and find(PROGRAMS[identity]) is not None
+        command=identity in RUNS and find(RUNS[identity]) is not None
         on=bool(c and c['enabled'])
         return {'id':identity,'name':known['name'] if known else c['name'],'agent':identity if known else '',
                 'client_id':c['id'] if c else None,'found':bool(known) and self.found(identity),'command':command,
@@ -140,7 +143,7 @@ class AgentConnect:
         before=mine[0] if mine else None
         c=before if before and before['enabled'] else self.turn(before,True) if before else self.developer.save({
             'name':KNOWN[identity]['name'],'enabled':True,'agent':identity,'projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
-        program=find(PROGRAMS[identity]) if identity in ADD else None
+        program=find(RUNS[identity]) if identity in RUNS else None
         if program is None:
             return self.row(identity)
         try:
@@ -164,7 +167,7 @@ class AgentConnect:
         for c in mine:
             if c['enabled']:
                 self.turn(c,False)
-        program=find(PROGRAMS[identity]) if identity in ADD else None
+        program=find(RUNS[identity]) if identity in RUNS else None
         if program is None:
             return self.row(identity)
         try:

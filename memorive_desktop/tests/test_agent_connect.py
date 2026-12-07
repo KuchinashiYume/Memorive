@@ -114,11 +114,13 @@ def test_the_window_has_the_four_methods_of_the_module(ws):
 
 
 def test_agents_are_found_by_a_program_on_path_or_their_home_folder(ws, here):
+    here.homes(".gemini")   # Gemini CLI's alone is no folder of Antigravity
+    assert call(ws, "memo.agent_detect")["agents"] == []
     here.programs("claude", "cursor-agent")
-    here.homes(".gemini", ".config/opencode")
+    here.homes(".gemini/antigravity-cli", ".config/opencode")
     rows = call(ws, "memo.agent_detect")["agents"]
-    assert [r["id"] for r in rows] == ["claude-code", "cursor", "gemini-cli", "opencode"]
-    assert [r["name"] for r in rows] == ["Claude Code", "Cursor", "Gemini CLI", "OpenCode"]
+    assert [r["id"] for r in rows] == ["claude-code", "cursor", "antigravity", "opencode"]
+    assert [r["name"] for r in rows] == ["Claude Code", "Cursor", "Antigravity", "OpenCode"]
     assert all(r["found"] and not r["connected"] and r["client_id"] is None and r["form"] is None for r in rows)
     assert [r["command"] for r in rows] == [True, False, False, False] and here.calls() == []
 
@@ -137,6 +139,19 @@ def test_codex_is_switched_on_by_its_own_command_with_a_read_access_to_every_pro
     row = call(ws, "memo.agent_disconnect", id="codex")
     assert (row["connected"], row["error"]) == (False, None) and here.servers("codex") == {}
     assert here.calls()[-1] == ["codex", "mcp", "remove", "memorive"] and accesses(ws)[0]["enabled"] is False
+
+
+def test_antigravity_is_told_by_its_cli_and_without_it_given_the_file_of_its_servers(ws, here):
+    here.programs("antigravity")
+    row = call(ws, "memo.agent_connect", id="antigravity")
+    told = json.loads(row["form"]["text"])["mcpServers"]["memorive"]
+    assert (row["found"], row["command"], row["form"]["file"]) == (True, False, "~/.gemini/config/mcp_config.json")
+    assert [told["command"], *told["args"]] == command_of(ws, row) and here.calls() == []
+    here.programs("agy")
+    row = call(ws, "memo.agent_connect", id="antigravity")
+    assert (row["connected"], row["command"], row["form"]) == (True, True, None)
+    assert here.calls() == [["agy", "mcp", "remove", "memorive"], ["agy", "mcp", "add", "memorive", "--", *command_of(ws, row)]]
+    assert not call(ws, "memo.agent_disconnect", id="antigravity")["connected"] and here.servers("agy") == {}
 
 
 def test_claude_code_is_given_memorive_in_every_folder_and_switching_again_keeps_one_access(ws, here):
@@ -207,10 +222,11 @@ def test_an_agent_found_nowhere_is_added_by_its_name(ws, here):
 
 
 def test_an_access_may_name_any_agent_of_the_skill_list(ws):
-    saved = call(ws, "memo.developer_save", config={"name": "Gemini", "enabled": True, "agent": "gemini-cli", "projects": ["*"], "connection_ids": [], "scopes": ["read"]})
-    assert saved["agent"] == "gemini-cli"
-    with pytest.raises(ValueError, match="CLIENT_SETTINGS_INVALID"):
-        call(ws, "memo.developer_save", config={"name": "X", "enabled": True, "agent": "somebody", "projects": ["*"], "connection_ids": [], "scopes": ["read"]})
+    saved = call(ws, "memo.developer_save", config={"name": "Gemini", "enabled": True, "agent": "antigravity", "projects": ["*"], "connection_ids": [], "scopes": ["read"]})
+    assert saved["agent"] == "antigravity"
+    for other in ("somebody", "gemini-cli"):
+        with pytest.raises(ValueError, match="CLIENT_SETTINGS_INVALID"):
+            call(ws, "memo.developer_save", config={"name": "X", "enabled": True, "agent": other, "projects": ["*"], "connection_ids": [], "scopes": ["read"]})
 
 
 def test_a_wrapper_is_not_run_through_cmd_with_what_cmd_would_read(tmp_path):
