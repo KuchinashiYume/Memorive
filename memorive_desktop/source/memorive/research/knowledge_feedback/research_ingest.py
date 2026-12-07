@@ -26,8 +26,9 @@ class ResearchFeedback:
         self.handoff_validate = handoff_validate
 
     def propose(self, *, project, title, claim, scope, limitations, evidence_ids, origin='desktop',
-                derived_type='synthesis', predecessor=None, handoff_binding=None, language_context=None, db=None):
-        """Save a draft for review. Proposing the same draft again returns the saved one."""
+                derived_type='synthesis', predecessor=None, handoff_binding=None, language_context=None, answer=None, db=None):
+        """Save a draft for review. Proposing the same draft again returns the saved one. answer: the version of an answer
+        it was taken from ({thread_id, answer_id, answer_version})."""
         if language_context is not None:
             from memorive.platform.language import validate
             language_context = validate(language_context)
@@ -48,6 +49,8 @@ class ResearchFeedback:
                 fingerprint = digest([fingerprint, handoff_binding])
             if language_context is not None:
                 fingerprint = digest([fingerprint, language_context])
+            if answer:
+                fingerprint = digest([fingerprint, answer])
             for existing in self.store.list('feedback', project, db=db):
                 if existing.get('fingerprint') == fingerprint and existing['state'] in {'review_pending', 'active'}:
                     return existing
@@ -61,6 +64,8 @@ class ResearchFeedback:
                 value['handoff_binding'] = handoff_binding
             if language_context is not None:
                 value['language_context'] = language_context
+            if answer:
+                value['answer'] = answer
             value['proposal_hash'] = digest(value)
             row = self.store.put('feedback', uid('fb_'), project, value, db=db)
             self.store.event('KNOWLEDGE_FEEDBACK_PROPOSED', row['id'], {'proposal_hash': value['proposal_hash']}, db)

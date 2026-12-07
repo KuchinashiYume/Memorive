@@ -1,16 +1,20 @@
 """The connector.* methods of the companion in a connected app (Obsidian, Zotero). One connector.view
 answers a whole panel without the long parts; a part the companion already has is answered by its
 stamp. Whatever a call names must belong to its connection; temporary conversations and their
-material are never given out. serve() answers calls line by line (starting the program is most of a
+material are never given out. connector.cite tells which sentences of one version of an answer a
+reader's selection is in and which sources they cite; a draft (connector.draft) taken from an answer
+names that version and cites only its sources. serve() answers calls line by line (starting the program is most of a
 call's time) and ends soon after the last one and with the app, since moving the data folder and
 updates need every process to end.
 """
 import json
 import queue
+import re
 import sqlite3
 import threading
 
-from memorive.research.workspace import answer_versions
+from memorive.research.workspace import answer_evidence, answer_versions
+from memorive.research.workspace.answer_evidence import CITATION_MARK
 from memorive.research.workspace.connected_notes import inert
 from memorive.research.workspace.store import digest
 
@@ -19,7 +23,7 @@ METHODS = frozenset({
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
     'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove',
-    'connector.annotations', 'connector.memory_folder'})
+    'connector.annotations', 'connector.memory_folder', 'connector.cite'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 IDLE_SECONDS, MOST = 20, 8 * 1024 * 1024  # serve() ends when no call came for so long; characters of one call
@@ -33,9 +37,9 @@ def call(connections, method, params):
     if method == 'connector.connections':
         return {'connections': of_project(connections, p.get('project'))}
     connection = connections.connection(p.pop('connection_id'))
-    if method in {'connector.view', 'connector.state', 'connector.chat', 'connector.annotations'}:
+    if method in {'connector.view', 'connector.state', 'connector.chat', 'connector.annotations', 'connector.cite'}:
         return {'connector.view': view, 'connector.state': state, 'connector.chat': chat,
-                'connector.annotations': annotations}[method](connections, connection, **p)
+                'connector.annotations': annotations, 'connector.cite': cite}[method](connections, connection, **p)
     if method == 'connector.preview':
         return connections.preview(connection['id'], **p)
     if method == 'connector.commit':
@@ -59,6 +63,8 @@ def call(connections, method, params):
         value = ws.handoff(**p)
         return dict(value, export=ws.export_handoff(value['id']))
     if method == 'connector.draft':
+        if 'answer' in p:
+            p['answer'] = answer_of(connections, connection, p['answer'], p.get('evidence_ids'))
         return ws.submit_draft(project=connection['project'], **p)
     own = {'connector.refresh': connections.refresh, 'connector.source_changed': connections.source_changed,
            'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
@@ -166,10 +172,75 @@ def thread(connections, connection, thread_id):
         said = {'id': m['id'], 'role': m['role'], 'text': m['text'][:TEXT], 'created_at': m.get('created_at')}
         if m['role'] == 'assistant':
             said.update(text=inert(said['text']), citations=[citation(c) for c in m.get('citations') or []], elapsed_ms=m.get('elapsed_ms'),
-                        engine=m.get('engine'), usage=bool(m.get('usage')), model_tries=m.get('model_tries'))
+                        engine=m.get('engine'), usage=bool(m.get('usage')), model_tries=m.get('model_tries'),
+                        answer_version=m.get('answer_version', 1))
         messages.append(said)
     return {'id': row['id'], 'title': row['title'], 'project': row['project'], 'revision': row['revision'], 'messages': messages,
             'busy': bool(connections.store.active_jobs(thread_id, row['project']))}
+
+
+def _version(connections, connection, thread_id, message_id, answer_version):
+    """(One answer of a conversation the connection may use as it was at answer_version, whether that is its version now)."""
+    row = connections.shared_thread(connection, thread_id)
+    message = next((m for m in row['messages'] if m['id'] == message_id and m['role'] == 'assistant'), None)
+    if message is None:
+        raise ValueError('ANSWER_NOT_FOUND')
+    if type(answer_version) is not int or answer_version < 1:
+        raise ValueError('ANSWER_VERSION_NOT_FOUND')
+    return connections.ws.saves.at(row, message, answer_version), message.get('answer_version', 1) == answer_version
+
+
+def _seen(text):
+    """The characters of an answer a reader sees in the panel, which shows it as markdown, each with its place in text:
+    without citation marks, list markers, link targets, markdown's marks and spaces. A selection is read the same way."""
+    hidden = set()
+    for found in _HIDDEN.finditer(text):
+        hidden.update(range(found.start(), found.end()))
+    kept = [i for i, c in enumerate(text) if i not in hidden and not c.isspace() and c not in _MARKS]
+    return ''.join(text[i] for i in kept), kept
+
+
+_HIDDEN = re.compile(CITATION_MARK + r'|(?<![\w-])ev_[\w-]+|(?<=\])\([^)\s]*\)|^[ \t]*(?:[-+]|\d+[.)])(?=[ \t])', re.M)
+_MARKS = frozenset('*_`~#>|\\[]')
+
+
+def cite(connections, connection, thread_id, message_id, answer_version, text):
+    """Where the words a reader chose in one version of an answer are, and what to hand over with them (connector.cite;
+    the panel's draft, shared/panel.js). places: how often they are in it; sentences: the sentences they are in, when
+    once (answer_evidence.claims_for); sources: all that version's citations; chosen: the ids those sentences cite, none
+    when the words are not there once or the sentences cite nothing (an answer from before sentences had sources)."""
+    if not isinstance(text, str) or not text.strip() or len(text) > TEXT:
+        raise ValueError('CITE_TEXT_INVALID')
+    answer, current = _version(connections, connection, thread_id, message_id, answer_version)
+    said, at = _seen(answer['text'])
+    chosen, _ = _seen(text)
+    places, start = [], said.find(chosen) if chosen else -1
+    while start >= 0:
+        places.append(start)
+        start = said.find(chosen, start + 1)
+    sentences = []
+    if len(places) == 1:
+        first, last = at[places[0]], at[places[0] + len(chosen) - 1]
+        try:
+            sentences = [c for c in answer_evidence.claims_for(answer) if c['start'] <= last and c['end'] > first]
+        except ValueError:  # an answer whose sentences cannot be told apart
+            sentences = []
+    cited = {e['id'] for c in sentences for e in c['evidence']}
+    sources = answer.get('citations') or []
+    return {'answer_version': answer_version, 'current': current, 'places': len(places), 'sentences': [c['text'] for c in sentences],
+            'sources': [citation(c) for c in sources], 'chosen': [c['id'] for c in sources if c['id'] in cited]}
+
+
+def answer_of(connections, connection, answer, evidence_ids):
+    """The answer a draft is taken from ({thread_id, message_id, answer_version}), as the draft keeps it: of a conversation
+    the connection may use, that version there, and the draft citing only that version's sources."""
+    if not isinstance(answer, dict) or set(answer) != {'thread_id', 'message_id', 'answer_version'} or any(
+            not isinstance(answer[k], str) for k in ('thread_id', 'message_id')):
+        raise ValueError('DRAFT_ANSWER_INVALID')
+    version, _ = _version(connections, connection, answer['thread_id'], answer['message_id'], answer['answer_version'])
+    if not isinstance(evidence_ids, list) or not set(evidence_ids) <= {c['id'] for c in version.get('citations') or []}:
+        raise ValueError('DRAFT_EVIDENCE_NOT_IN_ANSWER')
+    return {'thread_id': answer['thread_id'], 'answer_id': answer['message_id'], 'answer_version': answer['answer_version']}
 
 
 def citation(ref):

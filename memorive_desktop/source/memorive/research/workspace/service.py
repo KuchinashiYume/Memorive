@@ -625,9 +625,12 @@ class ResearchWorkspace:
             (root / 'transport.json').write_text(packed(transport(self)), encoding='utf-8')
         return {'status': 'EXPORTED', 'path': str(root / 'START_HERE.md'), 'external_transmission': False}
 
-    def submit_draft(self, project, title, claim, scope, limitations, evidence_ids, handoff_id=None, handoff_hash=None, request_id=None):
-        """A knowledge draft from an agent; one that answers a hand-off must name it completely."""
-        fields = dict(project=project, title=title, claim=claim, scope=scope, limitations=limitations, evidence_ids=evidence_ids)
+    def submit_draft(self, project, title, claim, scope, limitations, evidence_ids, handoff_id=None, handoff_hash=None, request_id=None,
+                     answer=None):
+        """A knowledge draft from an agent; one that answers a hand-off must name it completely. answer: the version of an
+        answer it was taken from, as companion.answer_of checked it."""
+        fields = dict(project=project, title=title, claim=claim, scope=scope, limitations=limitations, evidence_ids=evidence_ids,
+                      **({'answer': answer} if answer else {}))
         if any(v is not None for v in (handoff_id, handoff_hash, request_id)):
             if not all(v is not None for v in (handoff_id, handoff_hash, request_id)):
                 raise ValueError('HANDOFF_BINDING_REQUIRED')
