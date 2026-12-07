@@ -846,18 +846,18 @@
     },
     {
       "path": "memorive_desktop/integrations/README.en.md",
-      "sha256": "3aea74ab794e2a85f1a2a78244d3138e5acecff0c3cbd336f7a2a2e7dba73e9a",
-      "bytes": 5006
+      "sha256": "5f368b6efa8861572e8287679cd9697aee2a3f78ead0b59ff5e0bbfe06ac0f1d",
+      "bytes": 4992
     },
     {
       "path": "memorive_desktop/integrations/README.ja.md",
-      "sha256": "6f5b60df3b2dd19da24263d6a686acbae33af268a1db1a2bea7315169776c754",
-      "bytes": 6735
+      "sha256": "b0fc7d1990edac371e217e8dc985993f6b2cccf14d5f3421f5047125b4cd7679",
+      "bytes": 6726
     },
     {
       "path": "memorive_desktop/integrations/README.md",
-      "sha256": "c1b2e34ebcfb32097809afe63987db5e22d582dc00a35e2ee29a1e60658c4df9",
-      "bytes": 4764
+      "sha256": "4029ec061cb32d4af3b9206a945bf47bccefe59ab488efe051ffacc1f881dd25",
+      "bytes": 4755
     },
     {
       "path": "memorive_desktop/integrations/skills/memo-feedback/SKILL.md",
@@ -2186,8 +2186,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "cead628b3a63fae0ce6a6bb98ff2f1d1e7d2ec64186ff2b37a7179fd40b0889d",
-      "bytes": 26982
+      "sha256": "21a7caeaa904f18dd9f2ec492fc68f6413b9991f5dedafbce354adc1eeab1eaa",
+      "bytes": 28887
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
@@ -2241,8 +2241,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "cead628b3a63fae0ce6a6bb98ff2f1d1e7d2ec64186ff2b37a7179fd40b0889d",
-      "bytes": 26982
+      "sha256": "21a7caeaa904f18dd9f2ec492fc68f6413b9991f5dedafbce354adc1eeab1eaa",
+      "bytes": 28887
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
@@ -2371,8 +2371,8 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "cead628b3a63fae0ce6a6bb98ff2f1d1e7d2ec64186ff2b37a7179fd40b0889d",
-      "bytes": 26982
+      "sha256": "21a7caeaa904f18dd9f2ec492fc68f6413b9991f5dedafbce354adc1eeab1eaa",
+      "bytes": 28887
     },
     {
       "path": "README.en.md",
@@ -2406,7 +2406,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "49ee4dce779e8fd9185b0be5b2f10de3f26422bf8f094923202ae8e6591d3901",
+      "sha256": "4a4fe56421700d0ec4034282988010059ed5b9402916da95ced19671af342b98",
       "bytes": 274227
     },
     {

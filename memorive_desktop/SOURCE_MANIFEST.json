@@ -12,18 +12,18 @@
     },
     {
       "path": "integrations/README.en.md",
-      "sha256": "3aea74ab794e2a85f1a2a78244d3138e5acecff0c3cbd336f7a2a2e7dba73e9a",
-      "bytes": 5006
+      "sha256": "5f368b6efa8861572e8287679cd9697aee2a3f78ead0b59ff5e0bbfe06ac0f1d",
+      "bytes": 4992
     },
     {
       "path": "integrations/README.ja.md",
-      "sha256": "6f5b60df3b2dd19da24263d6a686acbae33af268a1db1a2bea7315169776c754",
-      "bytes": 6735
+      "sha256": "b0fc7d1990edac371e217e8dc985993f6b2cccf14d5f3421f5047125b4cd7679",
+      "bytes": 6726
     },
     {
       "path": "integrations/README.md",
-      "sha256": "c1b2e34ebcfb32097809afe63987db5e22d582dc00a35e2ee29a1e60658c4df9",
-      "bytes": 4764
+      "sha256": "4029ec061cb32d4af3b9206a945bf47bccefe59ab488efe051ffacc1f881dd25",
+      "bytes": 4755
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
