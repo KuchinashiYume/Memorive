@@ -674,3 +674,71 @@ def test_the_panel_is_for_papers_and_goes_with_the_plugin(desk):
         h.end = () => {};
         return out;""", items=library(desk))["out"]
     assert out == {"feed": None, "chip": "Not in the project", "left": [0, True, 0]}
+
+
+# both
+
+def two_sentences(desk):
+    """An answer of two sentences, each citing another material: [1] coated, [2] meeting."""
+    def model(**asked):
+        made = desk.model(**asked)
+        if "answer" in made["response"]:
+            made["response"]["answer"] = "The rise was 1.8 kPa per day [1]. It was doubted at the meeting [2]."
+        return made
+    desk.ws.model = model
+    return desk.ask()
+
+
+SELECT_SECOND = """
+        const p = await h.open(%s), out = {};
+        await h.until(() => p.state.connection && p.state.threads.length, 'connected');
+        p.ui.threads.value = p.state.threads[0].id;
+        await p.ui.threads.fire('change');
+        await h.until(() => p.state.thread && p.state.thread.messages.length === 2, 'the answer');
+        const card = p.ui.thread.querySelector('.memo-assistant'), body = card.querySelector('.memo-answer'), view = h.doc.defaultView;
+        const draft = async () => { await card.button('Submit as a knowledge draft').click();
+          return card.querySelectorAll('.memo-pick').map(l => [l.querySelector('input').checked, l.textContent.split(' · ')[0]]); };
+        body.contains = node => node === body;
+        view.getSelection = () => ({ rangeCount: 1, anchorNode: body, focusNode: body, toString: () => 'It was doubted at the meeting' });
+        out.second = await draft();
+        await card.button('Submit the draft').click();
+        out.sent = p.ui.status.textContent;"""
+
+
+@pytest.mark.parametrize("host", ["obsidian", "zotero"])
+def test_a_sentence_selected_in_an_answer_sends_only_its_sources_in_a_draft(desk, host):
+    two_sentences(desk)
+    out = desk.plugin(host, SELECT_SECOND % ("h.byKey('ITEM0001')" if host == "zotero" else "'meeting.md'") + """
+        view.getSelection = () => '';
+        out.none = await draft();
+        out.why = card.querySelector('.memo-draft').querySelector('p').textContent;
+        await card.button('Submit the draft').click();
+        out.refused = p.ui.status.textContent;
+        return out;""", **({"items": library(desk)} if host == "zotero" else {}))["out"]
+    assert out["second"] == [[False, "[1] coated"], [True, "[2] meeting"]] and out["sent"].startswith("Submitted")
+    assert out["none"] == [[False, "[1] coated"], [False, "[2] meeting"]] and out["refused"] == "Tick at least one source"
+    assert out["why"] == "No sentence of this answer is selected: tick the sources to send"
+    [made] = desk.ws.store.list("feedback", "default")
+    assert ["doubted" in desk.ws.index.read(r["id"], "default")["text"] for r in made["parents"]] == [True]
+
+
+def test_a_draft_leads_back_to_its_answer_and_to_its_sentences_as_they_were(desk):
+    thread = two_sentences(desk)
+    desk.plugin("obsidian", SELECT_SECOND % "'meeting.md'" + """
+        return out;""")
+    answer = next(m for m in desk.ws.store.get("thread", thread)["messages"] if m["role"] == "assistant")
+    desk.ws.saves.save(thread, answer["id"], "The rise was 1.8 kPa per day [1]. It was confirmed later [2].",
+                       desk.ws.saves.history(thread, answer["id"])["current_version_id"])
+    out = desk.plugin("obsidian", """
+        const p = await h.open('meeting.md'), out = {};
+        await h.until(() => p.state.connection && p.root.lines('memo-name').length, 'connected');
+        p.ui.outputs.box.open = true;
+        await p.ui.outputs.box.fire('toggle');
+        await h.until(() => p.ui.outputs.body.querySelector('summary'), 'the results');
+        await p.ui.outputs.body.button('Back to the answer').click();
+        out.thread = p.state.threadId;
+        out.answer = p.root.lines('memo-answer').filter(text => text.includes('1.8 kPa'));
+        out.then = [p.ui.thread.lines('memo-muted').slice(-1)[0], ...p.ui.thread.lines('memo-quote')];
+        return out;""")["out"]
+    assert out["thread"] == thread and out["answer"] == ["The rise was 1.8 kPa per day [1]. It was confirmed later [2]."]
+    assert out["then"] == ["The draft was taken from this answer as it was then:", "It was doubted at the meeting [2]."]
