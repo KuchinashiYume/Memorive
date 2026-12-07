@@ -441,6 +441,29 @@ def test_a_project_s_name_in_place_of_its_id_is_no_project(desk):
             desk.ws.developer.call(narrow, 'memo.paper_search', {'project': project, 'query': '5.71'})
 
 
+def test_a_client_given_every_project_reads_those_made_later_too(desk):
+    # The settings page's normal mode gives an Agent every project with one switch: projects ['*'], saved as it is.
+    identity = desk.client('read', 'events', projects=['*'])
+    call = lambda method, **p: desk.ws.developer.call(identity, method, p)
+    later = desk.ws.project_save('Made later')['id']
+    every = {p['id'] for p in desk.ws.store.list('project')}
+    assert {'default', desk.card_only, later} <= every and desk.ws.store.get('developer_client', identity)['projects'] == ['*']
+    assert {p['id'] for p in call('memo.capabilities')['visible']['projects']} == every
+    assert {p['id'] for p in call('memo.projects')['projects']} == every
+    assert {e['project'] for e in call('memo.events')['events']} == {'default', desk.card_only}  # the projects with material
+    assert call('memo.paper_search', project=desk.card_only, query='5.71')['papers']
+    assert not call('memo.paper_search', project=later, query='5.71')['papers']
+    # A name in place of an id, and an id no project has, are answered as for a client that lists its projects.
+    for project, code in (('Made later', 'PROJECT_NOT_FOUND'), ('nope', 'CLIENT_PROJECT_DENIED'), ('*', 'CLIENT_PROJECT_DENIED')):
+        with pytest.raises(ValueError, match=f'^{code}$'):
+            call('memo.paper_search', project=project, query='5.71')
+    # '*' stands alone: beside a project it is no project's id.
+    with pytest.raises(ValueError, match='^PROJECT_NOT_FOUND$'):
+        desk.client('read', projects=['*', 'default'])
+    narrow = desk.client('read', 'events', projects=['default'])
+    assert {e['project'] for e in desk.ws.developer.call(narrow, 'memo.events', {})['events']} == {'default'}
+
+
 @pytest.mark.parametrize('change, code', [('switched_off', 'CLIENT_DISABLED_OR_UNKNOWN'), ('read_taken', 'CLIENT_SCOPE_DENIED:read'),
                                           ('project_taken', 'CLIENT_PROJECT_DENIED'), ('paper_taken_out', 'PAPER_NOT_FOUND')])
 def test_what_was_read_before_a_grant_changed_is_not_read_after(desk, change, code):

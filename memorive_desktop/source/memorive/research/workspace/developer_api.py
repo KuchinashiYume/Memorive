@@ -22,6 +22,7 @@ SCOPES=('read','events','import','draft','export','writeback','automation','mode
 DESKTOP=frozenset({'memo.developer_state','memo.developer_save','memo.developer_delete','memo.automation_save','memo.developer_config'})
 # What is saved of a client; 'agent' (one of AGENTS, or '') may be left out.
 CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
+ALL_PROJECTS=['*']  # a client's projects: every project, also those made later
 # The choices of the settings page's normal mode.
 ACCESS_PRESETS=({'id':'read','scopes':['read','events']},{'id':'continue','scopes':['read','events','work']},{'id':'draft','scopes':['read','events','draft']})
 AUTOMATION_DEFAULT={'enabled':False,'max_queued':20}
@@ -108,12 +109,13 @@ class DeveloperAPI:
                 raise ValueError('CLIENT_SETTINGS_INVALID')
         if not config['projects'] or set(config['scopes'])-set(SCOPES):
             raise ValueError('CLIENT_SCOPE_INVALID')
-        for project in config['projects']:
+        for project in [] if config['projects']==ALL_PROJECTS else config['projects']:
             if not self.store.get('project',project):
                 raise ValueError('PROJECT_NOT_FOUND')
+        granted=self.projects_of(config)
         for identity in config['connection_ids']:
             c=self.ws.connections.connection(identity,False)
-            if c['project'] not in config['projects']:
+            if c['project'] not in granted:
                 raise ValueError('CLIENT_CONNECTION_SCOPE_INVALID')
         identity=client_id or uid('client_')
         old=self.store.get('developer_client',client_id) if client_id else {}
@@ -138,12 +140,16 @@ class DeveloperAPI:
     def require(self,c,scope):
         if scope not in c['scopes']:
             raise ValueError('CLIENT_SCOPE_DENIED:'+scope)
+    def projects_of(self,c):
+        """The ids of the projects a client may use: those it lists, or all there are now for ALL_PROJECTS."""
+        return [p['id'] for p in self.store.list('project')] if c['projects']==ALL_PROJECTS else c['projects']
     def project(self,c,project):
         """A project of the client, by its id. The name of one of them in its place is no id any project has, and an
         Agent told so asks capabilities for the id; any other project is one the client may not read, whether there
         is one of that id or not."""
-        if project not in c['projects']:
-            names={p['name'].strip().casefold() for p in self.store.list('project') if p['id'] in c['projects']}
+        granted=self.projects_of(c)
+        if project not in granted:
+            names={p['name'].strip().casefold() for p in self.store.list('project') if p['id'] in granted}
             raise ValueError('PROJECT_NOT_FOUND' if str(project).strip().casefold() in names else 'CLIENT_PROJECT_DENIED')
     def connection(self,c,identity):
         if identity not in c['connection_ids']:
@@ -233,7 +239,7 @@ class DeveloperAPI:
         raise ValueError('JOB_USE_CURRENT_TASK_CONTROLS' if a['kind'].startswith('process') or a['kind']=='analysis_for_card'
                          else 'JOB_DISPATCH_IN_PROGRESS')
     def events(self,c,cursor=0,limit=100):
-        projects=c['projects']
+        projects=self.projects_of(c)
         marks=','.join('?' for _ in projects)
         with self.store.tx() as db:
             maximum=db.execute('SELECT COALESCE(MAX(seq),0) FROM events').fetchone()[0]
@@ -278,7 +284,8 @@ class DeveloperAPI:
                 'guide':{'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()},
                 **self.reach(c)}
         if method=='memo.projects':
-            return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in c['projects']]}
+            granted=self.projects_of(c)
+            return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in granted]}
         if method=='memo.connections':
             return {'connections':[dict(id=r['id'],name=r['name'],provider=r['provider']) for r in self.store.list('connection',p['project']) if r['id'] in c['connection_ids'] and r['enabled']]}
         if method=='memo.search':
@@ -315,7 +322,7 @@ class DeveloperAPI:
         reads='read' in c['scopes']
         projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)) if reads else 0,
                    'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i))}
-                  for i in c['projects'] if i in names]
+                  for i in self.projects_of(c) if i in names]
         unavailable=[{'method':m,'reason':'scope_not_granted:'+METHOD_SCOPE[m],
                       'how':f"Ask the user to give this client the '{METHOD_SCOPE[m]}' permission in {WHERE_GRANTED}."}
                      for m in SCHEMAS if m!='memo.capabilities' and METHOD_SCOPE[m] not in c['scopes']]
@@ -329,7 +336,8 @@ class DeveloperAPI:
         return {'visible':{'projects':projects},'unavailable':unavailable,'next':later}
     def work_memory(self,c,method,p):
         if method in {'memo.work_list','memo.work_report'}:
-            projects=[p['project']] if 'project' in p else [i['id'] for i in self.store.list('project') if i['id'] in c['projects']]
+            granted=self.projects_of(c)
+            projects=[p['project']] if 'project' in p else [i['id'] for i in self.store.list('project') if i['id'] in granted]
             return self.work.works(projects,p.get('status')) if method=='memo.work_list' else self.work.report(projects)
         if method=='memo.work_update':
             if any(r.get('evidence_ids') for r in p.get('records',())):
