@@ -75,7 +75,7 @@ def no_reading(monkeypatch):
     """Opening a file fails from here on, except the job's own records of what it delivered or where it failed:
     the rows say how the job's checks ran (documents/workflow/outcome.py)."""
     read_bytes, open_ = Path.read_bytes, Path.open
-    records = {"worker_result.json", "worker_failure_receipt.json"}
+    records = {"worker_result.json", "worker_failure_receipt.json", "worker_terminal_receipt.json"}
 
     def refuse(original):
         def opened(self, *args, **kwargs):

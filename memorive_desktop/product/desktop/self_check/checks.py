@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 EXPECTED_DESKTOP_ROUTES = (
     "settings", "inbox", "current-task", "messages", "sessions",
-    "library", "work-log", "leaderboard", "chat",
+    "library", "work-log", "chat",
 )
 
 
@@ -598,7 +598,7 @@ def pages(run: Run) -> dict[str, bool]:
             and run.ui_regression["appearance"]["restored_document_setting_absent"] is True
         ),
         "ui_workspace_responsive_headers_and_shared_typography": (
-            # every page but the leaderboard, which has a header of its own
+            # every page but the research chat, which has a header of its own
             len(run.ui_regression["appearance"]["headers"]["chinese"]) == len(EXPECTED_DESKTOP_ROUTES) - 1
             and len(run.ui_regression["appearance"]["headers"]["english"]) == len(EXPECTED_DESKTOP_ROUTES) - 1
             and run.ui_regression["appearance"]["headers"]["responsive_headers_fit"] is True

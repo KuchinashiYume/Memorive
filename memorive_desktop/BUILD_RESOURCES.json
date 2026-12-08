@@ -25,7 +25,7 @@
     {
       "source": "memorive_desktop/product/desktop/self_check/main_window.js",
       "destination": "self_check/main_window.js",
-      "sha256": "7c5280d1a500cdeb34f99dca2c871f455b880925d3bac882c616ca460e79b9e1"
+      "sha256": "df88c150f905b210ef0c3766e68efadeab10148f43609447af6c0f22a5912535"
     },
     {
       "source": "memorive_desktop/product/desktop/pdf_runtime.js",

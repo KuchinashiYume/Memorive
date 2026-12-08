@@ -1652,13 +1652,13 @@
     },
     {
       "path": "product/desktop/self_check/checks.py",
-      "sha256": "3e45ccdadfc2abdbda43b6b8d118d15becc449b99148a05c5a6ff928957d6f71",
-      "bytes": 56984
+      "sha256": "0f2f2711e5d53b09ff3c4dadffc4cde53fa0907e01fb68164de230f2fb39d5d9",
+      "bytes": 56971
     },
     {
       "path": "product/desktop/self_check/main_window.js",
-      "sha256": "7c5280d1a500cdeb34f99dca2c871f455b880925d3bac882c616ca460e79b9e1",
-      "bytes": 63529
+      "sha256": "df88c150f905b210ef0c3766e68efadeab10148f43609447af6c0f22a5912535",
+      "bytes": 63507
     },
     {
       "path": "product/desktop/self_check/run.py",

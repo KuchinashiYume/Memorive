@@ -916,7 +916,7 @@
         .map((button) => button.textContent.trim()),
     };
   };
-  // The routes with the shared page header; the leaderboard and the research chat have headers of their own.
+  // The routes with the shared page header; the research chat has a header of its own.
   const headerOf = (route) => document.querySelector(`[data-desktop-route="${route}"] .page-header`);
   const collectHeaderMetrics = () => app.routes.filter(headerOf).map((route) => {
     app.activate(route);
