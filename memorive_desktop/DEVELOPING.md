@@ -146,9 +146,11 @@ python .\memorive_desktop\tests\run_tests.py .\memorive_desktop\tests\test_resea
 `run_tests.py` points every data folder (app data, logs, the vault, temporary files) at a new
 throw-away folder and then runs pytest. Do not run plain `pytest`: the product code would write into
 your real Memorive data, so `tests/conftest.py` stops any run in which these folders are not set or
-lie inside a real data folder. A script outside pytest that imports a test module, to run its helpers,
-is stopped unless `MEMORIVE_OPS_ROOT` is set (`tests/__init__.py`): point every data folder at a
-throw-away folder first.
+lie inside a real data folder. Outside pytest, a script that imports a test module through the tests
+package (`import tests.<module>`) is stopped unless `MEMORIVE_OPS_ROOT` is set (`tests/__init__.py`).
+A script run inside the tests folder, or with that folder on its path, imports the module by its own
+name and is not stopped: a script that runs test helpers points every data folder at a throw-away
+folder first.
 
 The background service binds every data folder to its profile when it starts. A component you call
 on its own, or an example you run, uses `%LOCALAPPDATA%\Memorive\runtime` instead: the log, the
