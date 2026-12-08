@@ -248,6 +248,7 @@
 #desktop-chat-preview .memo-material-title:hover{color:var(--link-hover)}
 #desktop-chat-preview .memo-material-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px 0}
 #desktop-chat-preview .memo-inline-error{color:var(--status-error,#A44236)}
+#desktop-chat-preview .memo-evidence .memo-inline-error{color:var(--red-text)}  /* over the right panel's inherited paragraph colour */
 #desktop-chat-preview .memo-intake-note{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--text-secondary)}
 #desktop-chat-preview .memo-intake-note:empty{display:none}
 #desktop-chat-preview .memo-intake-note .memo-intake-state{display:inline-flex;align-items:center;gap:6px}

@@ -195,8 +195,9 @@
     action('#memo-stop',()=>call('memo.cancel',{job_id:chat.activeJob}));
     action('#memo-handoff',chat.handoff);
     action('#memo-propose',chat.propose);
-    action('#memo-refresh-index',chat.refreshMaterials);
     action('#memo-reindex',chat.index);
+    // Back in front with the materials in view: the project folder is looked over (materials.js lookOver).
+    window.addEventListener('focus',()=>{if(q('#memo-material-panel')?.offsetParent)void chat.lookOver();});
     action('#memo-save-settings',chat.saveSettings);
     action('#memo-pick-vault',async()=>{
       const r=await window.pywebview.api.memo_pick_vault();
@@ -257,7 +258,7 @@
     Memorive.chat={openThread:id=>chat.selectThread({id}),notify:message=>status('#memo-chat-status',message),reportImportFailure:message=>{
       chat.showEvidencePanel('materials');
       fail(Error(message),'#memo-evidence-status');
-    },importFiles:chat.importFiles,pickFiles:chat.pickFiles,configureThread:chat.configureThread,renderComposer:chat.renderComposer,refreshMaterials:chat.refreshMaterials,refresh,renderThread:chat.renderThread,send:chat.send,saveSettings:chat.saveSettings,revertSettings:chat.revertSettings,hasSettingsDraft:chat.hasSettingsDraft,inspect:()=>({loaded:chat.loaded,project:chat.project,thread_id:chat.thread?.id,active_job:chat.activeJob,evidence_count:chat.lastEvidence.length}),openMaterials:chat.openMaterials,showEvidencePanel:chat.showEvidencePanel,closeEvidence:chat.closeEvidence,hasUnsavedEdits:()=>[...chat.editing.values()].some(d=>d.text!==d.original),openSearch:chat.openSearch,openSettings:()=>route('research-settings')};
+    },importFiles:chat.importFiles,pickFiles:chat.pickFiles,configureThread:chat.configureThread,renderComposer:chat.renderComposer,lookOver:chat.lookOver,refresh,renderThread:chat.renderThread,send:chat.send,saveSettings:chat.saveSettings,revertSettings:chat.revertSettings,hasSettingsDraft:chat.hasSettingsDraft,inspect:()=>({loaded:chat.loaded,project:chat.project,thread_id:chat.thread?.id,active_job:chat.activeJob,evidence_count:chat.lastEvidence.length}),openMaterials:chat.openMaterials,showEvidencePanel:chat.showEvidencePanel,closeEvidence:chat.closeEvidence,hasUnsavedEdits:()=>[...chat.editing.values()].some(d=>d.text!==d.original),openSearch:chat.openSearch,openSettings:()=>route('research-settings')};
   }
 
   function initAttachmentUI(){

@@ -122,6 +122,25 @@
   function indexStatus(indexed,failed=0){
     status('#memo-index-status',t('已索引资料')+' · '+indexed+(failed?' · '+t('部分资料需要处理')+' '+failed:''));
   }
+  // The project folder is looked over again when the materials panel opens and when the window comes back to the
+  // front (evidence.js, workspace.js); files as they were are not read again. The same call is the retry for what
+  // could not be read. One look at a time; a project without a folder has none to look over.
+  let looking=null;
+  function lookOver(){
+    const p=chat.state?.projects?.find(p=>p.id===chat.project);
+    if(!p?.vault||looking)return looking;
+    looking=call('memo.index_refresh',{project:chat.project}).then(()=>chat.refresh())
+      .catch(error=>fail(error,'#memo-evidence-status')).finally(()=>{looking=null;});
+    return looking;
+  }
+  // What the last look could not read (memo.state index_refresh; the codes: REFRESH_FAILURES in evidence.py), said in
+  // words, with a retry. A folder that is gone is said as the folder.
+  function unread(f){
+    const vault=chat.state.projects?.find(p=>p.id===chat.project)?.vault,
+      why=create('p',null,'memo-inline-error');
+    Memorive.i18n.set(why,'chat.index.'+(f.code==='NOT_FOUND'&&f.path===vault?'folder_gone':String(f.code).toLowerCase()));
+    return [why,button('重试',lookOver,'memo-quiet-button')];
+  }
   const LIBRARY_EMPTY='主资料库暂无可用处理产物，请先在收件箱完成文献处理。';
   async function libraryAdd(){
     const result=await call('memo.library_list'),d=dialog('从 Memo 资料库添加'),choices=[];
@@ -352,9 +371,9 @@
     if(!list)return;
     list.replaceChildren();
     if(q('#memo-material-detail')?.hidden!==false)toolbarStart(inboxButton());
-    const groups=materialGroups(currentMaterials());
-    list.classList.toggle('memo-centered-empty',!groups.length);
-    if(!groups.length){
+    const groups=materialGroups(currentMaterials()),failures=[...(chat.state.index_refresh?.failures||[])];
+    list.classList.toggle('memo-centered-empty',!groups.length&&!failures.length);
+    if(!groups.length&&!failures.length){
       const empty=create('div',null,'memo-empty-state');
       empty.append(create('p',t('还没有资料')));
       list.append(empty);
@@ -373,10 +392,12 @@
       remove.disabled=blocked();
       line.append(open,remove);
       card.append(line);
-      const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing');
+      const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing'),
+        notRead=failures.find(f=>group.items.some(item=>item.id===f.artifact_id));
+      if(notRead)failures.splice(failures.indexOf(notRead),1);
       // Its state as a dot with the word on hover; the page count stays as text.
-      const word=failed?'读取失败':preparing?'正在读取…':'已就绪',stateLine=create('small',null,'memo-material-state'),
-        dot=create('span',null,'status-dot '+(failed?'red':preparing?'blue running':'green'));
+      const word=failed||notRead?'读取失败':preparing?'正在读取…':'已就绪',stateLine=create('small',null,'memo-material-state'),
+        dot=create('span',null,'status-dot '+(failed||notRead?'red':preparing?'blue running':'green'));
       dot.setAttribute('role','img');
       dot.setAttribute('aria-label',t(word));
       dot.setAttribute('data-desktop-tip',t(word));
@@ -385,11 +406,18 @@
       card.append(stateLine);
       if(failed){
         card.append(create('p',t(errors[failed.error]||'读不了这个文件，换个模型再试'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
-      }
+      }else if(notRead)card.append(...unread(notRead));
       const attached=group.items.find(item=>item.kind==='attachment');
       if(attached)card.append(intakeLine(attached));
       // The whole card opens the material; its own buttons and fields keep their own clicks.
       card.onclick=e=>{if(!e?.target?.closest('button,a,input,select,textarea,label,summary'))previewMaterial(a);};
+      list.append(card);
+    }
+    // Files of the folder that never became a material, or the folder itself: their path and why.
+    for(const f of failures){
+      const card=create('article',null,'memo-material-row'),name=create('strong',f.path);
+      name.setAttribute('data-desktop-no-translate','');
+      card.append(name,...unread(f));
       list.append(card);
     }
     for(const error of importFailures.get(chat.thread?.id)||[]){
@@ -426,25 +454,6 @@
     }
     if(result.evidence.length)target.append(text);
     target.append(...records.sections);
-  }
-  async function refreshMaterials(){
-    const b=q('#memo-refresh-index');
-    b.disabled=true;
-    b.classList.add('refreshing');
-    b.setAttribute('aria-busy','true');
-    const start=performance.now();
-    try{
-      const p=chat.state.projects.find(p=>p.id===chat.project);
-      if(p?.vault)await call('memo.index_refresh',{project:chat.project});
-      await chat.refresh();
-      status('#memo-evidence-status','');
-    }catch(error){fail(error,'#memo-evidence-status');}
-    finally{
-      await new Promise(r=>setTimeout(r,Math.max(0,350-(performance.now()-start))));
-      b.disabled=false;
-      b.classList.remove('refreshing');
-      b.setAttribute('aria-busy','false');
-    }
   }
   async function libraryInline(source='library'){
     const owner=(await ensureThread()).thread.id;
@@ -540,5 +549,5 @@
   function materialMenu(anchor){
     openMenu(anchor,[['添加文件',pickFiles],['从 Memo 资料库选择',()=>libraryInline()],['从本项目资料中选择',()=>libraryInline('project')]]);
   }
-  Object.assign(chat,{showList,index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,refreshMaterials,materialMenu});
+  Object.assign(chat,{showList,index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,lookOver,materialMenu});
 })();

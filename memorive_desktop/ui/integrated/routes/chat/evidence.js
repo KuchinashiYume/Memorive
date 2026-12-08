@@ -116,7 +116,8 @@
     q('#memo-evidence-toggle').setAttribute('aria-expanded','false');
   }
   function showEvidencePanel(tab='materials'){
-    const layout=q('#memo-layout');
+    const layout=q('#memo-layout'),
+      opening=tab==='materials'&&(layout.dataset.evidence!=='true'||chat.materialView!=='materials');
     chat.materialView=tab;
     setEvidenceOpen(true);
     layout.dataset.evidence='true';
@@ -132,6 +133,7 @@
     q('#memo-feedback-panel').hidden=tab!=='feedback';
     q('#memo-version-panel').hidden=tab!=='versions';
     if(tab==='versions')void chat.renderVersions().catch(err=>fail(err,'#memo-evidence-status'));
+    if(opening)void chat.lookOver();  // the project folder looked over (materials.js)
   }
   // Each time it opens the right panel takes 40% of the content (window-frame.js keptShare); a drag lasts until it closes.
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.4});};

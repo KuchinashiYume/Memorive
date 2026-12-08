@@ -1,5 +1,6 @@
 // Runs the research page's real material list (base.js, materials.js) on a small stand-in page: a file added to the
-// conversation can be taken into the library, and the list says what became of it. The service replies are the
+// conversation can be taken into the library, and the list says what became of it, and what the project folder's
+// look-over could not read. The service replies are the
 // test's; a message shows as its key, so the test reads which message a state shows.
 //   usage: node attachment_intake.js <scenario>
 const assert = require('node:assert/strict');
@@ -164,6 +165,27 @@ async function test(scenario) {
     show(attachment('a2', 'K12.md'));
     await settle();
     assert.deepEqual(words('a2'), ['chat.intake.take']);
+  } else if (scenario === 'unread') {
+    // What the project folder's last look could not read (memo.state index_refresh): on the material's own row when
+    // it is one, else a row with its path; a folder that is gone is said as the folder. Retry looks it over again.
+    replies = {'memo.index_refresh': {status: 'PASS', indexed: 1, failures: []}};
+    Object.assign(chat, {project: 'default', refresh: async () => {}});
+    chat.state = {projects: [{id: 'default', vault: 'D:/notes'}],
+      artifacts: [{id: 'm1', title: 'Locked.pdf', kind: 'source', state: 'active'}, {id: 'm2', title: 'Fine.md', kind: 'source', state: 'active'}],
+      index_refresh: {status: 'PARTIAL', indexed: 1, failures: [
+        {code: 'ENCRYPTED', path: 'Locked.pdf', artifact_id: 'm1', detail: 'PDF_PASSWORD_REQUIRED'},
+        {code: 'NEEDS_OCR', path: 'scans/page.pdf', artifact_id: null, detail: 'SOURCE_REQUIRES_EXISTING_OCR'},
+        {code: 'NOT_FOUND', path: 'D:/notes', artifact_id: null, detail: 'gone'}]}};
+    chat.thread = {id: 'chat_1', artifact_ids: ['m1', 'm2']};
+    chat.renderMaterials();
+    const rows = list.children, why = row => row.querySelector('.memo-inline-error')?.textContent ?? null;
+    assert.equal(rows.length, 4);
+    assert.deepEqual(rows.map(why), ['chat.index.encrypted', null, 'chat.index.needs_ocr', 'chat.index.folder_gone']);
+    assert.deepEqual(rows.slice(2).map(row => row.children[0].textContent), ['scans/page.pdf', 'D:/notes']);
+    assert.equal(rows[0].querySelector('.status-dot').classList.contains('red'), true);
+    assert.equal(rows[1].querySelector('.status-dot').classList.contains('green'), true);
+    await rows[0].children.at(-1).click();
+    assert.deepEqual(calls.at(-1), ['memo.index_refresh', {project: 'default'}]);
   } else throw Error(scenario);
 }
 test(process.argv[2]).catch(error => { console.error(error); process.exitCode = 1; });
