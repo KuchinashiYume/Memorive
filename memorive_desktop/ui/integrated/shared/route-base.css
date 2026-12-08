@@ -140,31 +140,6 @@
     cursor: pointer;
     transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
   }
-  & .desktop-main-back {
-    width: 30px;
-    height: 30px;
-    min-height: 30px;
-    padding: 0;
-    border-radius: var(--radius-control);
-    font-family: var(--memo-font-code);
-    font-size: var(--memo-size-title);
-    font-weight: 400;
-    line-height: 1;
-  }
-  & .desktop-main-back[hidden] {
-    display: none;
-  }
-  & .desktop-page-heading-with-back {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 8px;
-    margin-left: calc(4px - clamp(16px, 2vw, 26px));
-  }
-  & .desktop-page-heading-with-back .desktop-main-back {
-    align-self: center;
-    flex: 0 0 auto;
-  }
 }
 
 :is(#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-library-preview, #desktop-worklog-preview, #desktop-leaderboard-preview, #desktop-chat-preview, #desktop-shell) {
@@ -352,7 +327,6 @@
     overflow: hidden;
     background: var(--desktop-surface);
   }
-  & .desktop-blank-state,
   & .desktop-page-placeholder {
     position: absolute;
     inset: 0;
@@ -363,15 +337,6 @@
     gap: 10px;
     padding: 24px;
     text-align: center;
-  }
-  & .desktop-blank-state {
-    opacity: 1;
-    transform: translateY(0);
-    transition: opacity 120ms ease, transform 160ms ease;
-  }
-  & .desktop-blank-state.desktop-text-exit {
-    opacity: 0;
-    transform: translateY(3px);
   }
   & .desktop-page-copy {
     display: grid;
@@ -388,11 +353,9 @@
     opacity: 0;
     transform: translateY(-4px);
   }
-  & .desktop-blank-state[hidden],
   & .desktop-page-placeholder[hidden] {
     display: none;
   }
-  & .desktop-blank-state p,
   & .desktop-page-placeholder p,
   & .desktop-right-panel p,
   & .desktop-bottom-panel p {
@@ -635,7 +598,6 @@
     }
     & .desktop-workspace,
     & .desktop-view-name,
-    & .desktop-blank-state,
     & .desktop-page-copy,
     & .desktop-navigation,
     & .desktop-right-panel,
@@ -1797,7 +1759,7 @@
 }
 
 :is(#desktop-settings-preview, #desktop-inbox-preview, #desktop-tasks-preview, #desktop-messages-preview, #desktop-sessions-preview, #desktop-worklog-preview, #desktop-leaderboard-preview) {
-  & .desktop-page-heading-with-back .page-eyebrow { transform:translateY(-2px); }
+  & .page-heading .page-eyebrow { transform:translateY(-2px); }
 }
 
 #desktop-settings-preview button:disabled, #desktop-settings-preview select:disabled, #desktop-settings-preview input:disabled { opacity:.43; cursor:not-allowed; }
@@ -4290,7 +4252,7 @@
 #desktop-leaderboard-preview * { box-sizing:border-box; }
 
 /* Only the leaderboard's own controls take its font and colour; the window frame and back button keep the shared ones. */
-#desktop-leaderboard-preview :where(.lb-content,.lb-inspector,.lb-menu) :is(button,input,select):where(:not(.desktop-main-back)) { font:inherit; color:inherit; }
+#desktop-leaderboard-preview :where(.lb-content,.lb-inspector,.lb-menu) :is(button,input,select) { font:inherit; color:inherit; }
 
 #desktop-leaderboard-preview button { cursor:pointer; }
 

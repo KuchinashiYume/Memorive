@@ -1,4 +1,5 @@
-/* Decorations of the main window: the home and empty-state faces, loading placeholders while a page waits
+/* Decorations of the main window: the home face (on the research Q&A's empty page, where Memorive opens) and the
+   empty-state faces, loading placeholders while a page waits
    for its first data (trackCall wraps service calls for this), and signals to the desk assistant
    (assistant_ui_signal). The faces are looks of the expression pack in use (shared/expression-pack.js); without a
    pack, or with 隐藏所有表情 on, the page shows none (.desktop-hide-expressions). Publishes Memorive.decorations. */
@@ -186,6 +187,7 @@
           target.append(error);
         }
         if (!state.error) state.loaded=true;
+        requestAnimationFrame(playStartupGreeting);   // the home face is hidden until its page has loaded
       });
       // Once artwork is visible, avoid a single-frame blink at the threshold.
       const remaining=state.overlay?Math.max(0,220-(performance.now()-state.shownAt)):0;
@@ -224,11 +226,12 @@
     && element.getClientRects().length > 0
     && getComputedStyle(element).visibility !== 'hidden';
 
-  // The home faces (one in each page's blank state, changed together; the visible one is seen). Each rests on its
-  // page's position (data-expression). Memorive opens on the pack's greeting, kept until another page is opened; a
-  // click shows the question (text faces type a question mark) and goes back to rest two seconds later; five clicks
-  // within three seconds show a text face garbled for two seconds (EASTER EGG (彩蛋), intentional: playHomeGarbled,
-  // not a bug).
+  // The home face: the face on the research Q&A's empty page (routes/chat/answers.js makes it again with the page and
+  // paints it with paintFaces, which binds it here). It rests on its position (data-expression). The first time it is
+  // shown, while Memorive has not yet shown another page, it plays the pack's greeting, kept until another page is
+  // opened; a click shows the question (text faces type a question mark) and goes back to rest two seconds later; five
+  // clicks within three seconds show a text face garbled for two seconds (EASTER EGG (彩蛋), intentional:
+  // playHomeGarbled, not a bug).
   const homeExpressions = [];
   const homeClicks = [];
   let homeMode = 'rest';
@@ -296,19 +299,20 @@
     if (startupPlayed || expressionsHidden() || !packs.active()) return;
     if (!homeExpressions.some(({ button }) => isVisible(button))) return;
     startupPlayed = true;
-    greetingRoute = document.body.dataset.desktopActiveRoute || 'home';
+    greetingRoute = document.body.dataset.desktopActiveRoute || 'chat';
     const encoding = nextEncoding(), greeting = packs.look('greeting');
     setHome('greeting', () => decodeSteps(greeting, encoding, 0));
   };
 
   // Paints the faces from the pack in use: each home face at rest, and every face marked data-expression-face (the
-  // empty pages' and the research chat's home face, which workspace.js copies from a template and paints with this).
+  // empty pages' and the home face, which answers.js copies from a template and paints with this).
   const paintFaces = (root = document) => {
     if (root === document) {
       homeExpressions.forEach(entry => { entry.rest.look = packs.look(entry.rest.expression); });
       restHome(false);
     }
     root.querySelectorAll('[data-expression-face]').forEach(face => packs.paint(face, packs.look(face.dataset.expressionFace)));
+    root.querySelectorAll('.memo-empty .desktop-home-expression-button').forEach(bindHomeFace);
   };
   // The faces are hidden while 隐藏所有表情 is on or no pack is in use. The page keeps its home and logo out of sight
   // (.desktop-user-loading) until both the person's settings (local-user.js) and the pack are read.
@@ -346,28 +350,34 @@
     }
   };
 
-  const enhanceHomePrompt = (blank) => {
+  const bindHomeFace = (button) => {
     /* Desktop_HOME_EXPRESSION_V1 */
-    if (!(blank instanceof HTMLElement) || blank.dataset.expressionReady === 'true') return;
-    // Final geometry is present in HTML; binding never replaces a painted copy.
-    const group=blank.querySelector(':scope > .desktop-home-prompt');
-    const button=group?.querySelector('.desktop-home-expression-button');
-    const image=button?.querySelector('.desktop-home-expression-image');
-    if(!button||!image)return;
-    button.setAttribute('data-desktop-no-tooltip','');
+    const image = button.querySelector('.desktop-home-expression-image');
+    if (button.dataset.expressionReady === 'true' || !image) return;
+    button.setAttribute('data-desktop-no-tooltip', '');
     button.removeAttribute('title');
-    // The look it rests on is picked from the pack when the pack is read (paintFaces).
-    homeExpressions.push({ button, image, timer: 0, face: null,
-      rest: { expression: button.dataset.expression || 'interaction', look: null } });
-    // The easter egg counts every click, also those that the research home's click interval holds back
-    // (routes/inbox/research-home.js stops them on the way down); the question plays on the clicks that arrive.
-    blank.addEventListener('click', (event) => {
-      if (event.button === 0 && button.contains(event.target)) countHomeClick();
-    }, true);
+    // The faces of the empty pages made before it are gone from the page; it shows what the last one showed (the
+    // page is made again while the greeting or the question plays).
+    const gone = homeExpressions.filter(entry => !entry.button.isConnected);
+    for (const old of gone) {
+      window.clearTimeout(old.timer);
+      homeExpressions.splice(homeExpressions.indexOf(old), 1);
+    }
+    const expression = button.dataset.expression || 'interaction';
+    const entry = { button, image, timer: 0, face: null, rest: { expression, look: packs.look(expression) } };
+    homeExpressions.push(entry);
+    if (homeMode !== 'rest' && gone.at(-1)?.face) {
+      button.dataset.expression = homeMode;
+      button.setAttribute('aria-busy', 'true');
+      playSteps(entry, [[gone.at(-1).face, 0]]);
+    }
     button.addEventListener('click', (event) => {
-      if (event.button === 0) playHomeQuestion();
+      if (event.button !== 0) return;
+      countHomeClick();
+      playHomeQuestion();
     });
-    blank.dataset.expressionReady = 'true';
+    button.dataset.expressionReady = 'true';
+    requestAnimationFrame(playStartupGreeting);
   };
 
   const enhanceEmptyState = (empty) => {
@@ -445,7 +455,7 @@
       const target=loadingTarget(route);
       if(target&&!target.dataset.desktopLoadState)target.dataset.desktopLoadState='uninitialized';
     });
-    document.querySelectorAll('.desktop-blank-state').forEach(enhanceHomePrompt);
+    document.querySelectorAll('.memo-empty .desktop-home-expression-button').forEach(bindHomeFace);
     document.querySelectorAll('.empty-state').forEach(enhanceEmptyState);
     packs.onChange(() => { paintFaces(); syncHidden(); });
     if (packs.loaded()) paintFaces();
@@ -455,6 +465,7 @@
     window.addEventListener('desktop-integrated-route',syncAllLoading,true);
     window.addEventListener('desktop-integrated-route', event => {
       if (homeMode === 'greeting' && event.detail?.route !== greetingRoute) restHome(false);
+      if (event.detail?.route !== 'chat') startupPlayed = true;   // Memorive opened on another page: no greeting
     });
     window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change',syncAllLoading);
     const observer = new MutationObserver((mutations) => {

@@ -137,7 +137,7 @@ class _Window:
         self.scripts.append(script)
 
 
-@pytest.mark.parametrize("route", ["home", "settings", "messages"])
+@pytest.mark.parametrize("route", ["chat", "settings", "messages"])
 def test_the_assistant_switches_to_a_known_page_and_raises_the_window(route):
     raised = []
     api = SimpleNamespace(main_window=_Window(), bring_main_window_to_foreground=lambda: raised.append(True))
@@ -146,7 +146,7 @@ def test_the_assistant_switches_to_a_known_page_and_raises_the_window(route):
     assert raised == [True]
 
 
-@pytest.mark.parametrize("route", ["library", "home');alert(1);('", "", None])
+@pytest.mark.parametrize("route", ["library", "home", "chat');alert(1);('", "", None])
 def test_the_assistant_cannot_open_any_other_page_or_inject_script(route):
     api = SimpleNamespace(main_window=_Window(), bring_main_window_to_foreground=lambda: None)
     with pytest.raises(ValueError, match="ASSISTANT_MAIN_ROUTE_INVALID"):
@@ -157,4 +157,4 @@ def test_the_assistant_cannot_open_any_other_page_or_inject_script(route):
 def test_switching_needs_the_main_window():
     api = SimpleNamespace(main_window=None, bring_main_window_to_foreground=lambda: None)
     with pytest.raises(RuntimeError, match="PRODUCT_WINDOW_NOT_ATTACHED"):
-        AssistantDesktop._activate_main_route(api, "home")
+        AssistantDesktop._activate_main_route(api, "chat")

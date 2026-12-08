@@ -26,6 +26,8 @@ from memorive.desktop.service.locator import StableLocator
 from memorive.desktop.service.protocol import canonical_json_bytes
 
 SCHEMA_VERSION = "DesktopControlStore-v2"
+# "home" is no page since 3.00; a state kept by an older version may still name it (COMPATIBILITY (兼容)), and the
+# window opens such a route on the research Q&A (ui/integrated/shared/app.js).
 ALLOWED_ROUTES = frozenset({"home", "settings", "inbox", "current-task", "messages", "sessions", "library",
                             "work-log", "leaderboard", "assistant", "chat", "research-settings"})
 WINDOW_LIMITS = {"x": (-32768, 32768), "y": (-32768, 32768), "width": (640, 7680), "height": (480, 4320)}
@@ -35,7 +37,7 @@ _LOCKS: dict[str, threading.RLock] = {}
 
 
 def default_state() -> dict[str, Any]:
-    return {"route": "home",
+    return {"route": "chat",
             "window_bounds": {"x": 80, "y": 80, "width": 1280, "height": 800, "maximized": False},
             "panel_dimensions": {"left": 248, "right": 336, "bottom": 260},
             "filters": {}, "selected_locator": None, "event_cursor_by_job": {}, "pending_outbox_command_metadata": {}}

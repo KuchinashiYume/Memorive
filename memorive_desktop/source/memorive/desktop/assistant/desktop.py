@@ -836,7 +836,7 @@ class AssistantDesktop:
         return None
 
     def _activate_main_route(self, route: str) -> None:
-        if route not in {"home", "settings", "messages"}:
+        if route not in {"chat", "settings", "messages"}:
             raise ValueError("ASSISTANT_MAIN_ROUTE_INVALID")
         if self.main_window is None:
             raise RuntimeError("PRODUCT_WINDOW_NOT_ATTACHED")

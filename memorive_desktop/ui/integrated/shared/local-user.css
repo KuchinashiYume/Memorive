@@ -1,7 +1,7 @@
 /* desktop-user-css */
-/* Local presentation: share settings typography and reserve final home geometry. */
+/* Local presentation: share settings typography; the logo and the research Q&A's first face wait for the person's settings. */
 .desktop-hide-expressions .desktop-window .desktop-navigation {padding-top:5px;}
-.desktop-user-loading .desktop-blank-state,.desktop-user-loading .desktop-logo {visibility:hidden;}
+.desktop-user-loading .memo-empty,.desktop-user-loading .desktop-logo {visibility:hidden;}
 .desktop-hide-expressions .desktop-home-expression-button,
 .desktop-hide-expressions .desktop-empty-illustration,
 .desktop-hide-expressions .desktop-loading-art,
@@ -14,9 +14,7 @@
 [data-desktop-load-state="uninitialized"] > :not(.desktop-loading-state):not(.desktop-load-error) { visibility:hidden; }
 [data-desktop-load-state="uninitialized"] .empty-state,
 [data-desktop-load-state="uninitialized"] .desktop-sessions-empty,
-[data-desktop-load-state="uninitialized"] .memo-empty,
-[data-desktop-load-state="uninitialized"] .desktop-blank-state,
-[data-desktop-load-state="error"] .desktop-blank-state { visibility:hidden; }
+[data-desktop-load-state="uninitialized"] .memo-empty { visibility:hidden; }
 [data-desktop-load-state="error"] .empty-state,
 [data-desktop-load-state="error"] .desktop-sessions-empty,
 [data-desktop-load-state="error"] .memo-empty,

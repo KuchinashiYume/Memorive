@@ -471,10 +471,7 @@ class ProductApi(
                     if not hasattr(self, '_data_location'):
                         self._data_location = DataLocation(self)
             return self._data_location.call(method, dict(params or {}))
-        from memorive.research.home import METHODS as HOME_METHODS, call as home_call
         from memorive.research.briefing.jobs import METHODS as AI_METHODS
-        if method in HOME_METHODS:
-            return home_call(self._research.host,method,dict(params or {}))
         if method in AI_METHODS:
             return self._research.ai.call(method,dict(params or {}))
         from memorive.research.opportunities.runs import METHODS as OPPORTUNITY_METHODS
