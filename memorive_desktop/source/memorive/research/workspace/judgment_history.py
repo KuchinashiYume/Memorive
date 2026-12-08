@@ -51,14 +51,17 @@ def history(ws, project, entry_id=None, cursor=0, limit=LIMIT, hidden=None):
 
 def citing(ws, project, evidence_ids, hidden=None):
     """The entries of a project with a version that cites one of the excerpts (what memo.check_sentence read), each by
-    the id history() gives it, oldest first; a version hidden(parent, db) leaves out is none of them."""
+    the id of its newest version that does, oldest entry first: history(entry_id=...) reads an entry by any version shown,
+    and its first version may be one hidden(parent, db) leaves out, which is none of these."""
     wanted = set(evidence_ids)
     with ws.store.read() as db:
         versions = {v['id']: v for v in ws.store.list('feedback', project, db=db)}
-        cite = [i for i in sorted(versions, key=lambda i: (versions[i]['created_at'], i))
-                if wanted & {p['id'] for p in versions[i].get('parents', [])}
-                and not (hidden and any(hidden(p, db) for p in versions[i].get('parents', [])))]
-        return list(dict.fromkeys(_first(versions, i) for i in cite))
+        found = {}
+        for i in sorted(versions, key=lambda i: (versions[i]['created_at'], i)):
+            parents = versions[i].get('parents', [])
+            if wanted & {p['id'] for p in parents} and not (hidden and any(hidden(p, db) for p in parents)):
+                found[_first(versions, i)] = i
+        return list(found.values())
 
 
 def _first(versions, identity):

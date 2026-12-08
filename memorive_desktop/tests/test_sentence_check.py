@@ -17,6 +17,7 @@ from memorive.documents.library.product_controller import paper_row_id
 from memorive.models.gateway.research_prompt_cache import decode_research_prompt
 from memorive.research.workspace.service import ResearchWorkspace
 from tests.test_card_entry_access import PAPER_ID, Desk
+from tests.test_private_notes import Desk as Zotero
 
 RESNET_152 = 'ResNet-152 的 10-crop top-1 错误率为 {}%。'
 VERICITE = """# Citation support in medical answers (synthetic sample)
@@ -123,6 +124,12 @@ def test_a_difference_of_two_rows_is_derived_with_both_cells(desk):
     opened = found['open']
     assert {o['arguments']['evidence_id'] for o in opened} == {c['evidence_id'] for c in derived['inputs']}
     assert all(o['method'] == 'memo.read_evidence' for o in opened)
+    # A knowledge entry citing the excerpt of those cells comes with the check, though no excerpt was cited.
+    assert found['history'] == []
+    draft = desk.ws.submit_draft('default', 'Depth', 'ResNet-152 errs less than ResNet-50.', 'ImageNet, 10-crop.', 'One table.',
+                                 sorted({c['evidence_id'] for c in derived['inputs']}))
+    again = check(desk, 'ResNet-152 的 10-crop top-1 错误率比 ResNet-50 低 1.42 个百分点', paper_id=PAPER_ID)
+    assert [e['entry_id'] for e in again['history']] == [draft['id']]
 
 
 # -- the other column of Table 8, and one value twice in a column (7.3, 7.4) --
@@ -283,3 +290,23 @@ def test_the_knowledge_entries_that_cite_what_was_read_come_with_the_check(notes
     assert entry['entry_id'] == draft['id']
     shown = notes.ws.developer.call(agent, entry['next']['method'], entry['next']['arguments'])
     assert [e['entry_id'] for e in shown['entries']] == [draft['id']]
+
+
+def test_an_entry_first_made_of_a_private_note_is_named_by_the_version_that_cites_the_paper(tmp_path):
+    desk = Zotero(tmp_path)
+    try:
+        found = desk.ws.index.search('permeate flux 42 LMH', 'default', limit=8)['results']
+        paper = next(r['id'] for r in found if r.get('material') == 'document')
+        first = desk.ws.submit_draft('default', 'Flux', 'The flux may be overstated.', 'This paper only.', "One reader's note.",
+                                     [desk.excerpt('default')], reason='My own comment says so.')
+        first = desk.ws.store.get('feedback', first['id'])
+        second = desk.ws.feedback_revise(first['id'], first['revision'], {'claim': 'The permeate flux was 42 LMH at 1 bar.'},
+                                         evidence_ids=[paper], reason='The paper says so.')
+        client = desk.client()  # no grant: the first version, made of the comment, is hidden from it
+        (entry,) = desk.call(client, 'memo.check_sentence', project='default', sentence='The permeate flux was 42 LMH at 1 bar.',
+                             evidence_ids=[paper])['history']
+        assert entry['entry_id'] == second['id']
+        (shown,) = desk.call(client, entry['next']['method'], **entry['next']['arguments'])['entries']
+        assert [v['reason'] for v in shown['versions']] == ['The paper says so.']
+    finally:
+        desk.ws.close()

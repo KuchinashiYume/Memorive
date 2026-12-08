@@ -378,8 +378,9 @@ class DeveloperAPI:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:
             found=self.ws.paper_reading.call(method,p,owner=c['id'])
-            if method=='memo.check_sentence':  # the knowledge entries that cite what was read, their reasons a call away
-                read=found['read_scope']['cited']+[place['evidence_id'] for v in found['values'] for place in v['places']]
+            if method=='memo.check_sentence':  # the knowledge entries that cite what was read, their reasons a call away:
+                # the excerpts cited, and those open reads (places, the cells the sentence names, the cells a value is derived from)
+                read=found['read_scope']['cited']+[o['arguments']['evidence_id'] for o in found['open']]
                 found['history']=[{'entry_id':e,'next':{'method':'memo.judgment_history','arguments':{'project':p['project'],'entry_id':e}}}
                     for e in judgment_history.citing(self.ws,p['project'],read,hidden=self.hidden)]
             return self.with_notes(c,p['project'],found) if method=='memo.paper_search' else found
