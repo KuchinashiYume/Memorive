@@ -26,7 +26,12 @@
     'library.rename_paper',
     'library.card_view',
     'library.card_source',
-    'library.card_version_entry'
+    'library.card_version_entry',
+    'library.card_version_view',
+    'library.open_card_version',
+    'library.confirm_card_version',
+    'library.card_version_history',
+    'library.restore_card_version'
   ]);
   const bindings = new Map();
   let receiptCount = 0;

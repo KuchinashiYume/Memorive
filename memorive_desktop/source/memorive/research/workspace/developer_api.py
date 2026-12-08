@@ -12,12 +12,14 @@ from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
 from memorive.research.workspace import private_notes
+from memorive.research.workspace.card_drafts import METHODS as CARD_DRAFT_METHODS,SCHEMAS as CARD_DRAFT_SCHEMAS
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
 # 1.1.0 added reading papers by their cards (paper_reading.py) and what capabilities says of the guide and of what
 # the client sees; the methods of 1.0.0 answer as before. 1.2.0 added the reader's own Zotero highlights, comments and
 # notes by paper (memo.paper_notes), granted apart (private_notes.py): since then no method gives them without the grant.
-VERSION='1.2.0'
+# 1.3.0 added handing back a card (card_drafts.py).
+VERSION='1.3.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -74,12 +76,13 @@ SCHEMAS={
         'note_ref':{**TEXT,'description':'One note, by the note_ref a list gave, with its state now.'},
         'seen_sha256':{**TEXT,'description':'With note_ref: the sha256 the note had when you read it; its state is edited if its words changed.'},
         'cursor':{**TEXT,'description':'next_cursor of the page before.'},'limit':{'type':'integer','minimum':1,'maximum':100}},['project']),
+    **CARD_DRAFT_SCHEMAS,
 }
 SCHEMAS['memo.import_preview']['required']=['connection_id']
 METHOD_SCOPE={m:'read' for m in SCHEMAS}
 METHOD_SCOPE.update({'memo.events':'events','memo.import_preview':'import','memo.import_commit':'import',
     'memo.skill_answer':'draft',
-    'memo.submit_draft':'draft','memo.export':'export','memo.writeback_prepare':'writeback',
+    'memo.submit_draft':'draft',**{m:'draft' for m in CARD_DRAFT_METHODS},'memo.export':'export','memo.writeback_prepare':'writeback',
     'memo.writeback_ack':'writeback','memo.job_submit':'automation','memo.job_cancel':'automation',**{m:'work' for m in WORK_SCHEMAS}})
 
 def developer_folder():
@@ -336,6 +339,8 @@ class DeveloperAPI:
             return self.with_notes(c,p['project'],found) if method=='memo.paper_search' else found
         if method=='memo.paper_notes':
             return private_notes.paper_notes(self.ws,c,**p,owner=c['id'])
+        if method in CARD_DRAFT_METHODS:
+            return self.ws.card_drafts.agent(method,p,client=c)
         if method=='memo.events':
             return self.events(c,**p)
         if method in WORK_SCHEMAS:

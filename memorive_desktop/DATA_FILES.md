@@ -298,7 +298,7 @@ the versions are kept in the library:
 ```
 library/card_versions/<SHA-256 of the original, lower case>/
   paper.json                   the versions published for the paper, and the current one
-  paper.json.lock              held while a version is registered, by every process
+  paper.json.lock              held while a version is registered or made current, by every process
   v/<card_version_id>.json     one version: its card, parent, chunks, entries and analyses
   v/<card_version_id>.card.md  the card's bytes as delivered
 ```
@@ -306,8 +306,11 @@ library/card_versions/<SHA-256 of the original, lower case>/
 `paper.json` (`record_schema_version` 1): `source_sha256` (as the job recorded it, upper case), `paper_id` (the
 paper's library row), `versions`, oldest first (`card_version_id`; `revision`, the number shown, "version 2";
 `job_id`; `card_sha256`; `parent_card_version_id`; `published_at`, local time with its offset) and `current`
-(`card_version_id` and `card_ref`, or null). It is written only when a version is registered, so whether the current
-card can be read is worked out when asked and never kept.
+(`card_version_id` and `card_ref`, or null; with `chosen`, `adopted` or `restored`, and `chosen_at` when a person made
+it current). It is written only when a version is registered or a person makes another version current, so whether
+the current card can be read is worked out when asked and never kept. A version a person made current is what the
+library's card view shows, and what a project that holds it reads; the next card delivered becomes current as before
+(`documents/library/card_current.py`).
 
 A version's record has `card_ref` as the job's `worker_result.json` has it (`source_sha256`, `job_id`, `artifact_id`
 `core-card`, `sha256`), `parent_card_version_id`, `chunks_ref` (the job's `core-chunks`), `projection_version`,
@@ -349,6 +352,19 @@ reads. Cards are read from the jobs' products and checked against their hashes, 
 made before v3.00 has no parent and new entry ids; it becomes current only when it is the card the paper row shows and
 the paper has no current version. A card in a storage location that is not connected waits for a refresh after the
 location is back.
+
+A card an Agent hands back (`memo.card_draft_submit`, `research/workspace/card_drafts.py`) is a `card_draft` record of
+its project, one per client and `request_id`: the materials read with their hashes, the range checked, the card, and
+the state (`RECEIVED`, `LEAD`, `RECHECK`, `ADMITTED`, `FAILED`) with its gaps. Once admitted it is a version like the
+others, registered by `agent_draft` (`documents/library/agent_cards.py`): its card reference names the draft as its
+job, its chunks reference names the task whose text it was checked in, its parent is the version the Agent started
+from or else the current one, and it does not become current when admitted. The files of its admission (the chunks
+read, the card, the receipt `04_05_review_admission.json` with `card_check` `NOT_RUN`) stay in
+`card_drafts/<draft id>/` of the research workspace. A person's adoption is kept apart in `paper_review_state.json`
+under `subjects`, keyed `card_version:<SHA-256 of the original>:<card_version_id>`. Adopting it makes it the paper's
+current card (`chosen` `adopted`) and adds its card, copied from `v/<card_version_id>.card.md`, to the draft's project
+as a card material whose job is the draft; the draft record then has `adopted_at` and `material_id`. The card it
+replaced stays in the history and can be made current again (`library.restore_card_version`).
 
 ### Notes beside entries
 
@@ -405,7 +421,7 @@ In the research workspace (`research/workspace/file_kinds.py` registers them):
 | projects | `projects/[P-…] name/project.json` |
 | the material of a project and its excerpts | `materials.jsonl`, `materials/<id>.jsonl`; a material's line names the set of excerpts it goes with (`excerpts`) and the excerpt file names its set in its first line, written after the line: a material whose new excerpts a crash kept from being written is read as the line of the set its file holds |
 | knowledge in every state, background memory | `knowledge/`, `memory.jsonl`; `global/memory.jsonl` |
-| the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian; the user's notes beside card entries (card versions, above) | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
+| the project's research topic and its earlier versions; the user's corrections of a document's metadata and their history; ranking weights and their history; connections to Zotero and Obsidian; the user's notes beside card entries (card versions, above); the card drafts Agents handed back | `records/<kind>.jsonl` in the project's folder, or in `global/records/` for a record of no project |
 | the project's working memory: works, their records, the versions of both | `work/works.jsonl`, `work/records/`, `work/versions/`, `work/inbox/` (the notes of `inbox.md` and the records they became, kept before `inbox.md` is emptied; filing the same notes again gives those records); the last line of an id counts, a line with `deleted` only undoes a write a crash stopped; `STATE.md` is made from them after each update has committed, `conventions.md` is written once and then left to the user; `inbox.md` too, except that memo empties its notes once an agent has filed them and adds notes carried from an old `inbox.md` after a move |
 | imported AI conversations (the archive of the session library; its SQLite file is their index) | `library/sessions/[S-…] title/`: `session.json`, `messages.jsonl` as they are now (written whole at each import, like `[Chunks]`), `revisions.jsonl` with every version an import brought; `library/sessions/runs/<month>.jsonl`, one line per import. A conversation's new versions are written first and `session.json` last (it says how many versions there are, `revisions`); at start a conversation a crash left half written gets its files again from the database. `library/sessions/import-unfinished.json` names the conversations and runs of an import while its files are written: one not all written when the program stopped is undone whole at the next start, one all written is taken whole |
 | the storage locations on other drives, which job's products are in which, and moves and clean-ups not finished (the register `core_jobs/storage.sqlite3` is its index) | `library/locations.json`, written whole with each change |

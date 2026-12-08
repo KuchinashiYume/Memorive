@@ -5,10 +5,12 @@ The files are in the library folder of the data root, under card_versions/, one 
 the file's SHA-256 in lower case:
   paper.json                   the versions published for the paper, oldest first: revision (the number shown,
                                "version 2"), the job, the card's hash, the parent version, when it was published; and
-                               the current version with its card reference. It changes only when a version is
-                               registered, so whether the current card can be read now is worked out when asked
-                               (resolve_visible_version), not kept here;
-  paper.json.lock              held while a version is registered, by every process (platform/logs/lock.py);
+                               the current version with its card reference, and how and when a person chose it when
+                               one did (set_current). It changes only when a version is registered or a person makes
+                               another version current, so whether the current card can be read now is worked out
+                               when asked (resolve_visible_version), not kept here;
+  paper.json.lock              held while a version is registered or made current, by every process
+                               (platform/logs/lock.py);
   v/<card_version_id>.json     one version: the exact card (card_ref, as the job's delivery record has it), its
                                parent, the chunks it was made from, the card's schema version, language, title and
                                own state, its entries (documents/card_distillation/entries.py), each with its
@@ -43,7 +45,10 @@ Another source hash is another paper, with no parent. An analysis made from a ca
 
 CardVersions reads these files for the library, the research workspace's index and locating, the desktop and an
 Agent, and registers versions: the document worker when a card is delivered, the library for cards made before
-versions were kept (product_controller.py register_card_versions).
+versions were kept (product_controller.py register_card_versions), the library for a card an Agent handed back
+(agent_cards.py; such a version never becomes current when it is registered). A person makes a version current by
+adopting an Agent's card or restoring one from the history (card_current.py); the next card delivered becomes current
+as before.
 """
 from __future__ import annotations
 
@@ -73,6 +78,9 @@ REASONS = ('value_changed', 'condition_changed', 'ambiguous', 'split', 'merge', 
 TEXT_SIMILAR = 0.5
 # What the current version becomes when a version is registered (register).
 CURRENT = ('move', 'if_none', 'keep')
+REGISTERED_BY = ('delivery', 'legacy_backfill', 'agent_draft')
+# How a person made a version current (set_current): an Agent's card adopted, a version restored from the history.
+CHOSEN = ('adopted', 'restored')
 # In the folder of a job that makes a card (the document worker writes it when the job starts): the version of the
 # paper that was current then, the parent of the version the job's card is registered as (kept_parent).
 PARENT_FILE = 'card_version_parent.json'
@@ -174,6 +182,11 @@ class CardVersions:
             raise CardVersionDamaged('CARD_SNAPSHOT_MISMATCH', source_sha256, version_id)
         return data
 
+    def card_file(self, source_sha256, version_id):
+        """Where a version's card is kept (v/<card_version_id>.card.md under root), to be copied as it is: into the
+        project of an Agent's card a person adopted (research/workspace/card_drafts.py adopted)."""
+        return self._folder(source_sha256) / 'v' / f'{version_id.lower()}.card.md'
+
     def resolve_visible_version(self, scope, source_sha256):
         """The version of the paper a scope sees now, apart from reading a version named by its id (read_version):
         {card_version_id, current_state, label, readable_history: [{card_version_id, revision}], matched_by?}.
@@ -182,7 +195,8 @@ class CardVersions:
         scope {'kind': 'project', 'project_id', 'card_materials': [{job_id or None, content_hash}]}: the versions
         of the card materials the project holds, found by job and card hash, or by the card hash alone for a
         material that does not keep its job (the lowest revision of the versions with those bytes; matched_by says
-        which); card_version_id is the latest of them, label 'project_included', and only they are in the history.
+        which); card_version_id is the paper's current version when a person chose it (set_current) and the project
+        holds it, else the latest of them, label 'project_included', and only they are in the history.
 
         current_state is of the version returned, worked out now: 'available' when its card's bytes read as
         registered, 'missing' when they do not or when the paper has versions and none is current; None when there
@@ -217,7 +231,9 @@ class CardVersions:
         if not ordered:
             return {'card_version_id': None, 'current_state': 'missing' if (paper or {}).get('damaged') else None,
                     'label': 'project_included', 'readable_history': [], 'matched_by': None}
-        latest = ordered[-1]['card_version_id']
+        current = (paper or {}).get('current') or {}
+        chosen = current.get('card_version_id') if current.get('chosen') else None
+        latest = chosen if chosen in held else ordered[-1]['card_version_id']
         return {'card_version_id': latest, 'current_state': self._state(source_sha256, latest),
                 'label': 'project_included',
                 'readable_history': [{'card_version_id': v['card_version_id'], 'revision': v['revision']}
@@ -231,16 +247,18 @@ class CardVersions:
         """Registers the card version card_ref names, with the card's bytes and the rows of the chunks it was made
         from (Chunks.jsonl, file order; None when they cannot be read), and returns {card_version_id, revision,
         registered (False when it was registered before), current (whether it is the current version now)}.
+        A version made current here is no longer one a person chose (set_current).
 
         parent: the version that was current when the card's job started; one the paper does not list is none.
-        Its entries are matched to this version's (lineage). registered_by: 'delivery' or 'legacy_backfill'.
+        Its entries are matched to this version's (lineage). registered_by: 'delivery', 'legacy_backfill' or
+        'agent_draft' (a card an Agent handed back, agent_cards.py, whose card reference names the draft as its job).
         current: 'move' (a new delivery becomes current), 'if_none' (a card made before versions were kept becomes
         current only when the paper has no current version) or 'keep'. A card registered before only gets the
         analyses not yet in its record: the version, its revision and the current version stay as they are.
 
         Registrations of one paper wait for each other across processes; one that cannot get the paper's lock in
         about ten seconds raises OSError and writes nothing."""
-        if current not in CURRENT or registered_by not in ('delivery', 'legacy_backfill'):
+        if current not in CURRENT or registered_by not in REGISTERED_BY:
             raise ValueError('CARD_VERSION_REGISTRATION_INVALID')
         card_ref = {key: card_ref[key] for key in CARD_REF_KEYS}
         source = str(card_ref['source_sha256'])
@@ -278,6 +296,30 @@ class CardVersions:
             write_atomic(folder / 'paper.json', _json_bytes(paper), journal=False)
         return {'card_version_id': version_id, 'revision': revision, 'registered': True,
                 'current': paper['current']['card_version_id'] == version_id if paper.get('current') else False}
+
+    def set_current(self, source_sha256, version_id, *, expected, chosen):
+        """Makes a version the paper lists its current card as a person chose it (chosen: CHOSEN) and returns
+        {card_version_id, changed}. expected: the current version the person saw, None for none; another one now
+        raises ValueError CARD_VERSION_CONFLICT:<the current one> and nothing changes. A version already current stays
+        as it is. CARD_VERSION_NOT_FOUND for a version the paper does not list."""
+        if chosen not in CHOSEN:
+            raise ValueError('CARD_VERSION_CHOICE_INVALID')
+        folder = self._listed(source_sha256, version_id)
+        if folder is None:
+            raise ValueError('CARD_VERSION_NOT_FOUND')
+        version_id = version_id.lower()
+        with log_lock(windows_io_path(folder / 'paper.json')):
+            paper = self.list_versions(source_sha256)
+            current = (paper.get('current') or {}).get('card_version_id')
+            if current == version_id:
+                return {'card_version_id': version_id, 'changed': False}
+            if current != (expected.lower() if isinstance(expected, str) else expected):
+                raise ValueError('CARD_VERSION_CONFLICT:' + (current or ''))
+            paper['current'] = {'card_version_id': version_id,
+                                'card_ref': self.read_version(source_sha256, version_id)['card_ref'],
+                                'chosen': chosen, 'chosen_at': datetime.now().astimezone().isoformat(timespec='seconds')}
+            write_atomic(folder / 'paper.json', _json_bytes(paper), journal=False)
+        return {'card_version_id': version_id, 'changed': True}
 
     def add_analyses(self, card_ref, analyses):
         """Adds analyses made from the card card_ref names (the analysis versions of its delivery record) to that

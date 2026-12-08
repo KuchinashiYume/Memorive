@@ -11,6 +11,11 @@ An analysis asked of a card later (documents/workflow/card_analysis.py) is revie
 confirming that version (its task and its hash) is kept apart from the paper's receipt, under "subjects" in the same
 state file. It never confirms the card, the card's confirmation never covers it, and two analyses with the same text
 are two versions. Earlier programs read the file as before and leave "subjects" alone.
+
+A card an Agent handed back (agent_cards.py) is a card version of its own, admitted with nothing recorded here; a
+person adopts it by opening and confirming that version (its paper, its id and its card's hash), also under
+"subjects", and confirming makes it the paper's current card (card_versions.py set_current; card_current.py takes it
+into its project). Only versions registered from an Agent's draft are reviewed this way.
 """
 from copy import deepcopy
 import hashlib
@@ -221,6 +226,65 @@ class PaperReview:
         self._write(state)
         return {'status':'PASS', 'artifact_id':artifact_id, 'review':self.analysis_metadata(artifact_id),
                 'source_file_mutations':0, 'canonical_registry_mutations':0}
+
+    @staticmethod
+    def _version_key(source_sha256, card_version_id):
+        """One card version an Agent handed back: its paper and its id."""
+        return 'card_version:' + str(source_sha256).upper() + ':' + str(card_version_id).lower()
+
+    def _agent_version(self, source_sha256, card_version_id):
+        """The version's record, its card read and checked against its hash."""
+        record = self.library.read_card_version(source_sha256, card_version_id)
+        if record.get('registered_by') != 'agent_draft':
+            raise ValueError('PAPER_REVIEW_NOT_AN_AGENT_CARD')
+        return record
+
+    def card_version_metadata(self, source_sha256, card_version_id):
+        """The person's review of a card version an Agent handed back: opened and confirmed, for the card hash
+        review_version_sha256."""
+        with self.lock:
+            record = self._agent_version(source_sha256, card_version_id)
+            subject = self._load().get('subjects', {}).get(self._version_key(source_sha256, card_version_id), {})
+            sha256 = str(record['card_ref']['sha256']).upper()
+            opened = subject.get('sha256') == sha256 and bool(subject.get('opened_at'))
+            confirmed = opened and bool(subject.get('confirmed_at'))
+            return {'review_opened':opened, 'review_confirmed':confirmed,
+                    'review_opened_at':subject.get('opened_at') if opened else None,
+                    'review_confirmed_at':subject.get('confirmed_at') if confirmed else None,
+                    'review_version_sha256':sha256}
+
+    def open_card_version(self, source_sha256, card_version_id):
+        with self.lock:
+            record = self._agent_version(source_sha256, card_version_id)
+            state = self._load()
+            subject = state.setdefault('subjects', {}).setdefault(self._version_key(source_sha256, card_version_id), {
+                'subject_kind':'card_version', 'source_sha256':str(source_sha256).upper(),
+                'card_version_id':record['card_version_id'], 'sha256':str(record['card_ref']['sha256']).upper()})
+            subject['opened_at'] = self.library.utc_now()
+            self._write(state)
+            return self.card_version_metadata(source_sha256, card_version_id)
+
+    def confirm_card_version(self, source_sha256, card_version_id, expected_current, expected_sha256=None):
+        """Adopts the version: it becomes the paper's current card, and is recorded as confirmed. expected_current:
+        the paper's current version the person saw (CARD_VERSION_CONFLICT when another one is current now);
+        expected_sha256: the card hash the person saw; another one now is refused (PAPER_REVIEW_VERSION_CHANGED).
+        Confirming again makes it current again; the first confirmation's time is kept."""
+        with self.lock:
+            record = self._agent_version(source_sha256, card_version_id)
+            sha256 = str(record['card_ref']['sha256']).upper()
+            if expected_sha256 is not None and str(expected_sha256).upper() != sha256:
+                raise ValueError('PAPER_REVIEW_VERSION_CHANGED')
+            state = self._load()
+            subject = state.get('subjects', {}).get(self._version_key(source_sha256, card_version_id))
+            if not subject or subject.get('sha256') != sha256 or not subject.get('opened_at'):
+                raise ValueError('PAPER_REVIEW_OPEN_CARD_VERSION_REQUIRED')
+            moved = self.library.card_versions.set_current(source_sha256, card_version_id, expected=expected_current,
+                                                           chosen='adopted')
+            subject.setdefault('confirmed_at', self.library.utc_now())
+            self._write(state)
+            return {'status':'PASS', 'card_version_id':record['card_version_id'], 'current_changed':moved['changed'],
+                    'review':self.card_version_metadata(source_sha256, card_version_id),
+                    'source_file_mutations':0, 'canonical_registry_mutations':0}
 
     def open(self, artifact_id):
         # Native caller invokes only after a successful external file open.

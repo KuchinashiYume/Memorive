@@ -27,13 +27,13 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "86830a431440b2825e6a0e9b949f682d2a26f5f21d38938ee1e88f3b14dbeb65",
-      "bytes": 13503
+      "sha256": "00478b5b570630701b66e503424ab0af9780432500a7abc3456bb2a4678d44df",
+      "bytes": 16718
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
-      "sha256": "85b66fd9b785527682a3101d950c287ee06f6bca0293c7be6db9d005a8f3d319",
-      "bytes": 31523
+      "sha256": "482a027f9cc60e9bc5e9f025795e6896f809354826dda0644cf1c0dd9e6c71f2",
+      "bytes": 55171
     },
     {
       "path": "integrations/developer/examples/import_and_search.py",
@@ -362,8 +362,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "df9758b724ad9e81584a3f21c184689d12bf53e24ae4443f2b201129cb1ef968",
-      "bytes": 3132280
+      "sha256": "fcf5fe93d538f45a3f8ffbdfaa53bdde30f8e229c5dbc19f3ae0681c611423aa",
+      "bytes": 3155589
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -1787,8 +1787,8 @@
     },
     {
       "path": "source/memorive/desktop/api/common.py",
-      "sha256": "b0c8021dbffea068488cdb7cfc4f1c9e2ed208ab1620aa8bf88197787efd546f",
-      "bytes": 10502
+      "sha256": "364c988a2926f72ee72c60bc47366a1e3ba72a740a548f6d82fff031eecb1274",
+      "bytes": 10681
     },
     {
       "path": "source/memorive/desktop/api/expression_packs.py",
@@ -2876,19 +2876,29 @@
       "bytes": 714
     },
     {
+      "path": "source/memorive/documents/library/agent_cards.py",
+      "sha256": "ee2b0b8dadd649e530a93a31623a86cc966ec417bede7f911f09e3fda5efadde",
+      "bytes": 11126
+    },
+    {
       "path": "source/memorive/documents/library/bibliography.py",
       "sha256": "2bf7fe6f15f25223db94f0ed72291e81c3f56adeaf5e1d6183ad948c928d564b",
       "bytes": 5340
     },
     {
+      "path": "source/memorive/documents/library/card_current.py",
+      "sha256": "74bea1ac7bb4c6d81ca84bd5d051a29b5cc0723611c570cb416d18aae53e4579",
+      "bytes": 8660
+    },
+    {
       "path": "source/memorive/documents/library/card_reading.py",
-      "sha256": "a9256d4512b88a1088dbbf3bbdc3e902ba2a3789d77da325746c50283f3d9a8c",
-      "bytes": 6026
+      "sha256": "ad57009fd279f9328bbee5f77ca02e2a40bb9fc4499e38e351ac587f5bf5182d",
+      "bytes": 6336
     },
     {
       "path": "source/memorive/documents/library/card_versions.py",
-      "sha256": "5f4cac0a45164685c214d39bdb711b6fd49f19bc8c0ddbced5910ad51aabca41",
-      "bytes": 38293
+      "sha256": "89f3a0ffa221e00a599402419ed95db1e9912f4d2ee46d2e7d7a2edde9f81381",
+      "bytes": 41496
     },
     {
       "path": "source/memorive/documents/library/core_products.py",
@@ -2897,13 +2907,13 @@
     },
     {
       "path": "source/memorive/documents/library/paper_review.py",
-      "sha256": "ad1312908f7a7ff8e2602a8cd32b110c6e149bb4963514703e655f48691accbd",
-      "bytes": 16700
+      "sha256": "886c0fba0efffbf46135388e4781d75b0c97e8841b90be6849e37bcf7f043719",
+      "bytes": 21183
     },
     {
       "path": "source/memorive/documents/library/product_controller.py",
-      "sha256": "97b3f999d32f690c65831daf39a98ac7b59ebf6905867a94f8172155680c2d97",
-      "bytes": 113078
+      "sha256": "3360c70f2cb3850f2a9904844c7375008ae23d3e02941a353d6d4d2c2f19725a",
+      "bytes": 114100
     },
     {
       "path": "source/memorive/documents/library/refinement_markdown.py",
@@ -6571,6 +6581,11 @@
       "bytes": 7168
     },
     {
+      "path": "source/memorive/research/workspace/card_drafts.py",
+      "sha256": "0fbfecd26d6c23c107c334923d142eff2408e004a2a0dd2adfb35b4fabf4556a",
+      "bytes": 17124
+    },
+    {
       "path": "source/memorive/research/workspace/card_entry_index.py",
       "sha256": "3468a2586b7a5e9fe300e8a62e498e5d641aae4479f7e2300ad6b4f94eccab9f",
       "bytes": 11808
@@ -6637,18 +6652,18 @@
     },
     {
       "path": "source/memorive/research/workspace/desktop_connections.py",
-      "sha256": "1c019f0122d2641014faf9c8aea213500a2502299a094520e13459a6b22c4f92",
-      "bytes": 17780
+      "sha256": "7abf298b79822e8475426f06216bf46e5ea74adf6fd14a3a6538b5c7eeb13429",
+      "bytes": 17898
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "753753f7e02a2a5b01c78faf5af8632b661e688fba68b4f301632fa8b2ce18cd",
-      "bytes": 29334
+      "sha256": "e87a438d9113458bafd69b7d21b8bb00ab2e7b5e0064c08704109259cd62610e",
+      "bytes": 29676
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
-      "sha256": "5fddc5483989162f443aed927428db540a54cb6d016bd5966f35ad017736d591",
-      "bytes": 6739
+      "sha256": "aa1b47d661cd6d15e1376188a071833d862b4d7e1cbb54b888dc5b514245e62c",
+      "bytes": 6891
     },
     {
       "path": "source/memorive/research/workspace/entry_evidence.py",
@@ -6672,8 +6687,8 @@
     },
     {
       "path": "source/memorive/research/workspace/file_kinds.py",
-      "sha256": "a707d4538e120da662cc2b7d07fe4d834fa35eb0e96e6b3f512a00df612977a9",
-      "bytes": 2807
+      "sha256": "3c7c6d49d21fbb4576702e8b6cd13201fb21b0ef80e74ef420505005251fb71a",
+      "bytes": 2821
     },
     {
       "path": "source/memorive/research/workspace/handoffs.py",
@@ -6697,8 +6712,8 @@
     },
     {
       "path": "source/memorive/research/workspace/library_bridge.py",
-      "sha256": "2cc9170e217adbbf870eba2998dd0f9999503ae1d68859b8e5183074bb479e56",
-      "bytes": 4233
+      "sha256": "ccad0f263f5e86fa673bf98a059c4233ea189284a6252bc74a656d26eaa49347",
+      "bytes": 4445
     },
     {
       "path": "source/memorive/research/workspace/library_intake.py",
@@ -6772,8 +6787,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "79f2f7ae4630fed834b11ddfb742e4799f9bdf89558bdfd650b4420fd42cd54d",
-      "bytes": 49217
+      "sha256": "a58d2f7d744de4c9db2fc8fee5021db1757a2a6989d87b682f9035c58f1b35fd",
+      "bytes": 49572
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",

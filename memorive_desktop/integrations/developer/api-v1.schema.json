@@ -1,5 +1,5 @@
 {
-  "api_version": "1.2.0",
+  "api_version": "1.3.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -1116,6 +1116,658 @@
         "project"
       ],
       "additionalProperties": false
+    },
+    "memo.card_draft_submit": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "Your own id of this draft, 8 to 96 letters, digits, _ or -; sending it again gives back the same receipt."
+        },
+        "card_version_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "The card version you started from, if any."
+        },
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "material_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              },
+              "content_hash": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16000
+              }
+            },
+            "required": [
+              "material_id",
+              "content_hash"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 24,
+          "description": "The project's materials of the paper's text you read: read_scope materials and content_hash as the reading tools gave them."
+        },
+        "checked": {
+          "type": "object",
+          "properties": {
+            "pages": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maxItems": 2000
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "maxItems": 200
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "research_question": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "research_object": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "method": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "key_results": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "author_conclusion": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                "boundary_conditions": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "maxItems": 50
+                        }
+                      ],
+                      "description": "Text; a list of items for research_object, method and boundary_conditions."
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "quote": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4000,
+                            "description": "The paper's own words, copied as written."
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "The page the words are on, if known."
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "maxItems": 50,
+                            "description": "For a list: the items (from 0) these words support."
+                          }
+                        },
+                        "required": [
+                          "quote"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 50
+                    }
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "key_data": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "unit": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "metric": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "sample": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "stat": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "quote": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "description": "The paper's own words, copied as written."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The page the words are on, if known."
+                  }
+                },
+                "required": [
+                  "value",
+                  "metric",
+                  "quote"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 300
+            },
+            "comparisons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "object": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "condition": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "maxItems": 50
+                  },
+                  "scale": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "time": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "applicability": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "anchors": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "quote": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000,
+                          "description": "The paper's own words, copied as written."
+                        },
+                        "page": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "The page the words are on, if known."
+                        }
+                      },
+                      "required": [
+                        "quote"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 20
+                  }
+                },
+                "required": [
+                  "object",
+                  "groups"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "quote": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "description": "The paper's own words, copied as written."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The page the words are on, if known."
+                  }
+                },
+                "required": [
+                  "quote"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "outlook": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "quote": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "description": "The paper's own words, copied as written."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The page the words are on, if known."
+                  }
+                },
+                "required": [
+                  "quote"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "said": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "What you say you checked. Kept as written; Memorive does its own check."
+        }
+      },
+      "required": [
+        "project",
+        "paper_id",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.card_draft_status": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "draft_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "project",
+        "draft_id"
+      ],
+      "additionalProperties": false
     }
   },
   "permissions": {
@@ -1147,7 +1799,9 @@
     "memo.card_entries": "read",
     "memo.read_card_entry": "read",
     "memo.read_entry_evidence": "read",
-    "memo.paper_notes": "read"
+    "memo.paper_notes": "read",
+    "memo.card_draft_submit": "draft",
+    "memo.card_draft_status": "draft"
   },
   "compatibility": "Public major API version is independent of desktop build. Legacy unscoped local companions remain compatible.",
   "trust_boundary": "same local OS user; client IDs are grants, not credentials or process sandboxing",

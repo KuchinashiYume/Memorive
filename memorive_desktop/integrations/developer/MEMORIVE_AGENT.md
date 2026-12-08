@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.2.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.3.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -94,6 +94,22 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 - If the list and the search both come back empty, say this project has no record of it. Mark anything you add as your own guess.
 - Do not add or change records unless the user asks.
 
+## Handing back a card
+
+When the user asks you to make a paper's card from what you read (「这篇你读过了，把卡片交回 Memorive」), hand it back with `memo_card_draft_submit`. It needs the `draft` permission; without it the tool is in `unavailable`. Memorive checks your card against the paper's text itself and keeps it as a new card version of the paper for the user to adopt. Nothing you say you checked counts as Memorive's check.
+
+- `project`, `paper_id` as for reading, and a `request_id` of your own (8 to 96 letters, digits, `_` or `-`). Sending the same `request_id` again gives back the same receipt; use a new one for a corrected card.
+- `read`: each material of the paper's text you read, its id and `content_hash` as the reading tools gave them (`read_scope` materials, the `content_hash` of a location). `checked`: the `pages` and `sections` you went through and a short `note`. `card_version_id`: the version you started from, if any.
+- `card`: `fields` (`research_question`, `research_object`, `method`, `key_results`, `author_conclusion`, `boundary_conditions`, each a `value` and `anchors`; for `research_object`, `method` and `boundary_conditions` the value is a list and an anchor may name the `items` it supports), `key_data` (each number with `value`, `unit`, `metric`, `sample`, `stat` and its `quote`), `comparisons` (with `anchors`), `limitations` and `outlook` (each a `quote`). Every anchor and quote is the paper's own words, copied as written, with the `page` if you know it.
+- `said`: what you checked, in a sentence. It is kept as you wrote it.
+
+The receipt's `state` is `RECEIVED` until the Memorive desktop has checked the draft; call `memo_card_draft_status` with the `draft_id` later, as its `next` says. Then:
+
+- `ADMITTED`: a new card version (`card_version_id`, `revision`) with `credibility` `unknown` and `card_check` `NOT_RUN`: nobody has checked it against the paper beyond finding its words there. Until the user adopts it, `adopted_at` is null and it is not the paper's current card. Say exactly that. Once the user adopts it in Memorive, `adopted_at` says when: it became the paper's current card and a card of this project, still unchecked. The user can switch the paper back to an earlier card.
+- `LEAD`: kept as a lead only. Each gap says where in your draft (`at`) and why: `not_located` (the paper does not hold these words), `value_not_in_quote`, `no_quote`, `no_source` (a part with no words of the paper), `no_entries`, `expected_text` (a list where the field takes one text), `items_out_of_range`, `summary_only`, `material_missing`, `checked_missing`, `not_the_paper_text` (that material is not the paper's text). Fix them and send the card again with a new `request_id`.
+- `RECHECK`: a material you read has changed or is gone (`material_changed`). Read the paper again before you send the card again.
+- `FAILED`: Memorive could not check it now (`error`). Tell the user.
+
 ## When a call fails
 
 - `CLIENT_DISABLED_OR_UNKNOWN`, `CLIENT_SCOPE_DENIED:read`, `CLIENT_PROJECT_DENIED`: the user turned this client off or took away its access. `CLIENT_PROJECT_DENIED` is also the answer for any project that is not this client's, whether one has that id or not, so pass only an `id` that capabilities lists. Stop and ask the user to give the access back (see the table above). Do not try another tool.
@@ -104,6 +120,7 @@ For 「上次为什么……」 or to go on with earlier work, read the project'
 - `QUERY_INVALID`: the query had no words. Search with real words.
 - `CURSOR_INVALID`: list the entries again from the first page, without `cursor`.
 - `API_ARGUMENTS_INVALID`: fix the arguments against the tool's schema and call once more.
+- `IDEMPOTENCY_CONFLICT`: this `request_id` was used for another draft. Use a new one. `CARD_DRAFTS_WAITING_FULL`: too many of your drafts wait for the desktop; wait for their receipts. `CARD_DRAFT_NOT_FOUND`: the draft is not one of yours in this project.
 
 ## Limits
 

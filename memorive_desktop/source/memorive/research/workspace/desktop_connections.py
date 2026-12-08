@@ -2,8 +2,9 @@
 model jobs): submit imports and starts the job, status follows it and reads the card and analysis
 from the library (job_results), retry reruns the failed step. pump() runs on a background thread: it
 tidies conversations and moves connection work each second, looks at documents being processed every
-few seconds (a first result refreshes the library once) and at finished ones once a minute. Nothing
-is written while nothing changes; long results are kept apart from the record (results_of).
+few seconds (a first result refreshes the library once) and at finished ones once a minute, and checks the
+card drafts Agents handed back (card_drafts.py). Nothing is written while nothing changes; long results are kept
+apart from the record (results_of).
 """
 import json
 import os
@@ -290,6 +291,7 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
                     parted = True
                 workspace.connections.pump()
                 follow()
+                workspace.card_drafts.pump(library)
             except (ValueError, OSError, RuntimeError, sqlite3.Error) as exc:
                 # Kept as the desktop's last error; the loop goes on.
                 try:

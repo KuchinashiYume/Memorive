@@ -184,7 +184,8 @@ def test_a_device_documents_first_results_refresh_the_library_once(tmp_path, pap
     store.put("connector_document", "doc-1", "project-1", {"id": "doc-1", "project": "project-1",
                                                           "processing": {"item_id": "item-1"}})
     stop = threading.Event()
-    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop,
+                                card_drafts=SimpleNamespace(pump=lambda library: None))
     workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=library,
@@ -242,7 +243,8 @@ def test_a_failed_library_refresh_still_keeps_the_device_documents_results(tmp_p
     store.put("connector_document", "doc-1", "project-1", {"id": "doc-1", "project": "project-1",
                                                           "processing": {"item_id": "item-1"}})
     stop = threading.Event()
-    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop)
+    workspace = SimpleNamespace(store=store, conversations=SimpleNamespace(maintain=lambda: None), connector_stop=stop,
+                                card_drafts=SimpleNamespace(pump=lambda library: None))
     workspace.connections = Connections(workspace)
     desktop_connections.bind(
         workspace, library=library,
