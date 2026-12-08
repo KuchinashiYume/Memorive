@@ -203,7 +203,8 @@ class SentenceCheck:
                                                             ('column', state(col, columns) == 'other')) if wrong],
                          other_tables=others, missing=['page'] * (row['page'] is None) + ['table'] * (caption is None),
                          _row=state(table['row'], rows), _column=state(col, columns), _columns=len(cells) - 1)
-            ranges += [(*cells[0], 'row_header')] + [(*header[col], 'column_header')] * (col < len(header))
+            # A cell past the last heading (a row with more cells than its table has headings) has no column header.
+            ranges += [(*cells[0], 'row_header')] + [(*h, 'column_header') for h in header[col:col + 1]]
             ranges += [(*caption, 'table_caption')] if caption else []
         local = [{'start': max(s, offset) - offset, 'end': min(e, offset + len(row['text'])) - offset, 'role': role}
                  for s, e, role in ranges if max(s, offset) < min(e, offset + len(row['text']))]

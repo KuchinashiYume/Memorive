@@ -173,6 +173,22 @@ def test_values_of_plain_retrieval_said_of_gold_pmids_are_read_as_table_1_s(desk
     assert (place['table'][:8], place['row'], place['mismatch'], place['other_tables']) == ('Table 2.', 'Mistral-7B', [], [])
 
 
+def test_a_value_in_a_cell_past_the_last_heading_is_placed_without_a_column(desk, tmp_path):
+    # Row B has one cell more than the table has headings: 3.2 stands in a cell no column names.
+    paper = tmp_path / 'gauges.md'
+    paper.write_text('# Gauges\n\nTable 1. Pressure rise by gauge (kPa).\n\n| gauge | day 1 |\n|---|---|\n| A | 1.8 |\n'
+                     '| B | 2.9 | 3.2 |\n', encoding='utf-8')
+    source = hashlib.sha256(paper.read_bytes()).hexdigest()
+    desk.ws.index.add_library_file('default', path=paper, root=tmp_path, external_id='cleaned:gauges.md', expected_hash=source,
+                                   title='Gauges', document_id='doc_' + source, source_content_hash=source, material_layer='cleaned')
+    value = one(check(desk, 'Gauge B read 3.2 kPa', paper_id=paper_row_id(source.upper())))
+    (place,) = value['places']
+    assert (value['status'], place['table'], place['row'], place['column']) == (
+        'located', 'Table 1. Pressure rise by gauge (kPa).', 'B', None)
+    assert said(place) == {'value': '3.2', 'row_header': 'B', 'table_caption': 'Table 1. Pressure rise by gauge (kPa).'}
+    assert place['row_cells'] == [{'column': 'day 1', 'value': '2.9'}, {'column': None, 'value': '3.2'}]
+
+
 # -- what is read --
 
 def test_a_value_the_cleaned_text_dropped_is_read_in_the_original(desk):
