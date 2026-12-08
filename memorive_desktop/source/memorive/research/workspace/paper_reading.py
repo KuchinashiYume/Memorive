@@ -1,7 +1,8 @@
 """Reading a project's papers by their cards, for an Agent: the papers that fit a query (memo.paper_search), the
-entries of the card version the project holds (memo.card_entries), one entry (memo.read_card_entry) and where one of
-its anchors stands in the paper's text the project holds (memo.read_entry_evidence). developer_api.py calls
-PaperReading.call for a registered client.
+entries of the card version the project holds (memo.card_entries), one entry (memo.read_card_entry), where one of
+its anchors stands in the paper's text the project holds (memo.read_entry_evidence) and one sentence checked against
+that text (memo.check_sentence, sentence_check.py; the companions' connector.check_sentence too). developer_api.py
+calls PaperReading.call for a registered client.
 
 A project's papers are its active materials made from a paper, grouped by the paper's source hash (written in
 upper case, as jobs record it); their layers are those of library_bridge.MATERIAL_LAYERS. Material of a temporary
@@ -34,10 +35,12 @@ from memorive.platform.folders.policy import ProfileFolderManager
 from memorive.research.opportunities.facts import CONTEXT_PARTS, EMPTY
 from memorive.research.ranking.word_search import words
 from memorive.research.workspace.entry_evidence import SEPARATOR, TEXT_LAYERS, EntryEvidence
-from memorive.research.workspace.evidence import material_layer, source_document_hash
+from memorive.research.workspace.evidence import checking_each_file_once, material_layer, source_document_hash
 from memorive.research.workspace.library_bridge import MATERIAL_LAYERS
+from memorive.research.workspace.sentence_check import SentenceCheck
 
-METHODS = frozenset({'memo.paper_search', 'memo.card_entries', 'memo.read_card_entry', 'memo.read_entry_evidence'})
+METHODS = frozenset({'memo.paper_search', 'memo.card_entries', 'memo.read_card_entry', 'memo.read_entry_evidence',
+                     'memo.check_sentence'})
 LAYERS = tuple(MATERIAL_LAYERS.values())
 # What a hit in a layer other than the card is called in reasons; a card's hit is called by its field.
 REASONS = {'original': 'original_text', 'cleaned': 'cleaned', 'analysis': 'analysis'}
@@ -61,7 +64,8 @@ class PaperReading:
             if method == 'memo.paper_search':
                 return self.paper_search(**p)
             return {'memo.card_entries': self.card_entries, 'memo.read_card_entry': self.read_card_entry,
-                    'memo.read_entry_evidence': self.read_entry_evidence}[method](owner=owner, **p)
+                    'memo.read_entry_evidence': self.read_entry_evidence,
+                    'memo.check_sentence': self.check_sentence}[method](owner=owner, **p)
         except CardVersionDamaged:  # a version's file changed on disk while it was read
             raise ValueError('CARD_VERSION_UNAVAILABLE') from None
 
@@ -379,6 +383,41 @@ class PaperReading:
         locations, read = EntryEvidence(self.ws.index).locate(project, record, entry, anchor, layers)
         return [{k: v for k, v in place.items() if k != 'project_id'} for place in locations], read
 
+    # -- memo.check_sentence --
+
+    def check_sentence(self, project, sentence, evidence_ids=None, paper_id=None, *, owner=None):
+        """One sentence checked against the paper's text the project holds (sentence_check.py): read in the materials of
+        the excerpts it cites first, then in the text of their papers and of paper_id. read_scope: the excerpts cited
+        that were read, those that cannot be read now (gone, changed, or not the reader's to read) and the materials
+        read. gaps: no_value (the sentence states no value), nothing_cited (no excerpt read and no paper named),
+        card_only (no text of the paper in the project to read). open: the calls that read each excerpt named."""
+        cited, unavailable, materials = [], [], {}
+        with self.ws.store.read() as db, checking_each_file_once():
+            for evidence_id in dict.fromkeys(evidence_ids or ()):
+                try:
+                    row = self.ws.index.read(evidence_id, project, db=db)
+                except (OSError, ValueError):  # gone, changed, or not the reader's to read
+                    unavailable.append(evidence_id)
+                    continue
+                cited.append(evidence_id)
+                materials.setdefault(row['artifact_id'], self.ws.store.get('artifact', row['artifact_id'], db=db))
+        sources = [source.upper() for source in map(source_document_hash, materials.values()) if source]
+        if paper_id:
+            sources.append(self._paper(project, paper_id)[0])
+        papers = self.papers(project)
+        text = [m for m in materials.values() if _value_text(m)]
+        for source in dict.fromkeys(sources):
+            text += [m for layer in TEXT_LAYERS for m in papers.get(source, {}).get(layer, []) if m['id'] not in materials]
+        checked = SentenceCheck(self.ws.index).check(project, sentence, cited, text)
+        gaps = ['no_value'] * (not checked['values']) + (
+            ['nothing_cited'] if not materials and not paper_id else ['card_only'] if not text else [])
+        named = [p for v in checked['values'] for p in (*v['places'], *v['named_cells'],
+                                                         *(i for d in v['derived'] for i in d['inputs']))]
+        opened = {p['evidence_id']: _call('memo.read_evidence', project=project, evidence_id=p['evidence_id'],
+                                          expected_hash=p['content_hash']) for p in named}
+        return dict(checked, sentence=sentence, read_scope=dict(checked['read_scope'], cited=cited, unavailable=unavailable),
+                    gaps=gaps, open=list(opened.values()))
+
 
 def summary(entry, layers):
     """An entry in one line of the directory, in no language of its own (a page puts its own labels by field_path): a
@@ -432,6 +471,14 @@ def quoted_place(entry):
         if table or row:
             return (table, row)
     return ()
+
+
+def _value_text(material):
+    """Whether a value is read in a material: the paper's text or another text cited, not a card, an analysis, confirmed
+    knowledge, or a note, an annotation or a bibliography of the reader's own."""
+    binding = material.get('source_binding') or {}
+    return (material_layer(material) not in {'card', 'analysis', 'confirmed_knowledge'} and not binding.get('note_key')
+            and binding.get('material') not in {'annotation', 'bibliography'})
 
 
 def _plain(value):

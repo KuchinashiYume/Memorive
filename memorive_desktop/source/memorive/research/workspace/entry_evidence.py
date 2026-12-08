@@ -56,7 +56,7 @@ class EntryEvidence:
                             'anchor_id': anchor['anchor_id'], 'artifact_id': material['id'],
                             'content_hash': material['content_hash']}
                     try:
-                        rows = self._excerpts(project, material)
+                        rows = self.excerpts(project, material)
                     except (OSError, ValueError):  # the file changed or cannot be read now
                         unavailable.append(dict(base, evidence_id=None, text=None, page=None,
                                                 offset_unit='unicode_code_point', ranges=[],
@@ -72,7 +72,7 @@ class EntryEvidence:
                                                         unique=len(found) == 1)], read
         return unavailable, read
 
-    def _excerpts(self, project, material):
+    def excerpts(self, project, material):
         """The excerpts of a material (not its card fields), once its files are checked unchanged."""
         with self.index.store.read() as db:
             rows = [dict(r) for r in db.execute(
@@ -291,6 +291,30 @@ def cell_of(text, at):
         return {}
     rows = [n for n in range(table['first'], i + 1) if not SEPARATOR.fullmatch(text[slice(*lines[n])])]
     return {'row': len(rows) - 1, 'col': col}
+
+
+def tables(text):
+    """The markdown tables of a page's text, in order, each as table_of gives it, for sentence_check.py."""
+    lines = _lines(text)
+    return [_table(text, lines, t, None) for t in _tables(text, lines)]
+
+
+def table_of(text, at):
+    """The markdown table the line at code point `at` is a row of: {caption, header, rows, row}, as (start, end) spans
+    of text: its caption line or None, the cells of its header row or [] (a header is the first row when a separator
+    row follows it), the cells of each row after the header, and the number in rows of the line at `at` (None for the
+    header); None when that line is no table row."""
+    lines, i, table = _table_of(text, at)
+    return _table(text, lines, table, i) if table else None
+
+
+def _table(text, lines, table, i):
+    first, last = table['first'], table['last']
+    headed = first < last and SEPARATOR.fullmatch(text[slice(*lines[first + 1])])
+    body = [n for n in range(first + 1 if headed else first, last + 1) if not SEPARATOR.fullmatch(text[slice(*lines[n])])]
+    return {'caption': lines[table['caption']] if table['caption'] is not None else None,
+            'header': _cells(text, lines[first]) if headed else [], 'rows': [_cells(text, lines[n]) for n in body],
+            'row': body.index(i) if i in body else None}
 
 
 def _table_of(text, at):

@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.6.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.7.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -74,6 +74,17 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 If `gaps` contains `card_only`, or `original_read` is `false`, you have read the card's quote and nothing else. With card-only access, excerpts come from the card layer only, `evidence_count` is 0 and an entry's `evidence` is empty. Say so: "I only read the quote in the card; I have not checked the original table." Do not say you saw the original page, and do not look for another way to reach it.
 
 A card entry names its table only when its quote does. Do not pair a table caption from another entry with a row. When several entries share the value asked about and the card does not say which table each is in, name them all and say the card cannot tell them apart.
+
+## Checking one sentence
+
+To check a sentence of a draft or an answer against the paper, call **`memo_check_sentence`** with `project`, `sentence`, the `evidence_ids` it cites and, when it cites none, the `paper_id`. The cited excerpts are read first, then the paper's own text in the project, so a number the excerpts or the card left out is still read in its table.
+
+- `values` lists each number the sentence states. `status`: `matches` (row, column and table agree with the sentence), `mismatch` (see the place's `mismatch`: `table`, `row` or `column`), `located` (found, but the sentence names no row or column to compare), `candidates` (found in several places the sentence does not tell apart: name them all), `derived` (not in the text, but the difference of two cells, both in `inputs`, the larger first, with their `unit`), `not_found`, `not_read` (no text of the paper could be read).
+- Each place gives `page`, `text`, `ranges`, `table` (its caption), `row`, `column`, `row_cells` (the row's other columns with their names), `cited` (whether it is in an excerpt the sentence cites) and `missing` (`page`, `table`). Out of a table, its `sentence` range is the original sentence the number stands in, with its qualifiers.
+- `other_tables`: another table's caption has words of the sentence that this place's caption does not, such as a test condition. Do not carry that condition over to this table.
+- `named_cells`: what the rows and columns the sentence names hold, with each caption's words that match the sentence. Use them to say which value the sentence should have quoted.
+- Words are compared, not meaning. Read the places before you say the sentence is right or wrong.
+- `history` names the knowledge entries that cite what was read; read their reasons with `memo_judgment_history` before you repeat them.
 
 ## The user's Zotero notes
 

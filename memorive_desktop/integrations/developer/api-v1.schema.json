@@ -1,5 +1,5 @@
 {
-  "api_version": "1.6.0",
+  "api_version": "1.7.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -1121,6 +1121,42 @@
       ],
       "additionalProperties": false
     },
+    "memo.check_sentence": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "maxItems": 24,
+          "description": "The excerpts the sentence cites; they are read first."
+        },
+        "paper_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "A paper of the project to read the sentence's values in, beside the papers of the excerpts."
+        }
+      },
+      "required": [
+        "project",
+        "sentence"
+      ],
+      "additionalProperties": false
+    },
     "memo.search_preferences": {
       "type": "object",
       "properties": {
@@ -2019,6 +2055,7 @@
     "memo.card_entries": "read",
     "memo.read_card_entry": "read",
     "memo.read_entry_evidence": "read",
+    "memo.check_sentence": "read",
     "memo.search_preferences": "read",
     "memo.search_preferences_preview": "read",
     "memo.search_preferences_apply": "preferences",

@@ -1,5 +1,6 @@
 """Why a project's knowledge entries say what they say, as another agent or the knowledge panel reads it back
-(memo.judgment_history: developer_api.py with the 'read' permission, and the window). An entry is a first version and
+(memo.judgment_history: developer_api.py with the 'read' permission, and the window; memo.check_sentence names the
+entries that cite what it read, citing()). An entry is a first version and
 the revisions made from it (predecessor); each version is a knowledge draft as research_ingest.py keeps it in the store
 ('feedback'), read here and never copied. For each version: what it said, the reason given for it or None when none was
 recorded, the version it was made from, who proposed it, the person's decisions on it with their reasons, and the excerpts
@@ -46,6 +47,18 @@ def history(ws, project, entry_id=None, cursor=0, limit=LIMIT, hidden=None):
         page = found[cursor:cursor + limit]
         return {'project': project, 'entries': [_entry(ws, project, chain, db) for chain in page],
                 'next_cursor': cursor + limit if cursor + limit < len(found) else None}
+
+
+def citing(ws, project, evidence_ids, hidden=None):
+    """The entries of a project with a version that cites one of the excerpts (what memo.check_sentence read), each by
+    the id history() gives it, oldest first; a version hidden(parent, db) leaves out is none of them."""
+    wanted = set(evidence_ids)
+    with ws.store.read() as db:
+        versions = {v['id']: v for v in ws.store.list('feedback', project, db=db)}
+        cite = [i for i in sorted(versions, key=lambda i: (versions[i]['created_at'], i))
+                if wanted & {p['id'] for p in versions[i].get('parents', [])}
+                and not (hidden and any(hidden(p, db) for p in versions[i].get('parents', [])))]
+        return list(dict.fromkeys(_first(versions, i) for i in cite))
 
 
 def _first(versions, identity):
