@@ -76,7 +76,7 @@ function MemoPanel(root, host) {
   button(ui.ask, t('ask.agent'), () => ask('agent'), 'memo-button', t('tip.agent'));
   ui.status = el(ui.body, 'p', '', 'memo-status', { role: 'status' });
   ui.threads = el(ui.body, 'select', null, 'memo-threads', { 'aria-label': t('thread.choose') });
-  ui.threads.addEventListener('change', () => { state.threadId = ui.threads.value || null; state.have.thread = null; state.thread = null; show('thread'); refresh(['thread']).catch(say); });
+  ui.threads.addEventListener('change', () => { state.threadId = ui.threads.value || null; state.have.thread = null; state.thread = null; state.back = null; show('thread'); refresh(['thread']).catch(say); });
   ui.found = el(ui.body, 'div', null, 'memo-found');
   ui.thread = el(ui.body, 'div', null, 'memo-thread');
   ui.outputs = section('outputs.title', () => outputs());
@@ -148,22 +148,33 @@ function MemoPanel(root, host) {
     ui.threads.value = state.threadId || '';
   }
   function drawThread() {
-    const th = state.thread, box = clear(ui.thread);
+    const th = state.thread, box = clear(ui.thread), led = state.back && state.back.thread_id === th?.id ? state.back : null;
     if (!th) return;
+    let ledTo = null;
     for (const m of th.messages) {
       const card = el(box, 'article', null, 'memo-message memo-' + m.role);
       if (m.role === 'user') { el(card, 'p', m.text, 'memo-asked'); continue; }
       const body = el(card, 'div', null, 'memo-answer');
       host.markdown(body, m.text);
       sources(card, m.citations || []);
+      if (led && m.id === led.message_id) { ledTo = card; if ((m.answer_version || 1) !== led.answer_version) then(card, led); }
       const row = el(card, 'div', null, 'memo-row');
       button(row, host.saveLabel, async () => { say(await host.saveAnswer(await host.call('answer', { thread_id: th.id, message_id: m.id, format: host.format }))); });
       button(row, t('action.copy'), async () => { host.copy((await host.call('answer', { thread_id: th.id, message_id: m.id, format: 'markdown' })).text); say(t('done.copied')); }, 'memo-link');
       if ((m.citations || []).length) button(row, t('action.draft'), () => draft(card, m, th), 'memo-link', t('tip.draft'));
     }
+    if (led && !ledTo) then(box, led);
     if (th.busy) el(box, 'p', t('thread.busy'), 'memo-muted memo-wait');
+    if (led && led.scroll) { led.scroll = false; (ledTo || box.lastElementChild).scrollIntoView({ block: 'nearest' }); }
     const last = box.lastElementChild;
     if (last && state.jump) { state.jump = false; last.scrollIntoView({ block: 'nearest' }); }
+  }
+  /* The sentences a draft was taken from, as they were, under an answer that has changed since (or the conversation, when the
+     answer is not shown in it now). */
+  function then(parent, led) {
+    if (!led.sentences.length) return;
+    el(parent, 'p', t('thread.then'), 'memo-muted');
+    for (const s of led.sentences) el(parent, 'p', s, 'memo-quote');
   }
   function place(r) {
     return r.page ? t('place.page', { page: r.page }) : !r.line_start ? '' : r.line_end > r.line_start ? t('place.lines', { from: r.line_start, to: r.line_end }) : t('place.line', { from: r.line_start });
@@ -323,22 +334,45 @@ function MemoPanel(root, host) {
     if (ui.question.setSelectionRange) ui.question.setSelectionRange(ui.question.value.length, ui.question.value.length);
     if (find) return search();
   }
-  function draft(card, m, th) {
+  /* A knowledge draft of an answer, bound to the version shown. A sentence selected in the answer brings only the sources it
+     cites (connector.cite); where that is not clear (nothing selected, the words found twice, sentences without sources) none is
+     ticked, and the reader ticks what to send or cancels. */
+  async function draft(card, m, th) {
     if (card.querySelector('.memo-draft')) return;
-    const form = el(card, 'div', null, 'memo-draft'), picked = String(win.getSelection ? win.getSelection() : '').trim();
+    const version = m.answer_version || 1, picked = selected(card.querySelector('.memo-answer'));
+    const found = picked ? await host.call('cite', { thread_id: th.id, message_id: m.id, answer_version: version, text: picked })
+      : { sources: m.citations, chosen: [], places: 0, sentences: [] };
+    const form = el(card, 'div', null, 'memo-draft');
     const field = (key, value, rows) => {
       const area = el(form, 'textarea', null, 'memo-question', { rows: String(rows), placeholder: t(key), 'aria-label': t(key) });
       area.value = value;
       return area;
     };
-    const claim = field('draft.claim', picked || m.text.replace(/\[\d+\]/g, '').slice(0, 600), 3), where = field('draft.scope', '', 1), limits = field('draft.limitations', '', 1);
+    const claim = field('draft.claim', (picked || m.text.slice(0, 600)).replace(/\s*\[\d+\]/g, ''), 3), where = field('draft.scope', '', 1), limits = field('draft.limitations', '', 1);
+    const why = !picked ? 'draft.unselected' : found.places > 1 ? 'draft.places' : !found.places ? 'draft.unfound'
+      : !found.chosen.length ? 'draft.uncited' : found.sentences.length > 1 ? 'draft.sentences' : 'draft.sources';
+    el(form, 'p', t(why, { n: found.places > 1 ? found.places : found.sentences.length }), 'memo-muted');
+    const boxes = found.sources.map((c, i) => {
+      const label = el(form, 'label', null, 'memo-pick', { title: c.text.slice(0, 300) }), check = el(label, 'input', null, null, { type: 'checkbox' });
+      check.checked = found.chosen.includes(c.id);
+      el(label, 'span', '[' + (i + 1) + '] ' + c.title + (place(c) ? ' · ' + place(c) : ''));
+      return [check, c.id];
+    });
     const line = el(form, 'div', null, 'memo-row');
     button(line, t('draft.submit'), async () => {
-      await host.call('draft', { title: th.title.slice(0, 100), claim: claim.value, scope: where.value || t('draft.unstated'), limitations: limits.value || t('draft.unstated'), evidence_ids: m.citations.map(c => c.id) });
+      const ids = boxes.filter(([c]) => c.checked).map(([, id]) => id);
+      if (!ids.length) throw Error('DRAFT_EVIDENCE_REQUIRED');
+      await host.call('draft', { title: th.title.slice(0, 100), claim: claim.value, scope: where.value || t('draft.unstated'), limitations: limits.value || t('draft.unstated'),
+        evidence_ids: ids, answer: { thread_id: th.id, message_id: m.id, answer_version: version, ...(picked ? { text: picked } : {}) } });
       form.remove();
       say(t('draft.done'));
     }, 'memo-button memo-main');
     button(line, t('action.cancel'), () => form.remove(), 'memo-link');
+  }
+  /* The words the reader selected inside an answer; none when the selection reaches outside it. */
+  function selected(body) {
+    const s = win.getSelection ? win.getSelection() : null;
+    return s && s.rangeCount && body.contains(s.anchorNode) && body.contains(s.focusNode) ? String(s).trim() : '';
   }
   async function outputs() {
     const s = ui.outputs, d = mine().find(x => x.path) || mine()[0], body = clear(s.body);
@@ -353,6 +387,7 @@ function MemoPanel(root, host) {
       check.addEventListener('click', event => event.stopPropagation());
       el(head, 'span', i.title);
       host.markdown(el(part, 'div', null, 'memo-answer'), i.markdown);
+      if (i.answer) button(el(part, 'div', null, 'memo-row'), t('outputs.answer'), () => back(i.answer), 'memo-link');
       boxes.push([check, i.id]);
     }
     button(el(body, 'div', null, 'memo-row'), host.keepLabel, async () => {
@@ -360,6 +395,14 @@ function MemoPanel(root, host) {
       if (!ids.length) throw Error('OUTPUT_SELECTION_INVALID');
       say(await host.keepOutputs(d, ids));
     }, 'memo-button memo-main');
+  }
+  /* Back to the answer a draft was taken from: its conversation, scrolled to it. */
+  async function back(answer) {
+    Object.assign(state, { back: { ...answer, scroll: true }, threadId: answer.thread_id, thread: null });
+    state.have.thread = null;
+    show('thread');
+    await refresh(['threads', 'thread']);
+    if (state.threadId !== answer.thread_id) throw Error('THREAD_NOT_FOUND');
   }
   async function update() {
     say(t('update.reading'));

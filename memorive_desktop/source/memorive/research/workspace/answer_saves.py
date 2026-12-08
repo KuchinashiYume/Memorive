@@ -102,6 +102,15 @@ class AnswerSaves:
         record = self._find(self._versions(thread, message), version_id)
         return dict(_meta(record), text=record['text'], citations=record['citations'])
 
+    def at(self, thread, message, answer_version):
+        """The answer as it was at one answer_version: as it is now, or the text and citations of the version kept here."""
+        if message.get('answer_version', 1) == answer_version:
+            return message
+        kept = [v for v in self._versions(thread, message) if v.get('answer_version') == answer_version]
+        if not kept:
+            raise ValueError('ANSWER_VERSION_NOT_FOUND')
+        return dict(message, text=kept[-1]['text'], citations=kept[-1]['citations'], answer_version=answer_version)
+
     @staticmethod
     def _find(versions, version_id):
         record = next((v for v in versions if v['version_id'] == version_id), None)

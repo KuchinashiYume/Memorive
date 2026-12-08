@@ -463,6 +463,29 @@ def test_a_work_record_does_not_name_a_note_the_agent_may_not_see(desk):
     assert "title" not in evidence(other) and "读后记" in evidence(writer)["title"]
 
 
+def test_a_draft_from_an_answer_does_not_give_sentences_that_cite_a_note_to_an_agent_that_may_not_see_it(desk):
+    found = desk.ws.index.search("permeate flux 42 LMH", "default", limit=8)["results"]
+    paper, comment = next(r["id"] for r in found if r.get("material") == "document"), desk.excerpt("default")
+    thread = desk.ws.thread_create()["id"]  # an answer on the desktop: the paper's flux [1] and the reader's comment on it [2]
+    said = "The permeate flux was 42 LMH [1]. The reader thinks it is overstated [2]."
+    row = desk.ws.store.get("thread", thread)
+    row["messages"].append({"id": "answer", "role": "assistant", "text": said, "answer_version": 1,
+                            "citations": [desk.ws.index.read(i, "default") for i in (paper, comment)]})
+    desk.ws.store.put("thread", thread, "default", row)
+    link = desk.libraries["default"]["id"]
+    draft = desk.connections.companion("connector.draft", {  # taken in the Zotero panel, citing only the paper
+        "connection_id": link, "title": "Flux", "claim": "c", "scope": "s", "limitations": "l", "evidence_ids": [paper],
+        "answer": {"thread_id": thread, "message_id": "answer", "answer_version": 1, "text": "42 LMH. The reader thinks it is overstated"}})
+
+    def sentences(client=None):
+        found = (desk.call(client, "memo.outputs", connection_id=link, source_id=desk.document("default")["id"]) if client
+                 else desk.connections.outputs(link, desk.document("default")["id"]))
+        return next(i["answer"]["sentences"] for i in found["items"] if i["id"] == draft["id"])
+    both = [said[:said.index("[1]") + 4], said[said.index("The reader"):]]
+    assert sentences() == sentences(desk.client([desk.grant("default")], connections=[link])) == both
+    assert sentences(desk.client(connections=[link])) == []
+
+
 def test_the_desktop_sees_the_notes_as_before(desk):
     found = [r for r in desk.ws.index.search("通量 高估", "default", limit=8)["results"] if r.get("annotation")]
     assert found and found[0]["annotation"]["comment"] == COMMENT
