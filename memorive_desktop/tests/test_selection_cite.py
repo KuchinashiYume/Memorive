@@ -175,15 +175,41 @@ def test_a_draft_keeps_the_sentences_it_was_taken_from_and_gives_them_with_the_p
     for text, keys in (("", taken), ("  ", taken), (7, taken), ("x", dict(taken, extra=1))):
         with pytest.raises(ValueError, match="DRAFT_ANSWER_INVALID"):
             desk.call("draft", **dict(DRAFT, title="Refused"), evidence_ids=found["chosen"], answer=dict(keys, text=text))
-    # The answer edited since, then its conversation forgotten: the draft still names version 1 and what it said then.
+    # The answer edited since: the draft still names version 1 and what it said then.
     history = desk.ws.call("memo.answer_history", {"thread_id": thread, "answer_id": answer}, desktop=True)
     desk.ws.call("memo.answer_save", {"thread_id": thread, "answer_id": answer, "text": "Growth doubled [1].",
                                       "expected_version_id": history["current_version_id"]}, desktop=True)
-    desk.ws.thread_forget(thread, desk.ws.thread_get(thread)["revision"])
     paper = next(d["id"] for d in desk.call("view")["documents"]["items"] if d["title"] == "pressure")
-    shown = {i["id"]: i.get("answer") for i in desk.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
-    assert shown == {chose["id"]: dict(taken, sentences=["The pressure rose by **1.8 kPa** [2]."]), named["id"]: dict(taken, sentences=[]),
-                     plain["id"]: None, twice["id"]: dict(taken, sentences=[])}
+    shown = lambda: {i["id"]: i.get("answer") for i in desk.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
+    assert shown() == {chose["id"]: dict(taken, sentences=["The pressure rose by **1.8 kPa** [2]."]), named["id"]: dict(taken, sentences=[]),
+                       plain["id"]: None, twice["id"]: dict(taken, sentences=[])}
+    # Its conversation forgotten: the drafts still name the version, and nothing of what it said.
+    desk.ws.thread_forget(thread, desk.ws.thread_get(thread)["revision"])
+    assert shown() == {chose["id"]: dict(taken, sentences=[]), named["id"]: dict(taken, sentences=[]),
+                       plain["id"]: None, twice["id"]: dict(taken, sentences=[])}
+
+
+def test_a_forgotten_conversation_leaves_no_sentence_in_the_drafts_files(filed, tmp_path):
+    """The knowledge files of drafts taken from an answer (one waiting, one rejected) hold its sentences until its
+    conversation is forgotten, then no file does, also after the rows are made again from the files."""
+    thread, answer = filed.answered()
+    found, _ = filed.cite(thread, answer, "The pressure rose by 1.8 kPa.")
+    taken = {"thread_id": thread, "message_id": answer, "answer_version": 1}
+    waiting = filed.call("draft", **DRAFT, evidence_ids=found["chosen"], answer=dict(taken, text="rose by 1.8 kPa"))
+    rejected = filed.call("draft", **dict(DRAFT, title="Rejected"), evidence_ids=found["chosen"], answer=dict(taken, text="1.8 kPa"))
+    row = filed.ws.store.get("feedback", rejected["id"])
+    filed.ws.feedback.review(rejected["id"], expected_revision=row["revision"], proposal_hash=row["proposal_hash"], decision="reject",
+                             confirmed=True)
+    said = "rose by **1.8 kPa**"
+    holding = lambda: sorted(p.relative_to(tmp_path).as_posix() for p in (tmp_path / "data").rglob("*")
+                             if p.is_file() and "sqlite3" not in p.name and said in p.read_bytes().decode("utf-8", "replace"))
+    assert len([p for p in holding() if "/knowledge/" in p]) == 2
+    filed.ws.thread_forget(thread, filed.ws.thread_get(thread)["revision"])
+    assert holding() == []
+    assert filed.ws.store.rebuild_from_files()["problems"] == []
+    paper = next(d["id"] for d in filed.call("view")["documents"]["items"] if d["title"] == "pressure")
+    shown = {i["id"]: i.get("answer") for i in filed.call("outputs", source_id=paper)["items"] if i["kind"].startswith("KNOWLEDGE_")}
+    assert shown == {waiting["id"]: dict(taken, sentences=[]), rejected["id"]: dict(taken, sentences=[])}
 
 
 @pytest.mark.parametrize("edit", [lambda answer: "the chat of Monday", lambda answer: {k: v for k, v in answer.items() if k != "answer_version"},

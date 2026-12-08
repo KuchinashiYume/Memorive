@@ -6617,8 +6617,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "718dea4375779b8e4a6a89aeac3776ab14254fb1673629504c80a082a09f0fe1",
-      "bytes": 81134
+      "sha256": "3a8e4c8936065fed20a35ea4746982baef481b17dcc6acd5886367a5297b4ace",
+      "bytes": 81172
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
@@ -6802,8 +6802,8 @@
     },
     {
       "path": "source/memorive/research/workspace/service.py",
-      "sha256": "5ea9bd96acefa096f1dd578c86989b90e2a6946c78bef863f74f7dabe56c1a75",
-      "bytes": 51898
+      "sha256": "c3b90943c47bbf8092312b388d9a10561810a05e7623a1cefd9162ad65692955",
+      "bytes": 52686
     },
     {
       "path": "source/memorive/research/workspace/skill_bridge.py",
