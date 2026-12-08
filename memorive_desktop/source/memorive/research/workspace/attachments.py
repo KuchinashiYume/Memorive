@@ -117,6 +117,7 @@ class Attachments:
             'items': items, 'created_at': now()})
         with self.w.lock:
             self.w.futures[job_id] = self.w.pool.submit(self._prepare, job_id)
+        self.w.materials_changed(thread['project'])
         return job
 
     def _attach_one(self, thread, thread_id, value, ref):
@@ -330,12 +331,16 @@ class Attachments:
             value = dict(thread, artifact_ids=[i for i in thread.get('artifact_ids', []) if i not in artifact_ids],
                          excluded_artifact_ids=sorted(set(thread.get('excluded_artifact_ids', [])) | set(artifact_ids)))
             self.store.event('MATERIALS_REMOVED_FROM_THREAD', thread_id, {'artifact_ids': artifact_ids}, db)
-            return self.store.put('thread', thread_id, thread['project'], value, expected=expected_revision, db=db)
+            thread = self.store.put('thread', thread_id, thread['project'], value, expected=expected_revision, db=db)
+        self.w.materials_changed(thread['project'])
+        return thread
 
     def promote(self, project, artifact_id):
         """Take a file added to a conversation into the library (memo.attachment_promote; library_intake.py). Again,
         it finds the same paper and starts its card if it still waits."""
-        return self._intake().promote(self._attachment(project, artifact_id))
+        promoted = self._intake().promote(self._attachment(project, artifact_id))
+        self.w.materials_changed(project)
+        return promoted
 
     def promotion(self, project, artifact_id):
         """What became of a file taken into the library (memo.attachment_promotion); it starts nothing."""

@@ -266,7 +266,8 @@ class ResearchWorkspace:
                 'artifacts': [dict(a, material_layer=material_layer(a), source_content_hash=source_document_hash(a))
                               for a in self.store.list('artifact', project)],
                 'feedback': self.store.list('feedback', project), 'jobs': jobs, 'model_options': self.catalog(),
-                'embedding_options': self.embedding_catalog(), 'research_topic': self.topic.get(project)}
+                'embedding_options': self.embedding_catalog(), 'research_topic': self.topic.get(project),
+                'index_refresh': self.index.refreshed.get(project)}
 
     def checked_settings(self, config):
         """(the research settings with these changed, as they are now); raises what is wrong with the change. Asks for the
@@ -529,6 +530,14 @@ class ResearchWorkspace:
             self.make_vectors(identity)
         return saved
 
+    def materials_changed(self, project):
+        """After Memorive changed a project's materials (an import, a connection's papers, a removal): its folder is
+        looked over again (EvidenceIndex.refresh), files as they were are not read, and the result goes to memo.state.
+        A project without a folder has none to look over."""
+        scope = self.store.get('project', project)
+        if scope and scope.get('vault'):
+            self.index.refresh(project)
+
     def make_vectors(self, project, *, by_user=False):
         """Ask for the missing vectors of a project (piece_vectors.py says when that begins work). Only the desktop
         makes them; an agent's process uses those there are."""
@@ -714,6 +723,7 @@ class ResearchWorkspace:
                 raise ValueError('DESKTOP_LIBRARY_REQUIRED')
             result = handler(**p)
             if method == 'memo.library_add':
+                self.materials_changed(p['project'])
                 self.make_vectors(p['project'])
             return result
         if method == 'memo.capabilities':

@@ -1,7 +1,8 @@
 """The evidence index: documents cut into excerpts that answers cite by id.
 - add_library_file: a library file; the workspace keeps and cites a copy named by its hash
   (library_snapshots/)
-- refresh: the files of a project's own folder (its vault), read in place
+- refresh: the files of a project's own folder (its vault), read in place; a file whose size and time of change are as
+  when it was read is not read again. What could not be read is listed by a fixed code (REFRESH_FAILURES)
 - a PDF's excerpts carry its page and lines on the page; Markdown and text count lines through the
   file, and document processing's <!-- memorive:page:N --> markers give the page
 - read() returns an excerpt only while every file it rests on has its recorded hash. Inside
@@ -10,7 +11,7 @@
 - what a client may not see of the reader's own Zotero notes is neither read nor searched (private_notes.py)
 material_files.py says where files are and which may be read.
 """
-import collections, contextlib, contextvars, math, os, re
+import collections, contextlib, contextvars, math, os, re, time
 from pathlib import Path
 from urllib.parse import quote
 from memorive.research.workspace.material_files import DENY_DIRS,MaterialFiles,connected_path,safe_path
@@ -24,6 +25,13 @@ EXTENSIONS={'.md','.txt','.json','.pdf'}
 LAYERS={'original','cleaned','card','analysis','unknown'}
 PART_MARKER='<!-- memorive:part -->'  # a line of its own in a text of several parts (connections.py)
 EXCERPT_CHARS=1800  # an excerpt ends with the first line that brings it to this many characters
+# Why refresh could not read a file of the project folder: a password on the PDF, larger than source_bytes takes, a
+# PDF without text, in a hidden or app folder, a link or a path that leads out of the folder, not there (or the folder
+# itself), or anything else that kept it from being read.
+REFRESH_FAILURES=('ENCRYPTED','TOO_LARGE','NEEDS_OCR','HIDDEN_FOLDER','OUTSIDE_FOLDER','NOT_FOUND','UNREADABLE')
+_FAILURE_OF={'PDF_PASSWORD_REQUIRED':'ENCRYPTED','SOURCE_TOO_LARGE':'TOO_LARGE','SOURCE_REQUIRES_EXISTING_OCR':'NEEDS_OCR',
+             'SOURCE_PRIVATE_DIRECTORY':'HIDDEN_FOLDER','SOURCE_OUTSIDE_VAULT':'OUTSIDE_FOLDER',
+             'SOURCE_LINK_REJECTED':'OUTSIDE_FOLDER','SOURCE_ROOT_UNAVAILABLE':'NOT_FOUND'}
 # Files hashed in the current checking_each_file_once() block: (path, hash) -> unchanged.
 _checked=contextvars.ContextVar('evidence_files_checked',default=None)
 
@@ -54,6 +62,13 @@ def source_document_hash(artifact):
 def tokens(text):
     words=re.findall(r'[a-z0-9_]{2,}|[㐀-鿿]+',text.lower())
     return [p for w in words for p in ([w] if not re.match('[㐀-鿿]',w) else ([w] if len(w)==1 else [w[i:i+2] for i in range(len(w)-1)]))]
+
+def refresh_failure(error, path, artifact_id=None):
+    """A file (or folder) refresh could not read: why (code, of REFRESH_FAILURES), path in the project folder, its
+    material (none when it never was one) and the error as raised (detail)."""
+    code='NOT_FOUND' if isinstance(error,FileNotFoundError) else _FAILURE_OF.get(str(error),'UNREADABLE')
+    return {'code':code,'path':path,'artifact_id':artifact_id,'detail':str(error)[:100]}
+
 
 def source_bytes(path):
     path_io = windows_io_path(path)
@@ -196,7 +211,9 @@ def page_layout(folder):
 
 
 class EvidenceIndex:
-    def __init__(self,store):self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.vectors=None;self.profile_identity=None
+    def __init__(self,store):
+        self.store=store;self.files=MaterialFiles(store);self.rank_model=None;self.vectors=None;self.profile_identity=None
+        self.refreshed={}  # project -> the last refresh in this run: at, status, indexed, failures (memo.state)
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
                          material_layer='unknown', source_content_hash=None, structure_bundle=None, job_id=None):
@@ -293,20 +310,28 @@ class EvidenceIndex:
     def refresh(self, project):
         """Reads the project folder's new and changed notes; files gone become unavailable. Settings files and
         private folders are never read; what cannot be read now keeps what was read before and is listed
-        under failures.
+        under failures (refresh_failure). A file of the same size and time of change as when it was read is not read
+        again: a large folder is looked over, not read, each time the window or a change of materials asks for it.
+        The result is kept for memo.state (refreshed).
         """
         scope = self.store.get('project', project)
         if not scope:
             raise ValueError('PROJECT_NOT_FOUND')
         if not scope.get('vault'):
             raise ValueError('VAULT_REQUIRED')
-        root = Path(scope['vault']).resolve(strict=True)
-        failures, indexed, seen, unlisted = [], [], set(), []
+        try:
+            root = Path(scope['vault']).resolve(strict=True)
+        except OSError as error:  # the folder moved, or its drive is out: what was read stays as it was
+            return self._refreshed(project, 0, [refresh_failure(error, scope['vault'])])
+        failures, indexed, seen, unlisted, changed = [], [], set(), [], False
+
+        def where(path):
+            return Path(path).relative_to(root).as_posix() if Path(path).is_relative_to(root) else str(path)
 
         def not_listed(error):
             folder = Path(error.filename or root)
             unlisted.append(folder)
-            failures.append({'name': folder.name, 'code': str(error)[:100]})
+            failures.append(refresh_failure(error, where(folder)))
 
         for parent, dirs, files in os.walk(root, followlinks=False, onerror=not_listed):
             # A folder junction is a link as well: what it leads to is not the project's, or is there already.
@@ -319,17 +344,31 @@ class EvidenceIndex:
                 # A JSON file is read only when it is a card; others may hold app settings or credentials.
                 if path.suffix.lower() == '.json' and not (name.lower().endswith('.card.json') or name.lower() == 'card.json'):
                     continue
+                listed, known = where(path), None
                 try:
                     path = safe_path(root, path)
                     identity = 'art_' + digest([project, str(path.relative_to(root)).casefold()])[:32]
+                    old = self.store.get('artifact', identity)
+                    known = identity if old else None
                     try:
+                        stat = windows_io_path(path).stat()
+                        # A file changed in the last two seconds may change again within one tick of its clock (two
+                        # seconds on a FAT drive) and keep its size: it is read again the next time.
+                        recent = time.time_ns() - stat.st_mtime_ns < 2_000_000_000
+                        on_disk = {'file_size': stat.st_size, 'file_mtime_ns': None if recent else stat.st_mtime_ns}
+                        # As it was when read: read() still checks its hash before an excerpt of it is used.
+                        if old and old['state'] == 'active' and not recent and all(old.get(k) == v for k, v in on_disk.items()):
+                            seen.add(identity)
+                            indexed.append(identity)
+                            continue
                         raw = source_bytes(path)
                     except OSError:
                         seen.add(identity)
                         raise
                     raw_hash = digest(raw)
-                    old = self.store.get('artifact', identity)
                     if old and old['content_hash'] == raw_hash and old['state'] == 'active':
+                        # The same text, touched or copied over: kept, with the size and time of change it has now.
+                        self.store.put('artifact', identity, project, dict(old, **on_disk))
                         seen.add(identity)
                         indexed.append(identity)
                         continue
@@ -337,22 +376,32 @@ class EvidenceIndex:
                     seen.add(identity)
                     artifact = {'project': project, 'title': path.stem, 'path': str(path), 'root': str(root),
                                 'content_hash': raw_hash, 'state': 'active', 'kind': 'source', 'indexed_at': now(),
-                                'chunks': len(rows)}
+                                'chunks': len(rows), **on_disk}
                     with self.store.tx() as db:
                         self.store.put('artifact', identity, project, artifact, db=db)
                         replace_excerpts(db, identity, rows)
                     indexed.append(identity)
+                    changed = True
                 except (ValueError, OSError, UnicodeError) as exc:
-                    failures.append({'name': name, 'code': str(exc)[:100]})
+                    failures.append(refresh_failure(exc, listed, known))
         with self.store.tx() as db:
             for item in self.store.list('artifact', project, db=db):
-                if (item['kind'] == 'source' and item['id'] not in seen
+                if (item['kind'] == 'source' and item['state'] == 'active' and item['id'] not in seen
                         and not any(Path(item['path']).is_relative_to(folder) for folder in unlisted)):
                     self.store.put('artifact', item['id'], project, dict(item, state='unavailable'), db=db)
-            # Version and source deletion invalidate query caches and derived knowledge on every refresh.
-            scope = self.store.get('project', project, db=db)
-            self.store.put('project', project, project, dict(scope, index_epoch=scope['index_epoch'] + 1), db=db)
-        return {'status': 'PARTIAL' if failures else 'PASS', 'indexed': len(indexed), 'failures': failures, 'project': project}
+                    changed = True
+            # A version or a source gone invalidates query caches and derived knowledge; a look that found nothing
+            # changed leaves the project as it was.
+            if changed:
+                scope = self.store.get('project', project, db=db)
+                self.store.put('project', project, project, dict(scope, index_epoch=scope['index_epoch'] + 1), db=db)
+        return self._refreshed(project, len(indexed), failures)
+
+    def _refreshed(self, project, indexed, failures):
+        """The answer of refresh, kept as the project's last (memo.state, index_refresh)."""
+        status = 'PASS' if not failures else 'PARTIAL' if indexed else 'FAILED'
+        self.refreshed[project] = {'at': now(), 'status': status, 'indexed': indexed, 'failures': failures}
+        return {'status': status, 'indexed': indexed, 'failures': failures, 'project': project}
 
     def file(self, artifact_id):
         """The file of a material on this computer, for what opens it here: the window and the companions. No answer
