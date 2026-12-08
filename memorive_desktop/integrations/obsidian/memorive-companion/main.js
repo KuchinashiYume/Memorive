@@ -36,12 +36,15 @@ const MEMO_STRINGS = {
   'action.copy': ['复制', 'Copy', 'コピー'],
   'action.draft': ['提交为知识草稿', 'Submit as a knowledge draft', '知識の下書きとして提出'],
   'action.remove': ['移出', 'Remove', '外す'],
+  'action.check': ['核对数值', 'Check the numbers', '数値を確認'],
+  'action.hide': ['收起', 'Hide', '閉じる'],
   'action.askThis': ['就这段提问', 'Ask about this', 'この部分を質問'],
   'tip.update': ['重新读取已加入、有变化的资料', 'Read again what was added and has changed', '追加済みで変更のある資料を読み直します'],
   'tip.process': ['处理成卡片和分析', 'Process into cards and an analysis', 'カードと分析に処理'],
   'tip.search': ['本机检索（Enter）', 'Search this computer (Enter)', 'この PC 内を検索（Enter）'],
   'tip.ask': ['回答会产生token费用（Ctrl+Enter）', 'Answering costs tokens (Ctrl+Enter)', '回答にはトークン料金がかかります（Ctrl+Enter）'],
   'tip.agent': ['交给 Memo 里设置的 Agent，适合长任务', 'For longer work: handed to the agent set in Memo', '長い作業向け：Memo で設定したエージェントに渡します'],
+  'tip.check': ['选中回答里的一句，查它的数值在原文哪张表、哪一格', 'Select a sentence of the answer: where its numbers stand in the paper\'s tables', '回答の一文を選ぶと、その数値が原文のどの表のどのセルにあるかを調べます'],
   'tip.draft': ['送去审核', 'Send for review', '確認に送る'],
   'tip.remove': ['移出项目', 'Remove from project', 'プロジェクトから外す'],
   // asking
@@ -99,6 +102,32 @@ const MEMO_STRINGS = {
   'done.removed': ['已移出：{title}', 'Removed: {title}', '外しました：{title}'],
   'done.sent': ['已提交', 'Sent', '送信しました'],
   'done.processing': ['已开始处理，用 Memo 里保存的模型与审核设置', "Processing has begun, with Memo's saved settings", '処理を始めました。Memo の設定を使います'],
+  // the numbers of a selected sentence checked against the paper (panel.js check)
+  'check.select': ['先选中回答里的一句，再点「核对数值」', 'Select a sentence of the answer, then Check the numbers', '回答の一文を選んでから「数値を確認」を押してください'],
+  'check.title': ['核对原文', 'Checked against the paper', '原文との照合'],
+  'check.byAnswer': ['选中的字不是单独一句，或这句没标来源：按整条回答的引用查', 'The selected words are not one sentence, or it cites nothing: checked with all the sources of the answer', '選んだ文字が一文に収まらないか出典がないため、回答のすべての出典で調べました'],
+  'check.version': ['查的是第 {n} 版回答，不是现在这版', 'Checked in version {n} of the answer, not the current one', '回答の第 {n} 版で調べました（現在の版ではありません）'],
+  'check.unavailable': ['有 {n} 处引用读不到（已删、已变或没有权限）', '{n} cited excerpts cannot be read (removed, changed or not allowed)', '引用のうち {n} か所は読めません（削除、変更、または権限なし）'],
+  'check.gap.no_value': ['这句里没有数值', 'The sentence states no number', 'この文に数値はありません'],
+  'check.gap.nothing_cited': ['没有能读的引用，也没指定论文', 'No cited excerpt can be read and no paper is given', '読める引用がなく、文献も指定されていません'],
+  'check.gap.card_only': ['项目里只有卡片，没有论文正文', 'The project holds only the card, not the paper text', 'プロジェクトにはカードだけで、本文がありません'],
+  'check.matches': ['对得上', 'Matches', '一致'],
+  'check.mismatch': ['对不上', 'Does not match', '不一致'],
+  'check.located': ['找到了，句子没点名行或列', 'Found; the sentence names no row or column', '見つかりました。文は行も列も指定していません'],
+  'check.candidates': ['{n} 处都有，句子分不开', 'In {n} places the sentence does not tell apart', '{n} か所にあり、文では区別できません'],
+  'check.derived': ['原文没有，是两格之差', 'Not in the paper: the difference of two cells', '原文にはなく、2 つのセルの差です'],
+  'check.difference': ['由 {a} − {b} 得出', 'From {a} − {b}', '{a} − {b} から'],
+  'check.not_found': ['读过的正文里没有', 'Not in the text read', '読んだ本文にはありません'],
+  'check.not_read': ['读不到论文正文', 'The paper text cannot be read', '本文が読めません'],
+  'check.outside': ['表外', 'Outside a table', '表の外'],
+  'check.uncited': ['句子没引这段', 'not cited by the sentence', '文はこの部分を引用していません'],
+  'check.named': ['句子点名的格：', 'Cells the sentence names:', '文が指定するセル：'],
+  'check.mismatch.table': ['句子点的是别的表，或用了别的表表题里的条件', "The sentence names another table, or a condition of another table's caption", '文は別の表、または別の表の表題の条件を指しています'],
+  'check.mismatch.row': ['句子点名的是同表另一行', 'The sentence names another row of this table', '文はこの表の別の行を指しています'],
+  'check.mismatch.column': ['句子点名的是同表另一列', 'The sentence names another column of this table', '文はこの表の別の列を指しています'],
+  'check.otherTable': ['「{terms}」是 {table} 表题里的条件，本表没有', '“{terms}” is a condition of the caption of {table}, not of this table', '「{terms}」は {table} の表題の条件で、この表にはありません'],
+  'check.missing.page': ['没有页码', 'No page number', 'ページ番号なし'],
+  'check.missing.table': ['不在表里，或表没有表题', 'Not in a table, or the table has no caption', '表の中にないか、表に表題がありません'],
   'draft.claim': ['结论', 'Claim', '結論'],
   'draft.scope': ['适用范围', 'Scope', '適用範囲'],
   'draft.limitations': ['局限与待核实', 'Limitations', '限界・要確認事項'],
@@ -457,6 +486,7 @@ function MemoPanel(root, host) {
       button(row, host.saveLabel, async () => { say(await host.saveAnswer(await host.call('answer', { thread_id: th.id, message_id: m.id, format: host.format }))); });
       button(row, t('action.copy'), async () => { host.copy((await host.call('answer', { thread_id: th.id, message_id: m.id, format: 'markdown' })).text); say(t('done.copied')); }, 'memo-link');
       if ((m.citations || []).length) button(row, t('action.draft'), () => draft(card, m, th), 'memo-link', t('tip.draft'));
+      button(row, t('action.check'), () => check(card, m, th), 'memo-link', t('tip.check'));
     }
     if (led && !ledTo) then(box, led);
     if (th.busy) el(box, 'p', t('thread.busy'), 'memo-muted memo-wait');
@@ -663,6 +693,62 @@ function MemoPanel(root, host) {
       say(t('draft.done'));
     }, 'memo-button memo-main');
     button(line, t('action.cancel'), () => form.remove(), 'memo-link');
+  }
+  /* The numbers of a sentence selected in an answer checked against the paper's own text (connector.check_sentence): for
+     each number where it stands (table, row, column, page; the original sentence when it is out of a table), whether that
+     matches the row, column and table the sentence names, every place it could be when the sentence does not tell them
+     apart, and what is missing. Shown under the answer, where a draft is written; checking again shows the new check.
+     Each place and cell opens its excerpt. Nothing is written. */
+  const CHECKED = { matches: 'good', mismatch: 'warn', not_found: 'warn', not_read: 'warn' };
+  async function check(card, m, th) {
+    const picked = selected(card.querySelector('.memo-answer'));
+    const found = picked && await host.call('check_sentence', { thread_id: th.id, message_id: m.id, answer_version: m.answer_version || 1, text: picked });
+    const old = card.querySelector('.memo-check');
+    if (old) old.remove();
+    const box = el(card, 'div', null, 'memo-check'), head = el(box, 'div', null, 'memo-title');
+    el(head, 'span', t('check.title'), 'memo-name');
+    button(head, t('action.hide'), () => box.remove(), 'memo-link memo-quiet');
+    if (!found) { el(box, 'p', t('check.select'), 'memo-muted'); return; }
+    el(box, 'p', found.sentence, 'memo-quote');
+    const notes = [...(found.cited_by === 'answer' ? [t('check.byAnswer')] : []), ...(found.current ? [] : [t('check.version', { n: found.answer_version })]),
+      ...(found.read_scope.unavailable.length ? [t('check.unavailable', { n: found.read_scope.unavailable.length })] : []),
+      ...found.gaps.map(g => t('check.gap.' + g))];
+    for (const n of notes) el(box, 'p', n, 'memo-muted');
+    for (const v of found.values) checked(box, v);
+  }
+  function checked(box, v) {
+    const part = el(box, 'div', null, 'memo-card'), line = el(part, 'div', null, 'memo-title');
+    el(line, 'span', v.value + (v.unit || ''), 'memo-name');
+    chip(line, t('check.' + v.status, { n: v.places.length }), CHECKED[v.status]);
+    for (const p of v.places) stands(part, p);
+    for (const d of v.derived) {
+      el(part, 'p', t('check.difference', { a: d.inputs[0].value, b: d.inputs[1].value }), 'memo-muted');
+      for (const c of d.inputs) cell(part, c);
+    }
+    // The cells the sentence names, where its words would lead: beside a number found elsewhere or not at all.
+    if (v.status !== 'matches' && v.status !== 'derived' && v.named_cells.length) {
+      el(part, 'p', t('check.named'), 'memo-muted');
+      for (const c of v.named_cells) cell(part, c);
+    }
+  }
+  const caption = table => table ? table.split(/[.:：]\s/)[0].slice(0, 40) : '';
+  const opens = r => () => go({ id: r.evidence_id, content_hash: r.content_hash });
+  function stands(part, p) {
+    const at = [caption(p.table), p.row, p.column, p.page ? t('place.page', { page: p.page }) : ''].filter(Boolean).join(' · ') || t('check.outside');
+    const line = el(part, 'div', null, 'memo-row');
+    button(line, at, opens(p), 'memo-link', p.table || '');
+    if (!p.cited) el(line, 'span', t('check.uncited'), 'memo-muted');
+    const sentence = (p.ranges || []).find(r => r.role === 'sentence');
+    if (sentence) el(part, 'p', Array.from(p.text).slice(sentence.start, sentence.end).join(''), 'memo-quote');
+    // A row with more cells than its table has headings: those cells have no column name (sentence_check.py).
+    if (p.row_cells && p.row_cells.length > 1) el(part, 'p', p.row_cells.map(c => [c.column, c.value].filter(Boolean).join(' ')).join(' · '), 'memo-muted');
+    for (const k of p.mismatch || []) el(part, 'p', t('check.mismatch.' + k), 'memo-warn');
+    for (const o of p.other_tables || []) el(part, 'p', t('check.otherTable', { terms: o.terms.join(', '), table: caption(o.table) }), 'memo-warn');
+    for (const k of p.missing || []) el(part, 'p', t('check.missing.' + k), 'memo-muted');
+  }
+  function cell(part, c) {
+    const at = [caption(c.table), c.row, c.column, c.page ? t('place.page', { page: c.page }) : ''].filter(Boolean).join(' · ');
+    button(el(part, 'div', null, 'memo-row'), at + ' = ' + c.value + (c.conditions && c.conditions.length ? ' (' + c.conditions.join(', ') + ')' : ''), opens(c), 'memo-link', c.table || '');
   }
   /* The words the reader selected inside an answer; none when the selection reaches outside it. */
   function selected(body) {

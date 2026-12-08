@@ -722,6 +722,43 @@ def test_a_sentence_selected_in_an_answer_sends_only_its_sources_in_a_draft(desk
     assert ["doubted" in desk.ws.index.read(r["id"], "default")["text"] for r in made["parents"]] == [True]
 
 
+def test_the_numbers_of_a_selected_sentence_are_checked_under_the_answer(desk):
+    # Nothing selected: the check says to select a sentence. The first sentence: 1.8 stands in the coated paper's sentence on
+    # page 2, out of a table; it opens there. The second states no number. A check again shows the new one only. The third:
+    # 2.9 stands in a row with one cell more than its table has headings; that cell is shown without a column name.
+    (desk.vault / "meeting.md").write_text("# Meeting\n\nWe doubted the pressure rise of 1.8 kPa.\n\nTable 1. Pressure rise by gauge (kPa).\n\n"
+                                           "| gauge | day 1 |\n|---|---|\n| A | 1.8 |\n| B | 2.9 | 3.2 |\n", encoding="utf-8")
+    desk.bring(desk.notes, paths=["meeting.md"])
+
+    def model(**asked):
+        made = desk.model(**asked)
+        if "answer" in made["response"]:
+            made["response"]["answer"] = "The rise was 1.8 kPa per day [1]. It was doubted at the meeting [2]. Gauge B read 2.9 kPa [2]."
+        return made
+    desk.ws.model = model
+    desk.ask()
+    out = desk.plugin("obsidian", SELECT_SECOND.split("        out.second")[0] % "'meeting.md'" + """
+        view.getSelection = () => '';
+        const checking = async words => { view.getSelection = () => ({ rangeCount: 1, anchorNode: body, focusNode: body, toString: () => words });
+          await card.button('Check the numbers').click(); return card.querySelector('.memo-check'); };
+        out.none = (await checking('')).lines('memo-muted');
+        const box = await checking('The rise was 1.8 kPa per day');
+        out.first = { quote: box.lines('memo-quote'), names: box.lines('memo-name'), chips: box.lines('memo-chip'), muted: box.lines('memo-muted') };
+        await box.querySelector('.memo-card').querySelector('button').click();
+        out.opened = h.opened.slice(-1);
+        out.second = (await checking('It was doubted at the meeting')).lines('memo-muted');
+        out.boxes = card.querySelectorAll('.memo-check').length;
+        out.third = (await checking('Gauge B read 2.9 kPa')).lines('memo-muted');
+        return out;""")["out"]
+    assert out["none"] == ["Select a sentence of the answer, then Check the numbers"]
+    first = out["first"]
+    assert first["names"] == ["Checked against the paper", "1.8"] and first["chips"] == ["Found; the sentence names no row or column"]
+    assert first["quote"][0].startswith("The rise was 1.8 kPa per day") and "The pressure rise was 1.8 kPa per day." in first["quote"]
+    assert out["opened"] == ["papers/coated.pdf#page=2"]
+    assert out["second"] == ["The sentence states no number"] and out["boxes"] == 1
+    assert "day 1 2.9 · 3.2" in out["third"] and not any("null" in line for line in out["third"]), out["third"]
+
+
 def test_a_draft_leads_back_to_its_answer_and_to_its_sentences_as_they_were(desk):
     thread = two_sentences(desk)
     desk.plugin("obsidian", SELECT_SECOND % "'meeting.md'" + """

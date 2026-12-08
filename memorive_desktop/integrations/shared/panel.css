@@ -49,7 +49,7 @@
 .memo-answer ul,.memo-answer ol{margin:0 0 .5em;padding-inline-start:20px}
 .memo-answer>:last-child{margin-bottom:0}
 .memo-sources{margin:2px 0 0;padding:0;list-style:none;display:flex;flex-direction:column}
-.memo-draft{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.memo-draft,.memo-check{display:flex;flex-direction:column;gap:6px;padding-top:4px}
 .memo-section{border-top:1px solid var(--memo-line);padding-top:7px}
 .memo-section>summary{cursor:pointer;font-weight:600;font-size:12px}
 .memo-section>div{display:flex;flex-direction:column;gap:6px;padding-top:7px}

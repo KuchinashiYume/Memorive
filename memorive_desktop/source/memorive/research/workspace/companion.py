@@ -3,7 +3,8 @@ answers a whole panel without the long parts; a part the companion already has i
 stamp. Whatever a call names must belong to its connection; temporary conversations and their
 material are never given out. connector.cite tells which sentences of one version of an answer a
 reader's selection is in and which sources they cite; a draft (connector.draft) taken from an answer
-names that version and those sentences, and cites only its sources. serve() answers calls line by line (starting the program is most of a
+names that version and those sentences, and cites only its sources. connector.check_sentence checks those sentences
+against the paper's text with the excerpts they cite (paper_reading.check_sentence). serve() answers calls line by line (starting the program is most of a
 call's time) and ends soon after the last one and with the app, since moving the data folder and
 updates need every process to end.
 """
@@ -23,7 +24,7 @@ METHODS = frozenset({
     'connector.refresh', 'connector.search', 'connector.read', 'connector.outputs', 'connector.writeback_prepare',
     'connector.writeback_ack', 'connector.queue', 'connector.chat', 'connector.handoff', 'connector.draft',
     'connector.source_changed', 'connector.action_retry', 'connector.open', 'connector.answer', 'connector.update', 'connector.moved', 'connector.remove',
-    'connector.annotations', 'connector.memory_folder', 'connector.cite'})
+    'connector.annotations', 'connector.memory_folder', 'connector.cite', 'connector.check_sentence'})
 THREADS, MESSAGES, JOBS, ACTIONS = 40, 30, 12, 20  # how many a panel is given
 TEXT, QUOTE = 24000, 700  # characters of a message, of an excerpt it cites
 IDLE_SECONDS, MOST = 20, 8 * 1024 * 1024  # serve() ends when no call came for so long; characters of one call
@@ -37,9 +38,10 @@ def call(connections, method, params):
     if method == 'connector.connections':
         return {'connections': of_project(connections, p.get('project'))}
     connection = connections.connection(p.pop('connection_id'))
-    if method in {'connector.view', 'connector.state', 'connector.chat', 'connector.annotations', 'connector.cite'}:
-        return {'connector.view': view, 'connector.state': state, 'connector.chat': chat,
-                'connector.annotations': annotations, 'connector.cite': cite}[method](connections, connection, **p)
+    if method in {'connector.view', 'connector.state', 'connector.chat', 'connector.annotations', 'connector.cite',
+                  'connector.check_sentence'}:
+        return {'connector.view': view, 'connector.state': state, 'connector.chat': chat, 'connector.annotations': annotations,
+                'connector.cite': cite, 'connector.check_sentence': check_sentence}[method](connections, connection, **p)
     if method == 'connector.preview':
         return connections.preview(connection['id'], **p)
     if method == 'connector.commit':
@@ -217,6 +219,23 @@ def cite(connections, connection, thread_id, message_id, answer_version, text):
     sources = answer.get('citations') or []
     return {'answer_version': answer_version, 'current': current, 'places': places, 'sentences': [inert(c['text']) for c in sentences],
             'sources': [citation(c) for c in sources], 'chosen': [c['id'] for c in sources if c['id'] in cited]}
+
+
+def check_sentence(connections, connection, thread_id, message_id, answer_version, text):
+    """The sentences of one version of an answer that the words a reader chose are in, checked against the paper's text
+    with the excerpts those sentences cite (connector.check_sentence; paper_reading.check_sentence says what it gives).
+    Words that are not in it once are checked themselves; with them, and with sentences that cite nothing (an answer from
+    before sentences had sources), all that version's citations are read (cited_by: answer)."""
+    if not _chosen(text):
+        raise ValueError('CITE_TEXT_INVALID')
+    answer, current = _version(connections, connection, thread_id, message_id, answer_version)
+    places, sentences = _found(answer, text)
+    cited = [e['id'] for c in sentences for e in c['evidence']]
+    checked = connections.ws.paper_reading.check_sentence(
+        connection['project'], ' '.join(c['text'] for c in sentences) if sentences else text,
+        cited or [c['id'] for c in answer.get('citations') or []])
+    return dict({k: v for k, v in checked.items() if k != 'open'}, answer_version=answer_version, current=current,
+                places=places, cited_by='sentences' if cited else 'answer')
 
 
 def _chosen(text):

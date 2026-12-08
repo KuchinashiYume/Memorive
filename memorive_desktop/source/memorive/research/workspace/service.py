@@ -15,6 +15,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - paper_reading.py: a project's papers read by their cards, for those clients
 - private_notes.py: what a client may see of the reader's own Zotero highlights, comments and notes
 - entry_evidence.py: where an anchor of a card entry stands in the paper's text the project holds
+- sentence_check.py: one sentence's values read back in that text, for those clients and the connected apps
 - card_entry_index.py: a project's card entries by their parts and places, which paper_reading.py searches
 - entry_notes.py: the person's notes beside the entries of a paper's card (desktop only)
 - card_drafts.py: cards an Agent hands back, checked and admitted by the desktop as card versions

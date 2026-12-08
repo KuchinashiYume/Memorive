@@ -26,8 +26,9 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 # (memo.judgment_history) and the reason of a draft (memo.submit_draft). 1.5.0 added a project's search preferences
 # (search_preferences.py): read and previewed with 'read', changed and undone with 'preferences', which no client had
 # before; a paper search without paper_limit or excerpts_per_paper goes by them. 1.6.0 added finding a job whose answer
-# was lost (memo.job_lookup) and where a job stands (task_progress.py). 1.7.0 added the user's answer style to what
-# capabilities says (answer_style), which no method changes.
+# was lost (memo.job_lookup) and where a job stands (task_progress.py). 1.7.0 added checking one sentence against the
+# paper's text (memo.check_sentence, sentence_check.py), with the knowledge entries that cite what it read, and the
+# user's answer style to what capabilities says (answer_style), which no method changes.
 VERSION='1.7.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
@@ -89,6 +90,10 @@ SCHEMAS={
         'limit':{'type':'integer','minimum':1,'maximum':100}},['project','paper_id']),
     'memo.read_card_entry':spec(ENTRY_REF,list(ENTRY_REF)),
     'memo.read_entry_evidence':spec({**ENTRY_REF,'anchor_id':TEXT},[*ENTRY_REF,'anchor_id']),
+    'memo.check_sentence':spec({'project':TEXT,'sentence':{'type':'string','minLength':1,'maxLength':4000},
+        'evidence_ids':{'type':'array','items':TEXT,'maxItems':24,'description':'The excerpts the sentence cites; they are read first.'},
+        'paper_id':{**TEXT,'description':"A paper of the project to read the sentence's values in, beside the papers of the excerpts."}},
+        ['project','sentence']),
     'memo.search_preferences':spec({'project':TEXT},['project']),
     'memo.search_preferences_preview':spec({'project':TEXT,'changes':PREFERENCE_CHANGES,
         'query':{'type':'string','minLength':1,'maxLength':8000,'description':'Also give the papers a paper search finds before and after.'},
@@ -260,6 +265,9 @@ class DeveloperAPI:
     def temporary(self,artifact_id,db):
         """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
         return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
+    def hidden(self,parent,db):
+        """Whether an excerpt a knowledge version cited is one the client being answered may not see (memo.judgment_history)."""
+        return self.temporary(parent['artifact_id'],db) or self.private(parent['artifact_id'],'artifact',db)
     def private(self,identity,kind,db):
         """Whether this is what the client being answered may not see of the reader's own Zotero notes, or a note of them."""
         if kind=='artifact':
@@ -346,7 +354,7 @@ class DeveloperAPI:
         if 'connection_id' in p:
             connection=self.connection(c,p['connection_id'])
         # A draft that answers a hand-off is of what the user handed over.
-        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update'} or method=='memo.submit_draft' and not p.get('handoff_id'):
+        if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update','memo.check_sentence'} or method=='memo.submit_draft' and not p.get('handoff_id'):
             self.keep_temporary_material(p)
         if method=='memo.capabilities':
             return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
@@ -373,6 +381,11 @@ class DeveloperAPI:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:
             found=self.ws.paper_reading.call(method,p,owner=c['id'])
+            if method=='memo.check_sentence':  # the knowledge entries that cite what was read, their reasons a call away:
+                # the excerpts cited, and those open reads (places, the cells the sentence names, the cells a value is derived from)
+                read=found['read_scope']['cited']+[o['arguments']['evidence_id'] for o in found['open']]
+                found['history']=[{'entry_id':e,'next':{'method':'memo.judgment_history','arguments':{'project':p['project'],'entry_id':e}}}
+                    for e in judgment_history.citing(self.ws,p['project'],read,hidden=self.hidden)]
             return self.with_notes(c,p['project'],found) if method=='memo.paper_search' else found
         if method=='memo.paper_notes':
             return private_notes.paper_notes(self.ws,c,**p,owner=c['id'])
@@ -385,8 +398,7 @@ class DeveloperAPI:
         if method in WORK_SCHEMAS:
             return self.work_memory(c,method,p)
         if method=='memo.judgment_history':  # without the versions that cite what the client may not see
-            hidden=lambda parent,db:self.temporary(parent['artifact_id'],db) or self.private(parent['artifact_id'],'artifact',db)
-            return judgment_history.history(self.ws,**p,hidden=hidden)
+            return judgment_history.history(self.ws,**p,hidden=self.hidden)
         if method=='memo.job_lookup':
             # A job found is read as memo.job_status reads it, refused when its connection or project was withdrawn.
             return task_progress.lookup(self.ws,c,p['request_id'],lambda a:self.job_projection(self.own_job(c,a['id'])))
