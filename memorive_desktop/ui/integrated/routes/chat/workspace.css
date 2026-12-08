@@ -317,6 +317,18 @@
 .memo-context-details p { margin:8px 0; }
 .memo-metadata > .memo-settings-disclosure-body { padding-top:8px; }
 .memo-metadata .memo-saved-memory { margin:10px 0; }
+/* A material from the top (materials.js previewMaterial): title with a grey line of its facts, the text read from it in
+   a card with its place and the outside button, then the record sections, each closed with its gist in grey. */
+#memo-material-detail .memo-material-head{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:14px}
+#memo-material-detail .memo-material-head h4{margin:6px 0 0}
+#memo-material-detail .memo-material-gist{color:var(--desktop-text-secondary,#6E675E)}
+#memo-material-detail .memo-material-text{padding:10px 12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface-raised);margin-bottom:6px}
+#memo-material-detail .memo-material-place{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--desktop-text-secondary,#6E675E)}
+#memo-material-detail .memo-material-text pre{margin:6px 0 10px}#memo-material-detail .memo-material-text pre:last-child{margin-bottom:0}
+#memo-material-detail .memo-material-section{margin-block:0;border-bottom:1px solid var(--border-subtle)}
+#memo-material-detail .memo-material-section>summary{display:flex;align-items:center;gap:8px;min-height:40px;min-width:0}
+#memo-material-detail .memo-material-section>summary small{color:var(--desktop-text-secondary,#6E675E);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memo-material-detail .memo-material-section>summary small:last-child{flex:1}
 @media(prefers-reduced-motion:reduce){:is(#memo-chat-page,#memo-evidence-panel) summary::before { transition:none!important; }}
 
 /* Contain the chat's floating controls (accounting.css leaves room for the open bottom panel). */
