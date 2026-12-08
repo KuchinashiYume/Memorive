@@ -18,7 +18,7 @@ How the page is laid out and which colour each part takes: `LAYOUT.md` and `COLO
 - `page.html` is the page with an include line in place of each style, script and route section. It fixes the order: styles first, then the window frame with the eight route sections inside it, then the scripts. The order matters, because later rules and scripts build on earlier ones.
 - `routes/<route>/` holds what belongs to one route of the window: `markup.html` (the route's section of the page), and usually `view.js` (what it shows) and `bridge.js` (its calls to the desktop service). The routes are settings, inbox, tasks (current task), messages, sessions, library, worklog (work log) and chat (research Q&A). The research Q&A script is split by area (settings form, conversations, answers, evidence, knowledge, materials, agents): `base.js` loads first and publishes `Memorive.chatPage`, through which the parts share state and functions, and `workspace.js` loads last, starts the page and publishes `Memorive.chat`.
 - `shared/route-base.css` holds the base styles of all eight routes (research Q&A's root is `#desktop-chat-preview`). A rule that several of them share is written once inside `:is(#desktop-<route>-preview, ...) { ... }`, where `&` stands for the route's root; a rule that only one route has keeps its `#desktop-<route>-preview` prefix. For each route its rules stay in their order. `shared/toolbar-icons.css` holds the toolbar icon buttons of every route.
-- The window frame is in `page.html` once, around the routes (`#desktop-shell`): the icons, the global bar, the navigation, the bottom (accounting) panel and its resizer, the tooltip. Its parts are written under `shared/frame/` (an included file may include others). A route section brings only its own central area, right panel and that panel's resizer; the section and its root are `display: contents`, so these sit in the frame's workspace grid. `shared/window-frame.js` gives the frame its behaviour — panels, resizers, shortcuts, tooltips, switches. The sidebar and the bottom panel belong to the whole window; the right panel belongs to its route (the root's `data-right` and the width it was given), and `show()` makes the open route's right panel the window's. The size rule of the right panel is the one thing that differs by route. In `route-base.css`, a shared group whose rules also style the frame names `#desktop-shell` beside the route roots, and a frame rule for some routes only reads the open route from `.desktop-window[data-route]`.
+- The window frame is in `page.html` once, around the routes (`#desktop-shell`): the icons, the global bar, the navigation, the bottom panel (empty) and its resizer, the tooltip. Its parts are written under `shared/frame/` (an included file may include others). A route section brings only its own central area, right panel and that panel's resizer; the section and its root are `display: contents`, so these sit in the frame's workspace grid. `shared/window-frame.js` gives the frame its behaviour — panels, resizers, shortcuts, tooltips, switches. The sidebar and the bottom panel belong to the whole window; the right panel belongs to its route (the root's `data-right` and the width it was given), and `show()` makes the open route's right panel the window's. The size rule of the right panel is the one thing that differs by route. In `route-base.css`, a shared group whose rules also style the frame names `#desktop-shell` beside the route roots, and a frame rule for some routes only reads the open route from `.desktop-window[data-route]`.
 - `shared/` also holds what several routes use: the application shell (`app.js`), window chrome, controls, typography, the storage locations (`storage/`), the review and research panels.
 
 The chat route's section also carries parts of the shared window (the right panel and the empty bottom panel), because the page has always been laid out that way.
@@ -70,10 +70,10 @@ The page shows its text in Chinese, English or Japanese. Text gets there in one 
 **Messages with a key.** The window frame uses them: the navigation, the top bar, the window buttons and the close dialog. `shared/i18n.js` (`Memorive.i18n`) holds every message in the three languages, one row per key, in the order zh-CN, en-US, ja-JP:
 
 ```js
-'accounting.sync.synced': ['已同步 · {time}', 'Synced · {time}', '同期済み · {time}'],
+'frame.panel.bottom': ['底部面板', 'Bottom panel', '下部パネル'],
 ```
 
-- The frame's messages are in `shared/frame/messages.js`. A route that moves to keys gets its own `routes/<route>/messages.js`, included in `page.html` after `shared/frame/messages.js`. Keys start with the part they belong to (`frame.`, `window.`, `accounting.`, the route's name).
+- The frame's messages are in `shared/frame/messages.js`. A route that moves to keys gets its own `routes/<route>/messages.js`, included in `page.html` after `shared/frame/messages.js`. Keys start with the part they belong to (`frame.`, `window.`, the route's name).
 - In markup, `data-i18n="key"` sets the element's text, and `data-i18n-aria-label`, `data-i18n-aria-description`, `data-i18n-aria-valuetext`, `data-i18n-title`, `data-i18n-tip` (for `data-desktop-tip`), `data-i18n-placeholder` and `data-i18n-label` set an attribute. Keep the Chinese text in the markup as well: `<span data-i18n="frame.nav.inbox">收件箱</span>`.
 - In a script, `Memorive.i18n.set(element, key, values, attribute)` writes the same attributes, so the text changes with the language. `Memorive.i18n.text(key, values)` returns the text for something shown once, such as a tooltip or a screen-reader announcement.
 - Values are named: `{ time: '12:30' }`. A value `{ key, values }` is a message itself and follows the language too, as the route name in `'Memorive {route}'` does.
@@ -111,7 +111,7 @@ loading placeholder (`Memorive.decorations.trackCall` in `shared/decorations.js`
 promise is rejected with `DESKTOP_SERVICE_NOT_CONNECTED`. A route bridge wraps it only to add what is its own, such
 as a request number or a receipt event.
 
-`ProductApi.call` (`memorive/desktop/api/product_api.py`) passes the method to the part of the app that owns it. The method names start with their area (`settings.`, `inbox.`, `current_task.`, `messages.`, `sessions.`, `library.`, `work_log.`, `accounting.`, `local_models.`, `memo.` for research Q&A, ...); the names each area accepts are listed in `memorive/desktop/api/common.py`. To add a method, add it to its set there and to the controller that runs it.
+`ProductApi.call` (`memorive/desktop/api/product_api.py`) passes the method to the part of the app that owns it. The method names start with their area (`settings.`, `inbox.`, `current_task.`, `messages.`, `sessions.`, `library.`, `work_log.`, `local_models.`, `memo.` for research Q&A, ...); the names each area accepts are listed in `memorive/desktop/api/common.py`. To add a method, add it to its set there and to the controller that runs it.
 
 The window's own actions are methods of `ProductApi` that the page calls by name,
 `window.pywebview.api.<method>(...)`: they open a file picker, Explorer or another window, or work on the window
@@ -162,7 +162,7 @@ Scripts talk to each other through what they publish in `window.Memorive` (each 
 
 | Event | Sent by | Listened to by |
 | --- | --- | --- |
-| `desktop-integrated-route` (the route was shown) | `shared/app.js` | the inbox, current-task, messages, library and work log bridges, `shared/research.js`, `shared/accounting.js`, `shared/decorations.js`, `routes/chat/workspace.js` |
+| `desktop-integrated-route` (the route was shown) | `shared/app.js` | the inbox, current-task, messages, library and work log bridges, `shared/research.js`, `shared/decorations.js`, `routes/chat/workspace.js` |
 | `desktop:right-button` (the right panel button or Ctrl+Alt+B, sent to the open route's root; cancelling it stops the default toggle) | `shared/window-frame.js` | `routes/messages/view.js`, `routes/settings/model-picker.js`, `routes/tasks/view.js`, and `shared/research.js` for its side pane |
 | `desktop:side-pane` (a side pane opened or closed; the route's root says so in `data-side-pane`) | `shared/research.js` | `shared/window-frame.js` |
 | `desktop:inspector-closed` (a right panel was closed) | `shared/controls.js` | the inbox, library, messages and work log bridges, `shared/structure-review.js` |
@@ -170,7 +170,6 @@ Scripts talk to each other through what they publish in `window.Memorive` (each 
 | `desktop:settings-category-changed`, `desktop:settings-mode-changed`, `desktop:settings-mode-scope-changed`, `desktop:workflow-model-selected` | `routes/settings/model-picker.js` | the settings scripts, `routes/chat/workspace.js` |
 | `desktop:workflow-config-updated` | `routes/settings/settings.js` | `routes/tasks/view.js` |
 | `desktop:browser-companion-updated` | `routes/sessions/bridge.js` | `routes/settings/settings.js` |
-| `desktop:display-currency-changed` | `shared/accounting.js` | `shared/accounting.js` |
 | `desktop:current-task-production-mode`, `-production-bindings`, `-refinement-bindings`, `-override-state` | `routes/tasks/bridge.js` | `routes/tasks/view.js` |
 | `desktop:session-refinement-task-updated` | `routes/sessions/bridge.js` | `routes/tasks/bridge.js` |
 | `desktop:open-session` | `routes/inbox/bridge.js` | `routes/sessions/view.js` |

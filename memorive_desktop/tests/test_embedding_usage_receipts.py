@@ -1,12 +1,9 @@
 import json
-from datetime import datetime, timezone
 from io import BytesIO
 from types import SimpleNamespace
 
-from memorive.desktop.accounting.product_controller import AccountingProductController
 from memorive.models.validation import embeddings
 from memorive.models.validation.runner import LiveModelValidationRunner
-from tests.test_accounting_integration import LocalModels, _rates, _settings, _write
 
 
 def test_local_embedding_receipt_counts_input_without_generated_tokens(tmp_path, monkeypatch):
@@ -33,30 +30,3 @@ def test_local_embedding_receipt_counts_input_without_generated_tokens(tmp_path,
     assert result["status"] == "PASS"
     assert result["execution_receipt"]["token_usage"] == {"prompt_tokens": 8, "completion_tokens": 0}
 
-
-def test_accounting_recovers_missing_embedding_usage_without_adding_requests(tmp_path):
-    exam = tmp_path / "exam"
-    ledger = exam / "model_call_ledger"
-    stamp = datetime.now(timezone.utc).isoformat()
-    for job, logical, physical in [("older", 0, 13), ("current", 7, 7)]:
-        call = f"call-{job}"
-        check = f"check-{job}"
-        receipt = {"schema_version": "SettingsEmbeddingExecutionReceipt-v1", "execution_id": job,
-                   "physical_call_ids": [check, call, "unrelated", "unreadable-usage", call], "token_usage": {"prompt_tokens": logical, "completion_tokens": 0}}
-        _write(ledger / "executions" / f"{job}.post.json", {"execution_id": job, "profile_ref": "local:ollama:qwen",
-               "status": "PASS", "recorded_at": stamp, "execution_receipt": receipt})
-        _write(ledger / "transport" / f"{call}.post.json", {"execution_id": job, "http_method": "POST",
-               "token_usage": {"prompt_tokens": physical}})
-        _write(ledger / "transport" / f"{check}.post.json", {"execution_id": job, "http_method": "GET"})
-    _write(ledger / "transport/unrelated.post.json", {"execution_id": "other", "http_method": "POST",
-           "token_usage": {"prompt_tokens": 99}})
-    _write(ledger / "transport/unreadable-usage.post.json", {"execution_id": "older", "http_method": "POST",
-           "token_usage": "unknown"})
-    controller = AccountingProductController(settings_provider=_settings, local_model_registry=LocalModels(),
-        rates_provider=_rates, exam_root=exam, core_root=tmp_path / "core")
-    projection = controller.call("accounting.get_projection_v3", {
-        "scope": "ALL", "current_job_id": None, "time_range": "7D", "model_profile_ref": "ALL",
-        "preferred_currency": "USD", "group_by": "MODEL_PROFILE"})
-    assert projection["attempt_count"] == 2
-    assert projection["tokens"]["input"] == 20
-    assert projection["tokens"]["output"] == 0

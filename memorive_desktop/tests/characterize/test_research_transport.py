@@ -17,7 +17,7 @@ from pathlib import Path
 
 from memorive.research.discovery import transport
 from memorive.research.common import read
-from memorive.desktop.settings.metadata_transport import MetadataResponse
+from memorive.platform.public_http import MetadataResponse
 from tests.characterize.golden import check, outcome
 
 HERE = Path(__file__).parent

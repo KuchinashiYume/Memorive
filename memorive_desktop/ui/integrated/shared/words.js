@@ -461,7 +461,6 @@ Memorive.words = (() => {
     '同一期刊': ['Same journal', '同じ雑誌'],
     '同一方向': ['Same direction', '同じ方向'],
     '停止中 · 保留当前返回': ['Stopping · what came back is kept', '停止中 · 返ってきた内容は保持'],
-    '本地 · ¥0': ['Local · ¥0', 'ローカル · ¥0'],
     '等待进度': ['Waiting', '待機中'],
     '复制失败，请打开文件夹': ['Copying failed; open the folder', 'コピーできません。フォルダーを開いてください'],
     '路径已复制': ['Path copied', 'パスをコピーしました'],

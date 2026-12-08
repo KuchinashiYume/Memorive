@@ -15,7 +15,7 @@
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
-      "sha256": "f7828c29f14be0542e0df4c4aff294bfb6f7995264a16e0072ecac2013dcd202"
+      "sha256": "6b618cbb2b6ce37eb7dda77378bf6eb81d793a9853c73b0d6b975d8869f7b627"
     },
     {
       "source": "memorive_desktop/product/desktop/PDFJS-LICENSE.txt",
@@ -131,26 +131,6 @@
       "source": "memorive_desktop/product/desktop/help/zh-CN/manual.pdf",
       "destination": "help/zh-CN/manual.pdf",
       "sha256": "bcfb9cd7a6dee29f0ce5d62d9b87d2d97ed63438ffc9e00c159361446feca86e"
-    },
-    {
-      "source": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
-      "destination": "contracts/accounting/AccountingPanelProductMethod-v3.json",
-      "sha256": "59fd542279e8603e7d9bfd4f2dc7802123846e1edd0c0074e4d2268efd7edae4"
-    },
-    {
-      "source": "memorive_desktop/contracts/accounting/AccountingPanelProjection-v3.schema.json",
-      "destination": "contracts/accounting/AccountingPanelProjection-v3.schema.json",
-      "sha256": "3f75e7c756947fbb501a24a8ef524806bffdd7a0922b21fc52c4ac46ff1ec497"
-    },
-    {
-      "source": "memorive_desktop/contracts/accounting/SharedModelCommerceContext-v1.schema.json",
-      "destination": "contracts/accounting/SharedModelCommerceContext-v1.schema.json",
-      "sha256": "f5c3a67b3b306479cc53dac4b4b3052bc5916c934f257fc96e22ad6b87568567"
-    },
-    {
-      "source": "memorive_desktop/contracts/accounting/SharedModelCommerceContextBinding-v1.json",
-      "destination": "contracts/accounting/SharedModelCommerceContextBinding-v1.json",
-      "sha256": "700ca0d6e7b2b808c18f295cf5409218271e3e517099d80e11f3f6193988f998"
     },
     {
       "source": "memorive_desktop/contracts/verification/CurrentTaskStateContract.json",

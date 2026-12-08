@@ -63,7 +63,7 @@ def main() -> int:
         MEMORIVE_DOCUMENT_PROCESSING_CHROMA_ROOT=str(folders["chroma"]),
         MEMORIVE_RUNTIME_LOG_LOG_DIR=str(folders["logs"]),
         PYTHONDONTWRITEBYTECODE="1",
-        # The page would otherwise show whatever the network answered at the time (rankings, exchange rates).
+        # The page would otherwise show whatever the network answered at the time (rankings).
         # offline/sitecustomize.py refuses connections to other computers in this process and in the desktop
         # service it starts; the proxy settings send curl and urllib to a closed port on this computer.
         MEMORIVE_PAGE_CHECK_OFFLINE="1",

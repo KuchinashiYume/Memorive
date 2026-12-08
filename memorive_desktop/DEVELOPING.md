@@ -49,10 +49,10 @@ start" below).
   → the model request → scoring → score history.
   `WorkflowExams` (`memorive/exams/runner/workflow_exams.py`) plans and runs a node's exam and
   keeps the scores; it holds the model runner and sends the exam's requests through it.
-- **Exchange rates**: the service's weekly loop (`service_main.py`) → `SettingsController.refresh_exchange_rates`
-  → `settings/external_sources.py` (`refresh_due` fetches the ECB file only; the other source slots are kept
-  as settings and never fetched) → `settings/ecb_rates.py`. The usage panel converts prices with them through
-  `settings.exchange_rates` (`settings/leaderboard.py`, `exchange_rates`).
+- **Model calls per task**: the work log's task rows (`api/page_events.py`) → `memorive/desktop/work_log/call_counts.py`
+  (`JobCallCounts` reads the call ledger, the tasks' own call files, the settings' checks and the exams, and
+  counts one call once). Nothing shows costs or token totals; the call ledger and price evidence are kept
+  (`memorive/models/calls/ledger.py`, `memorive/models/pricing.py`).
 - **Discovery and reports**: the window (`research.*`, `ai.*`, `home.*`)
   or a schedule → `memorive/research` (`runtime.py` runs discovery and reports, `briefing/` the AI
   briefing, `home.py` the home page summary) with
@@ -90,7 +90,7 @@ places still reach across areas; these are the places to untangle when that code
 
 | Area | Packages |
 | --- | --- |
-| Desktop: window, service, panels | `memorive/desktop` (`api/` ProductApi, `settings/`, `service/`, `assistant/`, `current_task/`, `messages/`, `work_log/`, `accounting/`, `test_console/`, `harness/` an integration harness run by hand, `release_links.py`; its docstring lists each part) |
+| Desktop: window, service, panels | `memorive/desktop` (`api/` ProductApi, `settings/`, `service/`, `assistant/`, `current_task/`, `messages/`, `work_log/`, `test_console/`, `harness/` an integration harness run by hand, `release_links.py`; its docstring lists each part) |
 | Documents | `memorive/documents` (`inbox/`, `processing/` with `registration.py` for paper IDs, `library/`, `registry/` the artifact registry, `front_matter.py`; `workflow/`, `card_distillation/`, `card_review/`, `card_states/`, `data_review/`; its docstring lists each part) |
 | Research | `memorive/research/workspace`, `memorive/research` (`runtime.py` and the files next to it, `briefing/`), `memorive/research/discovery`, `memorive/research/recommendations`, `memorive/research/reports`, `memorive/research/analysis`, `memorive/research/opportunities`, `memorive/research/retrieval`, `memorive/research/ranking`, `memorive/research/knowledge_feedback` (knowledge drafts) |
 | Sessions | `memorive/sessions` (`controller.py`, `archive/`, `companion/`, `refinement/`; its docstring lists each part) |

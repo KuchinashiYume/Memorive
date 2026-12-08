@@ -12,10 +12,10 @@ from memorive.desktop.settings.service_adapter import SettingsServiceAdapter, SE
 from memorive.desktop.settings.store import SettingsStore
 
 
-def controller(root, transport=None):
+def controller(root):
     store = SettingsStore(root / "profile", default_factory=lambda: default_settings(
         workspace_root=str(root), artifact_root=str(root)))
-    sources = ExternalDataSources(root / "profile/external_data", transport=transport, environment={})
+    sources = ExternalDataSources(root / "profile/external_data", environment={})
     return SettingsController(store=store, credentials=CredentialReferenceManager(),
         capabilities=CapabilityProjection([], revision="external-test"), directory_policy=DirectoryPolicy([root]),
         external_data_sources=sources)
@@ -52,9 +52,10 @@ def test_endpoint_replacement_does_not_inherit_old_credentials_or_cache(tmp_path
 
 def test_new_methods_are_in_all_packaged_bridge_allowlists():
     root = Path(__file__).resolve().parents[1]
-    for method in ("settings.external_sources_get", "settings.external_sources_save", "settings.exchange_rates"):
+    for method in ("settings.external_sources_get", "settings.external_sources_save"):
         assert method in SETTINGS_METHODS
         assert method in (root / "source/memorive/desktop/api/common.py").read_text(encoding="utf-8")
+    assert "settings.exchange_rates" not in SETTINGS_METHODS  # the usage panel and its rates are gone
 
 
 def test_os_lock_and_revision_protect_separate_controller_instances(tmp_path):
@@ -118,10 +119,9 @@ def test_corrupt_external_configuration_does_not_block_internal_settings(tmp_pat
     assert state["external_data_sources"]["status"] == "UNAVAILABLE"
 
 
-def test_a_corrupt_rate_file_is_not_used(tmp_path):
+def test_a_corrupt_saved_rate_file_is_listed_as_invalid(tmp_path):
     c = controller(tmp_path)
     folder = c.external_data_sources.root / "snapshots/exchange-rates"
     folder.mkdir(parents=True)
     (folder / "20260101T000000000000Z-0.json").write_text('{}', encoding="utf-8")
     assert c.external_sources_get()["sources"][3]["status"] == "CACHE_INVALID"
-    assert c.exchange_rates()["fx"] is None

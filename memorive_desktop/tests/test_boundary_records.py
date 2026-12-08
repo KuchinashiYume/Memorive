@@ -1,5 +1,5 @@
 """Records that cross a boundary: cancel frames from the desktop window, commands from the test
-console, effects queued for sending, model usage rows, research interaction events and the
+console, effects queued for sending, research interaction events and the
 folder a paper is stored in.
 """
 from __future__ import annotations
@@ -7,7 +7,6 @@ from __future__ import annotations
 import pytest
 
 from memorive.platform.naming import TITLE_MAX
-from memorive.desktop.accounting.projection import _normalize as accounting_row
 from memorive.platform.jobs.durable_store import DurableJobStore, _require_secret_free
 from memorive.desktop.service.errors import ProtocolViolation, SchemaIncompatible
 from memorive.desktop.service.protocol import CANCEL_SCHEMA, PROTOCOL_VERSION, validate_cancel
@@ -135,60 +134,6 @@ def test_field_names_that_only_mention_secrets_pass(payload):
 def test_a_receipt_carrying_a_secret_field_is_refused():
     with pytest.raises(ValueError, match="SENSITIVE_OUTBOX_FIELD_FORBIDDEN:receipt.response.token"):
         _require_secret_free({"response": {"token": "x"}}, "receipt")
-
-
-# Model usage rows
-
-def _usage(**changes):
-    value = {"attempt_id": "a1", "occurred_at": "2026-11-15T01:00:00Z", "job_id": "job-1", "profile_ref": "p1",
-             "profile_kind": "API", "provider_label": "Provider", "model_label": "Model", "model_id": "model",
-             "outcome": "SUCCEEDED", "tokens_input": 10, "tokens_output": 5, "tokens_reasoning": 2,
-             "cost_status": "ACTUAL", "cost_value": "0.01", "currency": "usd", "source_kind": "ACCOUNTING_ENVELOPE"}
-    value.update(changes)
-    return value
-
-
-def test_a_usage_row_is_normalized():
-    row = accounting_row(_usage())
-    assert (row["currency"], str(row["cost_value"]), row["occurred_at"].isoformat()) == (
-        "USD", "0.01", "2026-11-15T01:00:00+00:00")
-    unassessed = accounting_row(_usage(cost_status="NOT_ASSESSED", cost_value="unknown", currency=None))
-    assert (str(unassessed["cost_value"]), unassessed["currency"]) == ("0", None)
-
-
-@pytest.mark.parametrize("changes, code", [
-    ({"extra": 1}, "ACCOUNTING_ATTEMPT_KEY_SET_INVALID"),
-    ({"tokens_output": -1}, "ACCOUNTING_OUTPUT_TOKENS_INVALID"),
-    ({"tokens_output": True}, "ACCOUNTING_OUTPUT_TOKENS_INVALID"),
-    ({"tokens_output": "five"}, "ACCOUNTING_OUTPUT_TOKENS_INVALID"),
-    ({"tokens_reasoning": None}, "ACCOUNTING_REASONING_TOKENS_INVALID"),
-    ({"tokens_input": -3}, "ACCOUNTING_INPUT_TOKENS_INVALID"),
-    ({"tokens_reasoning": 6}, "ACCOUNTING_REASONING_NOT_SUBSET_OF_OUTPUT"),
-    ({"profile_kind": "BROWSER"}, "ACCOUNTING_PROFILE_KIND_INVALID"),
-    ({"outcome": "PARTIAL"}, "ACCOUNTING_OUTCOME_INVALID"),
-    ({"cost_status": "GUESSED"}, "ACCOUNTING_COST_STATUS_INVALID"),
-    ({"source_kind": "SCREEN_SCRAPE"}, "ACCOUNTING_SOURCE_KIND_INVALID"),
-    ({"currency": "US"}, "ACCOUNTING_CURRENCY_INVALID"),
-    ({"currency": "U$D"}, "ACCOUNTING_CURRENCY_INVALID"),
-    ({"currency": ""}, "ACCOUNTING_ASSESSABLE_CURRENCY_MISSING"),
-    ({"cost_status": "ESTIMATED", "currency": None}, "ACCOUNTING_ASSESSABLE_CURRENCY_MISSING"),
-    ({"job_id": ""}, "ACCOUNTING_JOB_ID_INVALID"),
-    ({"job_id": "j" * 193}, "ACCOUNTING_JOB_ID_INVALID"),
-    ({"job_id": 7}, "ACCOUNTING_JOB_ID_INVALID"),
-    ({"occurred_at": "2026-11-15T01:00:00"}, "ACCOUNTING_TIMESTAMP_NAIVE"),
-    ({"occurred_at": "yesterday"}, "ACCOUNTING_TIMESTAMP_INVALID"),
-    ({"cost_value": "-0.01"}, "ACCOUNTING_COST_INVALID"),
-    ({"cost_value": "NaN"}, "ACCOUNTING_COST_INVALID"),
-    ({"cost_value": "about a cent"}, "ACCOUNTING_COST_INVALID"),
-])
-def test_a_usage_row_that_does_not_add_up_is_refused(changes, code):
-    with pytest.raises(ValueError) as caught:
-        accounting_row(_usage(**changes))
-    assert str(caught.value) == code
-
-
-def test_a_usage_row_without_a_job_is_kept():
-    assert accounting_row(_usage(job_id=None))["job_id"] is None
 
 
 # Research interaction events
