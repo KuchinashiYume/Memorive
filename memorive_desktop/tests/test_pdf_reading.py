@@ -119,7 +119,7 @@ def test_research_material_is_read_page_by_page(pdfs):
 
     assert read(pdfs.plain) == [(1, "Growth of strain K12.\n"), (2, "Second page.\nWith two lines.\n")]
     assert read(pdfs.figure) == [(1, "Fig. 1\n")]
-    for path, error in [(pdfs.scan, "SOURCE_REQUIRES_EXISTING_OCR"), (pdfs.locked, "SOURCE_PDF_UNREADABLE"),
+    for path, error in [(pdfs.scan, "SOURCE_REQUIRES_EXISTING_OCR"), (pdfs.locked, "PDF_PASSWORD_REQUIRED"),
                         (pdfs.damaged, "SOURCE_PDF_UNREADABLE"), (pdfs.empty, "SOURCE_PDF_UNREADABLE")]:
         with pytest.raises(ValueError, match=error):
             read(path)

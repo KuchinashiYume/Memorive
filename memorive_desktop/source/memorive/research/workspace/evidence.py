@@ -92,6 +92,8 @@ def source_pages(path, raw):
     try:
         pages = _pdf_pages(raw)
     except Exception as error:  # the PDF libraries raise errors of their own for a damaged file
+        if str(error) == 'PDF_PASSWORD_REQUIRED':
+            raise
         raise ValueError('SOURCE_PDF_UNREADABLE') from error
     if not any(text.strip() for _, text in pages):
         raise ValueError('SOURCE_REQUIRES_EXISTING_OCR')

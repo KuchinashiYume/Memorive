@@ -21,6 +21,7 @@ from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.service import ResearchWorkspace
 from memorive.research.workspace.store import digest
 from tests.modules.document_processing.made_pdf import text_pdf
+from tests.test_pdf_reader import encrypted
 
 LINE = "Growth of strain K12 was measured every hour at 25 C, 30 C and 37 C in the same medium."
 PAPER = "\n".join(f"{number:03d} {LINE}" for number in range(1, 61))  # about 5,500 characters
@@ -322,10 +323,12 @@ def test_what_could_not_be_read_has_a_fixed_code(workspace, tmp_path):
     (vault / "k12.pdf").write_bytes(b"replaced by something that is not a PDF")
     with open(vault / "large.md", "wb") as large:
         large.truncate(24 * 1024 * 1024 + 1)
+    (vault / "locked.pdf").write_bytes(encrypted(b"secret"))
     result = workspace.index.refresh(project)
     assert (result["status"], result["indexed"]) == ("PARTIAL", 1)
     assert {(f["path"], f["code"], f["artifact_id"]) for f in result["failures"]} == {
-        ("k12.pdf", "UNREADABLE", material["k12"]), ("large.md", "TOO_LARGE", None)}
+        ("k12.pdf", "UNREADABLE", material["k12"]), ("large.md", "TOO_LARGE", None),
+        ("locked.pdf", "ENCRYPTED", None)}
     assert workspace.state(project)["index_refresh"]["failures"] == result["failures"]
     # The folder itself gone (moved, its drive out): what was read stays as it was.
     vault.rename(tmp_path / "moved")
