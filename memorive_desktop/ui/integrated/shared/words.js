@@ -1065,13 +1065,6 @@ Memorive.words = (() => {
       ['{0*} · 请查看任务详情', '{0} · see the task\'s details', '{0} · タスクの詳細を確認してください'],
       ['{0*} 已禁用', '{0} is off', '{0}を無効にしました'],
     ],
-    source: [
-      ['更新 {0*} · 请先开启并保存接收外部文献', 'Update {0} · turn on and save receiving external literature first', '{0} を更新 · 先に外部文献の受信を有効にして保存してください'],
-      ['更新 {0*} · 请先配置凭据', 'Update {0} · set up the credential first', '{0} を更新 · 先に資格情報を設定してください'],
-      ['更新 {0*}', 'Update {0}', '{0} を更新'],
-      ['{0*} · 相关：{1}', '{0} · relevant: {1}', '{0} · 関連：{1}'],
-      ['{0} · 已停用', '{0} · no longer used', '{0} · 使用停止'],
-    ],
     // A label and its text: the state of a CLI template's capability (routes/settings/settings.js). With the place parts,
     // 'a：b · c：d' is read label by label.
     labelled: [
