@@ -1,6 +1,7 @@
 """Version-bound local handoffs and idempotent, human-reviewed returns."""
 import re
 from memorive.research.workspace import private_notes
+from memorive.research.workspace.evidence import checking_each_file_once
 from memorive.research.workspace.store import digest,now,uid
 from memorive.research.workspace.answer_versions import project as visible_thread
 
@@ -22,7 +23,8 @@ class Handoffs:
         if scope is not None and held:
             scope=[i for i in scope if i not in held]
         topic=self.w.topic.snapshot(thread,scope,db=db,held=held)
-        unavailable={k:v for k,v in self.w.index.unavailable_derived(thread['project'],scope,db=db).items() if k not in held}
+        # A material that cannot be read now (a file not there, a connected folder on a drive taken away) is named, not handed.
+        unavailable={k:v for k,v in self.w.index.unavailable(thread['project'],scope,db=db).items() if k not in held}
         sources=[{'id':a['id'],'content_hash':a['content_hash'],'state':a['state']}
                  for a in self.store.list('artifact',thread['project'],db=db)
                  if a['id'] not in unavailable and a['id'] not in held
@@ -101,17 +103,19 @@ class Handoffs:
         thread=self.store.get('thread',pack['thread_id'],db=db)
         if not thread or thread['project']!=pack['project'] or thread.get('archived'):
             raise ValueError('HANDOFF_THREAD_CHANGED')
-        scope=self.w.attachments.scope_ids(thread,db=db)
-        if self.binding(thread,scope,db,self.held(pack.get('agent'),thread['project'],db))['version_binding']!=pack.get('version_binding'):
-            raise ValueError('HANDOFF_VERSION_CHANGED')
-        for source in pack['source_versions']:
-            first=db.execute('SELECT id FROM chunks WHERE artifact_id=? LIMIT 1',(source['id'],)).fetchone()
-            if first is None:
-                raise ValueError('HANDOFF_SOURCE_CHANGED')
-            try:
-                self.w.index.read(first['id'],pack['project'],expected_hash=source['content_hash'],db=db)
-            except (ValueError,OSError) as error:
-                raise ValueError('HANDOFF_SOURCE_CHANGED') from error
+        with checking_each_file_once():  # binding reads the files too
+            # A source handed that cannot be read any more first: the binding would only say that something changed.
+            for source in pack['source_versions']:
+                first=db.execute('SELECT id FROM chunks WHERE artifact_id=? LIMIT 1',(source['id'],)).fetchone()
+                if first is None:
+                    raise ValueError('HANDOFF_SOURCE_CHANGED')
+                try:
+                    self.w.index.read(first['id'],pack['project'],expected_hash=source['content_hash'],db=db)
+                except (ValueError,OSError) as error:
+                    raise ValueError('HANDOFF_SOURCE_CHANGED') from error
+            scope=self.w.attachments.scope_ids(thread,db=db)
+            if self.binding(thread,scope,db,self.held(pack.get('agent'),thread['project'],db))['version_binding']!=pack.get('version_binding'):
+                raise ValueError('HANDOFF_VERSION_CHANGED')
         return thread
 
     def get(self,identity,db):

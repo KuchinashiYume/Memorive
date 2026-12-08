@@ -6662,8 +6662,8 @@
     },
     {
       "path": "source/memorive/research/workspace/evidence.py",
-      "sha256": "869b03a15d8335dcdc7a214b6e48221ba379fc65f11b62dc09fa6a03a87e4bfe",
-      "bytes": 30027
+      "sha256": "26d810a2a3dae9edeeb6942a9f8b7a547d75972c227c3c59a0315e1b67c9a7b4",
+      "bytes": 30494
     },
     {
       "path": "source/memorive/research/workspace/excerpt_counts.py",
@@ -6677,8 +6677,8 @@
     },
     {
       "path": "source/memorive/research/workspace/handoffs.py",
-      "sha256": "3f96dc60b4115572d40e8577951d37f99e233706c35eff851946b3337ad25ab1",
-      "bytes": 11374
+      "sha256": "cde5ca855aca6659576666afe1807d5c8e7800983af4030e70bdadac79f77bfb",
+      "bytes": 11803
     },
     {
       "path": "source/memorive/research/workspace/headless_models.py",

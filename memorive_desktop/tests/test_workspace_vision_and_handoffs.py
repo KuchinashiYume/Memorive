@@ -160,6 +160,35 @@ def test_a_handoff_pack_names_the_hash_its_sources_had(ws, sourced):
         _validate(ws, stale)
 
 
+@pytest.mark.parametrize("gone", ["file", "folder"])
+def test_a_connected_file_that_cannot_be_reached_is_named_in_the_handoff_not_handed(ws, sourced, tmp_path, gone):
+    # A file of a connected folder that is not there now, or the whole folder (a drive taken away): the conversation is
+    # handed with the rest of its material, and the pack and the folder name what is missing.
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "kept.md").write_text("# Kept\n\nThe flask was kept at 4 C.\n", encoding="utf-8")
+    (vault / "away.md").write_text("# Away\n\nThe drive held this note.\n", encoding="utf-8")
+    connection = ws.connections.save("default", "Notes", "obsidian", str(vault))
+    preview = ws.connections.preview(connection["id"], paths=["kept.md", "away.md"])
+    ws.connections.commit(preview["id"], preview["preview_hash"])
+    with ws.store.read() as db:
+        texts = {r[0]: r[1] for r in db.execute("SELECT artifact_id, text FROM chunks WHERE text LIKE '%flask%' OR text LIKE '%drive held%'")}
+    away = {a for a, text in texts.items() if "drive held" in text or gone == "folder"}
+    if gone == "file":
+        (vault / "away.md").unlink()
+    else:
+        vault.rename(tmp_path / "vault-on-a-drive")
+    pack = ws.handoffs.create(sourced["id"], "What changed?")
+    assert {s["artifact_id"] for s in pack["unavailable_sources"]} == away
+    assert {s["id"] for s in pack["source_versions"]} == {a["id"] for a in ws.store.list("artifact", "default")} - away
+    assert _validate(ws, pack)["id"] == sourced["id"]
+    client = ws.developer.save({"name": "Agent", "enabled": True, "agent": "", "projects": ["*"], "connection_ids": [], "scopes": ["read"]})
+    result = desktop_handoff(ws, sourced["id"], "What changed?", tmp_path / "handoff", agent=client["id"])
+    assert {w["artifact_id"] for w in result["warnings"] if "artifact_id" in w} == away
+    assert result["source_count"] == len(pack["source_versions"])
+    assert ws.handoffs.validate_desktop(ws.store.get("desktop_handoff", result["id"]))["status"] == "READY"
+
+
 def test_a_handoff_exported_again_names_the_program_as_it_is_now(ws, sourced):
     # transport.json names the program: after an update the same pack could not be exported again.
     pack = ws.handoffs.create(sourced["id"], "What changed?")
