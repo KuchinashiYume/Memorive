@@ -459,9 +459,15 @@ class ResearchWorkspace:
         on the settings page (a developer client). Codex and Claude Code run here on their command line on this
         computer; any other agent, or one whose command line is not here, is handed the conversation in a folder
         instead (AGENT_HANDOFF_REQUIRED: agents.desktop_handoff with the same agent). Without agent, the agent of the
-        research settings of earlier versions. artifact_ids, withheld: the material of this one question, as with ask."""
+        research settings of earlier versions. artifact_ids, withheld: the material of this one question, as with ask;
+        for an access, what it may not read of the reader's Zotero notes is withheld too, as in its folder (handoffs.held)."""
         settings = self.settings()
         kind = self.developer.client(agent).get('agent', '') if agent is not None else settings['agent']
+        if agent is not None:
+            thread = self.store.get('thread', thread_id)
+            withheld = set(withheld) | (self.handoffs.held(agent, thread['project']) if thread else set())
+            if artifact_ids is not None:
+                artifact_ids = [i for i in artifact_ids if i not in withheld]
         if agent is not None and kind not in CLI_ADAPTERS:
             raise ValueError('AGENT_HANDOFF_REQUIRED')
         options = [o['profile_ref'] for o in self.catalog()

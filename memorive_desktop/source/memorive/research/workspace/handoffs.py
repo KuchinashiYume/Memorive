@@ -7,16 +7,20 @@ from memorive.research.workspace.answer_versions import project as visible_threa
 class Handoffs:
     def __init__(self,workspace):self.w=workspace;self.store=workspace.store
 
-    def held(self,agent,project,db):
-        """What a pack for this agent leaves out: for an access of the settings page (a developer client), the reader's
-        Zotero notes it may not read and what was made of them (private_notes.py); nothing for the user's own agents.
-        Worked out again when a pack is checked, so that no id of them is written into it."""
+    def held(self,agent,project,db=None):
+        """What a conversation handed to this agent leaves out (a pack, or the question of service.agent_dispatch): for
+        an access of the settings page (a developer client), the reader's Zotero notes it may not read and what was
+        made of them (private_notes.py); nothing for the user's own agents. Worked out again when a pack is checked, so
+        that no id of them is written into it."""
         client=agent and self.store.get('developer_client',agent,db=db)
         return private_notes.unsendable(self.w,client,project,sending=False,db=db) if client else set()
 
     def binding(self,thread,scope,db,held=()):
-        """held: material left out of the pack, with the answers that cite it or were given it (topic.snapshot)."""
+        """held: material left out of the pack, of its scope too, with the answers that cite it or were given it
+        (topic.snapshot)."""
         thread=visible_thread(thread)
+        if scope is not None and held:
+            scope=[i for i in scope if i not in held]
         topic=self.w.topic.snapshot(thread,scope,db=db,held=held)
         unavailable={k:v for k,v in self.w.index.unavailable_derived(thread['project'],scope,db=db).items() if k not in held}
         sources=[{'id':a['id'],'content_hash':a['content_hash'],'state':a['state']}
@@ -63,6 +67,7 @@ class Handoffs:
             scope=self.w.attachments.scope_ids(thread,db=db)
             held=self.held(selected_agent,thread['project'],db)
             binding=self.binding(thread,scope,db,held)
+            scope=binding['artifact_ids']
             if binding.get('unavailable_sources') and not binding['source_versions']:
                 raise ValueError('HANDOFF_NO_CURRENT_SOURCE')
             messages=self.messages(thread,scope,binding['topic_snapshot'],db)
