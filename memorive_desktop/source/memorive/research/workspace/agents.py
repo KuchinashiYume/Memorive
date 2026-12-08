@@ -71,8 +71,9 @@ def desktop_handoff(workspace, thread_id, question, root, skill=None, agent=None
     """Prepare a folder under root for an agent; returns its id, path and the prompt to paste into the
     agent. skill: the memo-research Skill folder shipped with the app, copied into the folders where the
     agents find a project's skills (None: not included). agent: the id of an agent's access on the settings
-    page (a developer client), which needs no model or app; without it, the desktop agent app of the
-    research settings of earlier versions, with the model chosen there."""
+    page (a developer client), which needs no model or app; what it may not read of the reader's Zotero notes,
+    and the answers made with them, are not in the folder (handoffs.held). Without it, the desktop agent app of
+    the research settings of earlier versions, with the model chosen there."""
     from memorive.platform.language.handoff import desktop_intro, launch_prompt
     from memorive.research.workspace.skill_bridge import transport
     settings = workspace.settings()

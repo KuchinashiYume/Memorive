@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -358,10 +359,10 @@ def asked_in(desk, thread, question, request, grants=()):
     return desk.call(client, "memo.job_status", job_id=action["id"])
 
 
-def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes(desk):
-    """Asked in a conversation of the desktop's: an answer that was given the notes (citing only the paper), and the one
-    that repeats it, are not told to the model for a client that may not send the notes; with the grant they are."""
-    private, prompts = notes_of(desk, "default"), {}
+def noting(desk, prompts):
+    """A conversation of the desktop's with two answers: one given the notes (it says the comment, citing only the paper),
+    and one asked of the paper alone that repeats it. prompts: {job id: what the model was sent}."""
+    private = notes_of(desk, "default")
 
     def write(job_id, seen):
         prompts[job_id] = json.dumps(seen, ensure_ascii=False)
@@ -375,6 +376,14 @@ def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes
     answered(desk, desk.ws.ask(thread, "What did I note about the flux?", "request-desk-1")["id"])
     paper = [a for a in desk.document("default")["artifact_ids"] if a not in private]
     answered(desk, desk.ws.ask(thread, "And the flux, again?", "request-desk-2", artifact_ids=paper)["id"])
+    return thread
+
+
+def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes(desk):
+    """Asked in a conversation of the desktop's: an answer that was given the notes (citing only the paper), and the one
+    that repeats it, are not told to the model for a client that may not send the notes; with the grant they are."""
+    private, prompts = notes_of(desk, "default"), {}
+    thread = noting(desk, prompts)
     given, repeated = [m for m in desk.ws.thread_get(thread)["messages"] if m["role"] == "assistant"]
     assert COMMENT in given["text"] and COMMENT in repeated["text"]
     assert not private & {c["artifact_id"] for m in (given, repeated) for c in m["citations"]}
@@ -407,6 +416,19 @@ def test_a_follow_up_on_the_previous_answer_shows_nothing_of_the_notes(desk):
     check = desk.ws.answer_evidence.check(thread, noted["id"])
     found = lambda held: {r["artifact_id"] for r in desk.ws.answer_evidence.probe(thread, noted["id"], check["binding"], "methods", held=held)["results"]}
     assert private & found(()) and not private & found(private)
+
+
+def test_a_folder_handed_to_an_agent_leaves_out_the_notes_it_may_not_read(desk, tmp_path):
+    """A conversation handed to an Agent's access from the desktop: without a grant to read the notes, its folder has
+    neither them nor the answers that were given them, and stays valid; with the grant it has both."""
+    from memorive.research.workspace.agents import desktop_handoff
+    thread = noting(desk, {})
+    for n, (grants, told) in enumerate((((), False), ((desk.grant("default"),), True))):
+        made = desktop_handoff(desk.ws, thread, "Check the flux.", tmp_path / f"handoff-{n}", agent=desk.client(grants)["id"])
+        text = "".join(p.read_bytes().decode("utf8", "replace") for p in Path(made["path"]).rglob("*") if p.is_file())
+        assert (COMMENT in text) is told and ("读后记" in text) is told
+        assert "at 1 bar" in text
+        assert desk.ws.handoffs.validate_desktop(desk.ws.store.get("desktop_handoff", made["id"]))["status"] == "READY"
 
 
 # what the reader's own is: where it came from

@@ -1,18 +1,28 @@
 """Version-bound local handoffs and idempotent, human-reviewed returns."""
 import re
+from memorive.research.workspace import private_notes
 from memorive.research.workspace.store import digest,now,uid
 from memorive.research.workspace.answer_versions import project as visible_thread
 
 class Handoffs:
     def __init__(self,workspace):self.w=workspace;self.store=workspace.store
 
-    def binding(self,thread,scope,db):
+    def held(self,agent,project,db):
+        """What a pack for this agent leaves out: for an access of the settings page (a developer client), the reader's
+        Zotero notes it may not read and what was made of them (private_notes.py); nothing for the user's own agents.
+        Worked out again when a pack is checked, so that no id of them is written into it."""
+        client=agent and self.store.get('developer_client',agent,db=db)
+        return private_notes.unsendable(self.w,client,project,sending=False,db=db) if client else set()
+
+    def binding(self,thread,scope,db,held=()):
+        """held: material left out of the pack, with the answers that cite it or were given it (topic.snapshot)."""
         thread=visible_thread(thread)
-        topic=self.w.topic.snapshot(thread,scope,db=db)
-        unavailable=self.w.index.unavailable_derived(thread['project'],scope,db=db)
+        topic=self.w.topic.snapshot(thread,scope,db=db,held=held)
+        unavailable={k:v for k,v in self.w.index.unavailable_derived(thread['project'],scope,db=db).items() if k not in held}
         sources=[{'id':a['id'],'content_hash':a['content_hash'],'state':a['state']}
                  for a in self.store.list('artifact',thread['project'],db=db)
-                 if a['id'] not in unavailable and ((scope is None and a['state']=='active') or (scope is not None and a['id'] in scope))]
+                 if a['id'] not in unavailable and a['id'] not in held
+                 and ((scope is None and a['state']=='active') or (scope is not None and a['id'] in scope))]
         memories=[] if thread.get('temporary') else [{'id':m['id'],'revision':m['revision'],'hash':digest(m['text'])}
                  for m in self.store.list('memory',db=db) if m['active'] and (m['scope']=='user' or m['project']==thread['project'])]
         value={'thread_revision':thread['revision'],'selected_path_hash':thread['path_token'],'topic_snapshot':topic,'artifact_ids':scope,
@@ -51,7 +61,8 @@ class Handoffs:
             if thread.get('archived'):
                 raise ValueError('THREAD_ARCHIVED')
             scope=self.w.attachments.scope_ids(thread,db=db)
-            binding=self.binding(thread,scope,db)
+            held=self.held(selected_agent,thread['project'],db)
+            binding=self.binding(thread,scope,db,held)
             if binding.get('unavailable_sources') and not binding['source_versions']:
                 raise ValueError('HANDOFF_NO_CURRENT_SOURCE')
             messages=self.messages(thread,scope,binding['topic_snapshot'],db)
@@ -66,8 +77,8 @@ class Handoffs:
             # Local pack preparation never starts a configured ranking model.
             refs=self.w.index.legacy_lexical_search(question,thread['project'],limit=8,artifact_ids=scope)['results']
         with self.store.tx() as db:
-            self.validate(dict(project=thread['project'],thread_id=thread_id,**binding),db)
-            refs=[self.w.index.read(r['id'],thread['project'],expected_hash=r['content_hash'],db=db) for r in refs]
+            self.validate(dict(project=thread['project'],thread_id=thread_id,agent=selected_agent,**binding),db)
+            refs=[self.w.index.read(r['id'],thread['project'],expected_hash=r['content_hash'],db=db) for r in refs if r['artifact_id'] not in held]
             if scope is not None and any(r['artifact_id'] not in scope for r in refs):
                 raise ValueError('EVIDENCE_OUTSIDE_THREAD_SCOPE')
             identity=uid('handoff_')
@@ -86,7 +97,7 @@ class Handoffs:
         if not thread or thread['project']!=pack['project'] or thread.get('archived'):
             raise ValueError('HANDOFF_THREAD_CHANGED')
         scope=self.w.attachments.scope_ids(thread,db=db)
-        if self.binding(thread,scope,db)['version_binding']!=pack.get('version_binding'):
+        if self.binding(thread,scope,db,self.held(pack.get('agent'),thread['project'],db))['version_binding']!=pack.get('version_binding'):
             raise ValueError('HANDOFF_VERSION_CHANGED')
         for source in pack['source_versions']:
             first=db.execute('SELECT id FROM chunks WHERE artifact_id=? LIMIT 1',(source['id'],)).fetchone()
