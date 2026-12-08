@@ -21,6 +21,7 @@ from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.service import ResearchWorkspace
 from memorive.research.workspace.store import digest
 from tests.modules.document_processing.made_pdf import text_pdf
+from tests.test_pdf_reader import encrypted
 
 LINE = "Growth of strain K12 was measured every hour at 25 C, 30 C and 37 C in the same medium."
 PAPER = "\n".join(f"{number:03d} {LINE}" for number in range(1, 61))  # about 5,500 characters
@@ -209,7 +210,9 @@ def test_a_damaged_pdf_does_not_stop_the_folder_from_being_indexed(workspace, in
     (vault / "near" / "near.md").write_bytes(b"near, edited")
     result = workspace.index.refresh(project)
     assert (result["status"], result["indexed"]) == ("PARTIAL", 2)
-    assert result["failures"] == [{"name": "damaged.pdf", "code": "SOURCE_PDF_UNREADABLE"}]
+    # Never material, the file has no id; the window shows it by its path.
+    assert result["failures"] == [{"code": "UNREADABLE", "path": "damaged.pdf", "artifact_id": None,
+                                   "detail": "SOURCE_PDF_UNREADABLE"}]
     assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edited"
 
 
@@ -228,7 +231,7 @@ def test_a_folder_that_cannot_be_listed_now_keeps_its_material(workspace, indexe
 
     monkeypatch.setattr(os, "scandir", refuse)
     result = workspace.index.refresh(project)
-    assert (result["status"], result["indexed"], [f["name"] for f in result["failures"]]) == ("PARTIAL", 1, ["far"])
+    assert (result["status"], result["indexed"], [f["path"] for f in result["failures"]]) == ("PARTIAL", 1, ["far"])
     monkeypatch.undo()
     assert workspace.index.read(far, project)["text"] == "far as first read"
     assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edited"
@@ -246,7 +249,9 @@ def test_a_file_another_program_holds_keeps_its_material(workspace, indexed_vaul
         result = workspace.index.refresh(project)
     finally:
         kernel.CloseHandle(wintypes.HANDLE(held))
-    assert (result["status"], result["indexed"], [f["name"] for f in result["failures"]]) == ("PARTIAL", 1, ["far.md"])
+    [failure] = result["failures"]
+    assert (result["status"], result["indexed"], failure["code"], failure["path"]) == ("PARTIAL", 1, "UNREADABLE", "far/far.md")
+    assert failure["artifact_id"] == next(a["id"] for a in workspace.store.list("artifact", project) if a["title"] == "far")
     assert workspace.index.read(far, project)["text"] == "far as first read"
 
 
@@ -269,6 +274,107 @@ def test_an_unchanged_pdf_is_not_read_page_by_page_again(workspace, tmp_path, mo
     monkeypatch.setattr(evidence, "source_pages", lambda path, raw: pytest.fail("read again"))
     result = workspace.index.refresh(project)
     assert (result["status"], result["indexed"]) == ("PASS", 1)
+
+
+def settle(*paths, at=1_700_000_000):
+    """Gives files a time of change long past, as files nobody is writing have (seconds since 1970)."""
+    for path in paths:
+        os.utime(path, (at, at))
+
+
+def test_a_file_as_it_was_is_not_read_again(workspace, indexed_vault, monkeypatch):
+    # The window looks the folder over each time materials change: a large folder must not be read again each time.
+    from memorive.research.workspace import evidence
+    project, vault = indexed_vault
+    near, far = vault / "near" / "near.md", vault / "far" / "far.md"
+    settle(near, far)
+    assert workspace.index.refresh(project)["status"] == "PASS"
+    epoch = workspace.store.get("project", project)["index_epoch"]
+    read, source_bytes = [], evidence.source_bytes
+    monkeypatch.setattr(evidence, "source_bytes", lambda path: read.append(path.name) or source_bytes(path))
+    assert workspace.index.refresh(project) == {"status": "PASS", "indexed": 2, "failures": [], "project": project}
+    assert read == []
+    assert workspace.store.get("project", project)["index_epoch"] == epoch  # nothing new: answers stay as they were
+    settle(near, at=1_700_000_100)  # touched, the same text
+    workspace.index.refresh(project)
+    workspace.index.refresh(project)
+    assert read == ["near.md"]
+    near.write_bytes(b"near, edited")
+    settle(near)
+    workspace.index.refresh(project)
+    assert read == ["near.md", "near.md"]
+    assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edited"
+    # Written just now, a file may change again within one tick of its clock and keep its size and time.
+    near.write_bytes(b"near, edit 2")
+    workspace.index.refresh(project)
+    near.write_bytes(b"near, edit 3")
+    workspace.index.refresh(project)
+    assert workspace.index.read(cited(workspace, project, "near"), project)["text"] == "near, edit 3"
+
+
+def test_what_could_not_be_read_has_a_fixed_code(workspace, tmp_path):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "note.md").write_bytes(b"a note that stays readable")
+    text_pdf(vault / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
+    project = workspace.project_save("Vault", vault=str(vault))["id"]
+    workspace.index.refresh(project)
+    material = {a["title"]: a["id"] for a in workspace.store.list("artifact", project)}
+    (vault / "k12.pdf").write_bytes(b"replaced by something that is not a PDF")
+    with open(vault / "large.md", "wb") as large:
+        large.truncate(24 * 1024 * 1024 + 1)
+    (vault / "locked.pdf").write_bytes(encrypted(b"secret"))
+    result = workspace.index.refresh(project)
+    assert (result["status"], result["indexed"]) == ("PARTIAL", 1)
+    assert {(f["path"], f["code"], f["artifact_id"]) for f in result["failures"]} == {
+        ("k12.pdf", "UNREADABLE", material["k12"]), ("large.md", "TOO_LARGE", None),
+        ("locked.pdf", "ENCRYPTED", None)}
+    assert workspace.state(project)["index_refresh"]["failures"] == result["failures"]
+    # The folder itself gone (moved, its drive out): what was read stays as it was.
+    vault.rename(tmp_path / "moved")
+    result = workspace.index.refresh(project)
+    assert (result["status"], [f["code"] for f in result["failures"]]) == ("FAILED", ["NOT_FOUND"])
+    assert workspace.store.get("artifact", material["note"])["state"] == "active"
+
+
+def test_a_material_that_cannot_be_read_now_stays_that_material(workspace, tmp_path):
+    # Grown too large or given a password: it keeps its own row in the materials list, with its own code.
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "growing.md").write_bytes(b"a note that grows later")
+    text_pdf(vault / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
+    project = workspace.project_save("Vault", vault=str(vault))["id"]
+    workspace.index.refresh(project)
+    material = {a["title"]: a["id"] for a in workspace.store.list("artifact", project)}
+    with open(vault / "growing.md", "r+b") as growing:
+        growing.truncate(24 * 1024 * 1024 + 1)
+    (vault / "k12.pdf").write_bytes(encrypted(b"secret"))
+    result = workspace.index.refresh(project)
+    assert {(f["path"], f["code"], f["artifact_id"]) for f in result["failures"]} == {
+        ("growing.md", "TOO_LARGE", material["growing"]), ("k12.pdf", "ENCRYPTED", material["k12"])}
+    assert {title: workspace.store.get("artifact", identity)["state"] for title, identity in material.items()} == {
+        "growing": "active", "k12": "active"}
+
+def test_changing_materials_looks_the_project_folder_over(workspace, indexed_vault, tmp_path):
+    # The window has no refresh to press: adding a file to a conversation, or taking one out, looks the folder over.
+    project, vault = indexed_vault
+    (vault / "near" / "new.md").write_bytes(b"written while Memorive was open")
+    thread = workspace.thread_create(project)
+    note = tmp_path / "files" / "note.md"
+    note.parent.mkdir()
+    note.write_bytes(b"added to the conversation")
+    workspace.call("memo.attach_files", {"thread_id": thread["id"], "paths": [str(note)]}, desktop=True)
+    for future in list(workspace.futures.values()):
+        future.result(timeout=60)
+    sources = {a["title"]: a for a in workspace.store.list("artifact", project) if a["kind"] == "source"}
+    assert set(sources) == {"near", "far", "new"}
+    last = workspace.state(project)["index_refresh"]
+    assert (last["status"], last["indexed"], last["failures"]) == ("PASS", 3, [])
+    (vault / "near" / "new.md").unlink()
+    current = workspace.store.get("thread", thread["id"])
+    workspace.call("memo.material_remove", {"thread_id": thread["id"], "expected_revision": current["revision"],
+                                            "artifact_ids": current["artifact_ids"]}, desktop=True)
+    assert workspace.store.get("artifact", sources["new"]["id"])["state"] == "unavailable"
 
 
 def _move(tmp_path):

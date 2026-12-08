@@ -556,7 +556,9 @@ class Connections:
         errors = sum(s['status'] == 'ERROR' for s in job['steps'])
         job.update(status='PARTIAL' if 0 < errors < len(job['steps']) else ('ERROR' if errors else 'COMPLETE'),
                    elapsed_ms=job.get('elapsed_ms', 0) + round((time.monotonic() - started) * 1000), completed_at=now())
-        return self.store.put('connector_job', job['id'], job['project'], job)
+        job = self.store.put('connector_job', job['id'], job['project'], job)
+        self.ws.materials_changed(job['project'])
+        return job
 
     def retry(self, job_id):
         job = self.store.get('connector_job', job_id)
@@ -584,6 +586,7 @@ class Connections:
                 elif not current:
                     self._mark_unavailable(connection, document, 'unavailable')
                     missing.append(document['id'])
+        self.ws.materials_changed(connection['project'])
         return {'status': 'REFRESHED', 'changed': changed, 'missing': missing, 'external_calls': 0}
 
     def part_shared(self):
@@ -687,6 +690,7 @@ class Connections:
             raise ValueError('SOURCE_IDS_INVALID')
         for document in [self.document(connection, s) for s in source_ids]:
             self._mark_unavailable(connection, document, 'removed')
+        self.ws.materials_changed(connection['project'])
         return {'status': 'REMOVED', 'source_ids': source_ids}
 
     def _mark_unavailable(self, connection, document, state, blocked=None):
@@ -1113,6 +1117,7 @@ class Connections:
                     material = self.store.get('artifact', identity, db=db)
                     if material:
                         self.store.put('artifact', identity, connection['project'], dict(material, state='unavailable'), db=db)
+        self.ws.materials_changed(connection['project'])
         return {'status': 'CHANGED', 'source_ids': source_ids}
 
     def pump(self):
