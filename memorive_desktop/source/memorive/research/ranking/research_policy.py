@@ -94,34 +94,39 @@ def aggregate(signals,config,penalty=1):
 class ResearchPolicy:
     def __init__(self,store):self.store=store
 
-    def settings(self,project=None):
-        with self.store.tx() as db:
-            if project is not None and not self.store.get('project',project,db=db):
-                raise ValueError('PROJECT_NOT_FOUND')
-            global_row=self.store.get('weight_policy','global',db=db)
-            local=self.store.get('weight_policy',project,db=db) if project else None
-            row=local if local and not local.get('inherit') else global_row
-            config=as_read(copy.deepcopy((row or {}).get('config',DEFAULT)))
-            shown=local if project else global_row
-            return {'config':config,'revision':shown.get('revision',0) if shown else 0,
-                    'global_revision':(global_row or {}).get('revision',0),'project':project,'inherited':bool(project and (not local or local.get('inherit'))),
-                    'policy_hash':digest(config),'defaults':copy.deepcopy(DEFAULT),'limits':copy.deepcopy(WEIGHT_LIMITS),
-                    'relevance_limits':list(RELEVANCE_LIMITS),'presets':copy.deepcopy(PRESETS)}
+    def settings(self,project=None,db=None):
+        if db is None:
+            with self.store.tx() as db:
+                return self.settings(project,db)
+        if project is not None and not self.store.get('project',project,db=db):
+            raise ValueError('PROJECT_NOT_FOUND')
+        global_row=self.store.get('weight_policy','global',db=db)
+        local=self.store.get('weight_policy',project,db=db) if project else None
+        row=local if local and not local.get('inherit') else global_row
+        config=as_read(copy.deepcopy((row or {}).get('config',DEFAULT)))
+        shown=local if project else global_row
+        return {'config':config,'revision':shown.get('revision',0) if shown else 0,
+                'global_revision':(global_row or {}).get('revision',0),'project':project,'inherited':bool(project and (not local or local.get('inherit'))),
+                'policy_hash':digest(config),'defaults':copy.deepcopy(DEFAULT),'limits':copy.deepcopy(WEIGHT_LIMITS),
+                'relevance_limits':list(RELEVANCE_LIMITS),'presets':copy.deepcopy(PRESETS)}
 
-    def save(self,config,expected_revision,project=None,inherit=False):
+    def save(self,config,expected_revision,project=None,inherit=False,db=None):
+        """With db: written in that transaction, and nothing is returned."""
+        if db is None:
+            with self.store.tx() as db:
+                self.save(config,expected_revision,project,inherit,db)
+            return self.settings(project)
         if type(inherit) is not bool or (inherit and not project):
             raise ValueError('WEIGHT_SETTINGS_INVALID')
         config=validate(config,enforce_limits=not inherit)
-        with self.store.tx() as db:
-            if project is not None and not self.store.get('project',project,db=db):
-                raise ValueError('PROJECT_NOT_FOUND')
-            key=project or 'global'
-            old=self.store.get('weight_policy',key,db=db)
-            value={'config':config,'inherit':inherit,'changed_at':now(),'policy_hash':digest(config)}
-            row=self.store.put('weight_policy',key,project or '',value,expected=expected_revision,db=db)
-            self.store.put('weight_policy_history',key+':'+str(row['revision']),project or '',dict(value,previous_hash=(old or {}).get('policy_hash')),expected=0,db=db)
-            self.store.event('DECISION_LOG_WEIGHT_POLICY_CHANGED',key,{'old_hash':(old or {}).get('policy_hash'),'new_hash':value['policy_hash'],'revision':row['revision']},db)
-        return self.settings(project)
+        if project is not None and not self.store.get('project',project,db=db):
+            raise ValueError('PROJECT_NOT_FOUND')
+        key=project or 'global'
+        old=self.store.get('weight_policy',key,db=db)
+        value={'config':config,'inherit':inherit,'changed_at':now(),'policy_hash':digest(config)}
+        row=self.store.put('weight_policy',key,project or '',value,expected=expected_revision,db=db)
+        self.store.put('weight_policy_history',key+':'+str(row['revision']),project or '',dict(value,previous_hash=(old or {}).get('policy_hash')),expected=0,db=db)
+        self.store.event('DECISION_LOG_WEIGHT_POLICY_CHANGED',key,{'old_hash':(old or {}).get('policy_hash'),'new_hash':value['policy_hash'],'revision':row['revision']},db)
 
     def metadata(self,project,artifact_id):
         settings=self.settings(project)

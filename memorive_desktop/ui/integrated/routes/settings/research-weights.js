@@ -52,7 +52,7 @@
    codeText='',
    saving=false,
    vectorTimer=0;
- const messages={WEIGHT_TOTAL_REQUIRED:'权重合计需要为 100%',WEIGHT_RANGE_INVALID:'权重超出允许范围',WEIGHT_RELEVANCE_RANGE_INVALID:'相关性权重合计需要在 60%–85% 之间',WEIGHT_SETTINGS_INVALID:'请检查配置中的字段与数值',WEIGHT_PROFILE_INVALID:'请使用已配置的模型',WEIGHT_RELEVANCE_REQUIRED:'请保留相关性权重',REVISION_CONFLICT:'设置已变化，请重新载入后修改'};
+ const messages={PREFERENCE_CHANGES_INVALID:'请检查配置中的字段与数值',WEIGHT_TOTAL_REQUIRED:'权重合计需要为 100%',WEIGHT_RANGE_INVALID:'权重超出允许范围',WEIGHT_RELEVANCE_RANGE_INVALID:'相关性权重合计需要在 60%–85% 之间',WEIGHT_SETTINGS_INVALID:'请检查配置中的字段与数值',WEIGHT_PROFILE_INVALID:'请使用已配置的模型',WEIGHT_RELEVANCE_REQUIRED:'请保留相关性权重',REVISION_CONFLICT:'设置已变化，请重新载入后修改'};
  const status=(msg,error=false)=>{
    const n=q('#memo-weights-status');
    n.textContent=t(msg);
@@ -62,6 +62,40 @@
  const error=e=>status(messages[e.message]||'操作未完成，请重试',true),
    sync=()=>Memorive.settingsBridge?.syncSaveState();
  const inherited=()=>!!scope&&q('#memo-weight-inherit').checked;
+ // A project's paper search (memo.search_preferences): its numbers are changed here in the advanced mode and saved with
+ // the weights; a number set back to what the project inherits inherits again. The developer mode shows what is saved,
+ // and the normal mode of Research Chat (research-settings/modes.js) the same line as here.
+ let papers=null;
+ const paperDrafts=new Map(),
+   PAPER_FIELDS={paper_limit:'#memo-paper-limit',excerpts_per_paper:'#memo-paper-excerpts'};
+ const paperState=(element,values)=>Memorive.i18n.set(element,values.use_recent_interests.value?'rs.papers.state.interests':'rs.papers.state',
+   {papers:values.paper_limit.value,excerpts:values.excerpts_per_paper.value,preset:{key:'rs.papers.preset.'+(values.preset.value||'custom')}});
+ function drawPapers(){
+  if(!scope||!papers)return;
+  const changes=paperDrafts.get(scope)||{},
+    values=Object.fromEntries(Object.entries(papers.values).map(([field,shown])=>[field,field in changes?{...shown,value:changes[field]??shown.inherited}:shown])),
+    own='preset' in changes?changes.preset:papers.values.preset.source==='project'?papers.values.preset.value:null;
+  for(const [field,id] of Object.entries(PAPER_FIELDS))if(document.activeElement!==q(id))q(id).value=values[field].value;
+  paperState(q('#memo-paper-state'),values);
+  paperState(q('#memo-paper-state-code'),papers.values);
+  q('#memo-paper-preset').hidden=!own;
+  if(own)Memorive.i18n.set(q('#memo-paper-preset span'),'rs.papers.preset.own',{preset:{key:'rs.papers.preset.'+own}});
+  q('#memo-paper-code').textContent=JSON.stringify(Object.fromEntries(Object.entries(papers.values).map(([field,shown])=>[field,{value:shown.value,source:shown.source}])),null,2);
+ }
+ function paperChange(field,value){
+  const changes={...paperDrafts.get(scope)},shown=papers.values[field];
+  if(value===(shown.source==='project'?shown.value:null))delete changes[field];else changes[field]=value;
+  if(Object.keys(changes).length)paperDrafts.set(scope,changes);else paperDrafts.delete(scope);
+  status('');
+  drawPapers();
+  sync();
+ }
+ for(const [field,id] of Object.entries(PAPER_FIELDS))q(id).addEventListener('input',e=>{
+  if(!e.target.checkValidity()){status(messages.PREFERENCE_CHANGES_INVALID,true);sync();return;}
+  const number=Number(e.target.value);
+  paperChange(field,number===papers.values[field].inherited?null:number);
+ });
+ q('#memo-paper-preset-clear').onclick=()=>paperChange('preset',null);
  const valueValid=(c,inherit=false)=>{
   if(!c||Object.keys(c).sort().join()!==Object.keys(entry.defaults).sort().join())return false;
   if(!inherit&&!Memorive.weightControls.valid(c.weights,entry.limits,entry.relevance_limits))return false;
@@ -238,7 +272,7 @@
   Memorive.settingsBridge?.renderCodeEditor({input,highlight:q('#memo-weight-code-highlight'),lines:q('#memo-weight-code-lines')});
  }
  function modeView(){
-  for(const item of page.querySelectorAll('[data-weight-mode]'))item.hidden=item.dataset.weightMode!==mode;
+  for(const item of page.querySelectorAll('[data-weight-mode]'))item.hidden=item.dataset.weightMode!==mode||item.dataset.weightScope==='project'&&!scope;
   if(draft&&mode==='developer')renderCode();
  }
  function render(){
@@ -264,6 +298,7 @@
   q('#memo-weight-editable').disabled=inherited();
   renderPresets();
   total();
+  drawPapers();
   modeView();
  }
  async function load(newScope=scope){
@@ -274,8 +309,10 @@
   data=fresh;
   const selectedScope=scope,
     saved=drafts.get(scope),
-    policy=saved?.entry||await call('memo.weight_settings',{project:scope||null});
+    policy=saved?.entry||await call('memo.weight_settings',{project:scope||null}),
+    found=scope?await call('memo.search_preferences',{project:scope}):null;
   if(epoch!==loadEpoch)return;
+  papers=found;
   const select=q('#memo-weight-project');
   select.replaceChildren();
   const add=(id,name)=>{
@@ -403,7 +440,8 @@
    }catch(e){error(e);}finally{b.disabled=inherited();}
  };
  function valid(){
-   return !drafts.size||!!entry&&[...drafts.values()].every(v=>!v.codeError&&valueValid(v.draft,v.inherit));
+   return (!drafts.size||!!entry&&[...drafts.values()].every(v=>!v.codeError&&valueValid(v.draft,v.inherit)))
+     &&(!scope||!papers||Object.values(PAPER_FIELDS).every(id=>q(id).checkValidity()));
  }
  async function save(){
    if(saving)return {status:'BUSY'};
@@ -413,6 +451,12 @@
      for(const [key,value] of [...drafts]){
        await call('memo.weight_save',{project:key||null,expected_revision:value.entry.revision,config:value.draft,inherit:!!key&&value.inherit});
        drafts.delete(key);
+     }
+     // After the weights: a project's weights saved there take the place of a preset its paper search chose.
+     for(const [project,changes] of [...paperDrafts]){
+       const seen=await call('memo.search_preferences_preview',{project,changes});
+       await call('memo.search_preferences_apply',{project,changes,basis:seen.basis});
+       paperDrafts.delete(project);
      }
      dirty=false;
      codeDirty=false;
@@ -426,6 +470,7 @@
  }
  async function discard(){
    drafts.clear();
+   paperDrafts.clear();
    overrides.clear();
    dirty=false;
    codeDirty=false;
@@ -449,8 +494,9 @@
  });
  for(const event of ['input','change'])page.addEventListener(event,e=>e.stopPropagation());
  // settings.js loads earlier in the page and publishes its bridge as it loads.
- Memorive.settingsBridge.registerSaveParticipant('research-weights',{isDirty:()=>dirty,save,discard,validate:valid});
- Memorive.researchWeights={load,save,discard,independentScopes,inspect:()=>({scope,dirty,draft,mode,codeError,valid:valid()})};
+ Memorive.settingsBridge.registerSaveParticipant('research-weights',{isDirty:()=>dirty||paperDrafts.size>0,save,discard,validate:valid});
+ Memorive.researchWeights={load,save,discard,independentScopes,paperState,
+   inspect:()=>({scope,dirty:dirty||paperDrafts.size>0,draft,mode,codeError,valid:valid(),papers:Object.fromEntries(paperDrafts)})};
 })();
 
 

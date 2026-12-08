@@ -1,5 +1,5 @@
 {
-  "api_version": "1.4.0",
+  "api_version": "1.5.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -985,13 +985,13 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 24,
-          "description": "Papers to return, for this call only (8 if left out)."
+          "description": "Papers to return, for this call only (left out: the project's search preferences)."
         },
         "excerpts_per_paper": {
           "type": "integer",
           "minimum": 1,
           "maximum": 5,
-          "description": "Excerpts of each paper, for this call only (2 if left out)."
+          "description": "Excerpts of each paper, for this call only (left out: the project's search preferences)."
         }
       },
       "required": [
@@ -1103,6 +1103,173 @@
         "card_version_id",
         "entry_id",
         "anchor_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.search_preferences": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "memo.search_preferences_preview": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "changes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "description": "The fields to change, each to a value or to null (inherit again).",
+          "properties": {
+            "paper_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 24
+            },
+            "excerpts_per_paper": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 5
+            },
+            "preset": {
+              "enum": [
+                "balanced",
+                "locate",
+                "compare",
+                "reuse",
+                null
+              ]
+            },
+            "use_recent_interests": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "description": "Also give the papers a paper search finds before and after."
+        },
+        "artifact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "project",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
+    "memo.search_preferences_apply": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "changes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "description": "The fields to change, each to a value or to null (inherit again).",
+          "properties": {
+            "paper_limit": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 24
+            },
+            "excerpts_per_paper": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 5
+            },
+            "preset": {
+              "enum": [
+                "balanced",
+                "locate",
+                "compare",
+                "reuse",
+                null
+              ]
+            },
+            "use_recent_interests": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "basis": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "description": "basis of the preview of these changes."
+        }
+      },
+      "required": [
+        "project",
+        "changes",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "memo.search_preferences_undo": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        },
+        "change_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "project",
+        "change_id"
       ],
       "additionalProperties": false
     },
@@ -1836,6 +2003,10 @@
     "memo.card_entries": "read",
     "memo.read_card_entry": "read",
     "memo.read_entry_evidence": "read",
+    "memo.search_preferences": "read",
+    "memo.search_preferences_preview": "read",
+    "memo.search_preferences_apply": "preferences",
+    "memo.search_preferences_undo": "preferences",
     "memo.paper_notes": "read",
     "memo.card_draft_submit": "draft",
     "memo.card_draft_status": "draft"

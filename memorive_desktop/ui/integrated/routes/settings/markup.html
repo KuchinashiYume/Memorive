@@ -77,6 +77,9 @@
           </div>
         </div>
       </section>
+      <section class="memo-rs-part" aria-labelledby="memo-rs-papers-title">
+        <header><span><h4 id="memo-rs-papers-title" data-i18n="rs.papers"></h4><small id="memo-rs-papers-state"></small></span></header>
+      </section>
     </div>
     <div data-memo-mode="advanced" hidden>
     <nav class="memo-settings-tabs-wrap" data-i18n-aria-label="rs.tabs"><div class="segmented memo-settings-tabs">
@@ -145,6 +148,8 @@
  <div class="memo-status" id="memo-weights-status" role="status" aria-live="polite" hidden></div>
  <div class="memo-settings-scroll"><div class="desktop-settings-form-stack">
   <div class="desktop-settings-form-group memo-weight-scope"><label class="field-label"><span>生效范围</span><select class="select" id="memo-weight-project"></select></label><label class="switch-row" id="memo-weight-inherit-row" hidden><span class="switch-copy"><strong>继承全局设置</strong></span><input class="switch memo-settings-toggle" type="checkbox" role="switch" id="memo-weight-inherit"></label></div>
+  <section class="desktop-settings-form-group" data-weight-mode="advanced" data-weight-scope="project" hidden><div class="memo-settings-saved-head"><span class="memo-weight-head"><h4 data-i18n="rs.papers"></h4><small id="memo-paper-state"></small></span></div><label class="field-label memo-weight-number"><span data-i18n="rs.papers.limit"></span><input class="field" type="number" min="1" max="24" id="memo-paper-limit" required></label><label class="field-label memo-weight-number"><span data-i18n="rs.papers.excerpts"></span><input class="field" type="number" min="1" max="5" id="memo-paper-excerpts" required></label><p class="memo-settings-note" id="memo-paper-preset" hidden><span></span> <button class="text-button" type="button" id="memo-paper-preset-clear" data-i18n="rs.papers.preset.clear"></button></p></section>
+  <section class="desktop-settings-form-group" data-weight-mode="developer" data-weight-scope="project" hidden><div class="memo-settings-saved-head"><span class="memo-weight-head"><h4 data-i18n="rs.papers"></h4><small id="memo-paper-state-code"></small></span></div><pre class="desktop-settings-code-preview mono" id="memo-paper-code" data-desktop-no-translate></pre></section>
   <fieldset id="memo-weight-editable">
    <section data-weight-mode="advanced" aria-label="权重预设"><div id="memo-weight-presets"></div><p class="memo-settings-note" id="memo-weight-custom" hidden>正在使用自定义配置</p></section>
    <section data-weight-mode="advanced" hidden>

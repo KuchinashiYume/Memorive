@@ -18,6 +18,7 @@ DESKTOP_METHODS, an external agent only PUBLIC_METHODS. The work is done by:
 - card_entry_index.py: a project's card entries by their parts and places, which paper_reading.py searches
 - entry_notes.py: the person's notes beside the entries of a paper's card (desktop only)
 - card_drafts.py: cards an Agent hands back, checked and admitted by the desktop as card versions
+- search_preferences.py: a project's paper-search preferences and its recent-interest switch
 - research_settings.py: the settings as one document
 The model is optional: without one a question gets the excerpts found, said as such.
 """
@@ -35,6 +36,7 @@ from memorive.research.workspace.answer_saves import AnswerSaves,METHODS as ANSW
 from memorive.research.workspace.paper_reading import PaperReading
 from memorive.research.workspace.entry_notes import EntryNotes,METHODS as ENTRY_NOTE_METHODS
 from memorive.research.workspace.card_drafts import CardDrafts,DESKTOP as CARD_DRAFT_METHODS
+from memorive.research.workspace.search_preferences import SearchPreferences,METHODS as PREFERENCE_METHODS
 from memorive.research.workspace.agents import CLI_ADAPTERS,agent_matches,desktop_agent,desktop_handoff,validate_agent_settings  # noqa: F401 (desktop_handoff: runtime.py)
 from memorive.research.ranking.processed_vectors import PROCESSING
 from memorive.research.workspace import answer_coverage
@@ -55,7 +57,7 @@ DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|AGENT_CONNECT_METHODS|RESEARCH
     'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add',
     'memo.memory_folder','memo.memory_folder_open','memo.rebuild_index'})
     |CONNECTION_METHODS|CONVERSATION_METHODS|ATTACHMENT_METHODS|ANSWER_EVIDENCE_METHODS|answer_versions.METHODS
-    |ANSWER_SAVE_METHODS|ENTRY_NOTE_METHODS|CARD_DRAFT_METHODS)
+    |ANSWER_SAVE_METHODS|ENTRY_NOTE_METHODS|CARD_DRAFT_METHODS|PREFERENCE_METHODS)
 SETTINGS_FIELDS={'profile_ref','memory_enabled','use_recent_interests','context_chars','recent_messages','agent',
                  'agent_profile_ref','default_project','custom_agents','desktop_agents'}
 # Kinds of record that belong to one conversation and go with it when it is forgotten.
@@ -426,10 +428,12 @@ class ResearchWorkspace:
         return {'status': 'FORGOTTEN'}
 
     def interests(self, project):
-        """The recent questions that weigh in search (memo.interests), each with its decay."""
+        """The recent questions that weigh in search (memo.interests), each with its decay; recorded and weighing when the
+        project's search preferences say so, or else the setting (search_preferences.py)."""
         from memorive.research.ranking.research_interests import snapshot
+        from memorive.research.workspace.search_preferences import interests_on
         config = self.weights.settings(project)['config']
-        value = snapshot(self.store, enabled=self.settings()['use_recent_interests'], project=project,
+        value = snapshot(self.store, enabled=interests_on(self.store, project, self.settings()['use_recent_interests']), project=project,
                          window_days=config['interest_days'], half_life=config['interest_half_life'])
         items = []
         with self.store.tx() as db:
@@ -499,8 +503,15 @@ class ResearchWorkspace:
         return {'before': before, 'after': after, 'saved': False}
 
     def weight_save(self, config, expected_revision, project=None, inherit=False):
-        """Save the ranking settings (memo.weight_save); a vector model chosen in them begins its work."""
-        saved = self.weights.save(config, expected_revision, project, inherit)
+        """Save the ranking settings (memo.weight_save); a vector model chosen in them begins its work. A project's
+        weights changed here, its own or the global ones again, take the place of the preset its paper searches chose,
+        in the same transaction."""
+        with self.store.tx() as db:
+            before = project and self.weights.settings(project, db=db)['config']['weights']
+            self.weights.save(config, expected_revision, project, inherit, db=db)
+            if project:
+                SearchPreferences(self).weights_saved(project, before, db)
+        saved = self.weights.settings(project)
         for identity in [project] if project else [p['id'] for p in self.store.list('project')]:
             self.make_vectors(identity)
         return saved
@@ -663,6 +674,8 @@ class ResearchWorkspace:
             return EntryNotes(self).call(method, p)
         if method in CARD_DRAFT_METHODS:
             return self.card_drafts.desktop(method, p)
+        if method in PREFERENCE_METHODS:
+            return SearchPreferences(self).call(method, p, by={'desktop': True})
         if method in DEVELOPER_METHODS:
             return self.developer.desktop(method, p)
         if method in AGENT_CONNECT_METHODS:

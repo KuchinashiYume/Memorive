@@ -244,10 +244,12 @@
   let loading = 0;
   async function load() {
     const own = ++loading;
-    const [settings, connections] = await Promise.all([call('memo.research_settings'), call('memo.connections_state', { project: project() })]);
+    const [settings, connections, papers] = await Promise.all([call('memo.research_settings'), call('memo.connections_state', { project: project() }),
+      call('memo.search_preferences', { project: project() })]);
     if (own !== loading) return;
     facts = settings;
     sources = connections.connections;
+    Memorive.researchWeights?.paperState(q('#memo-rs-papers-state'), papers.values);  // as Settings › 检索与权重 says it
     view();
   }
   let pane = null;  // { element, name, own }

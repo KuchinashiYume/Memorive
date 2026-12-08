@@ -609,7 +609,8 @@ class AnswerJob:
             self.store.put('thread', thread['id'], thread['project'], current, db=db)
             self.store.put('job', self.job_id, job['project'], dict(latest, status='COMPLETE', answer_id=answer['id'],
                            elapsed_ms=answer['elapsed_ms'], usage=self.usage), db=db)
-            if self.settings['use_recent_interests'] and not thread['temporary'] and not job.get('retry_of'):
+            from memorive.research.workspace.search_preferences import interests_on
+            if interests_on(self.store, thread['project'], self.settings['use_recent_interests'], db) and not thread['temporary'] and not job.get('retry_of'):
                 from memorive.research.ranking.research_interests import term_hashes
                 self.store.event('EXPLICIT_RESEARCH_INTEREST', thread['id'], {
                     'query_hash': digest(self.question), 'term_hashes': term_hashes(self.question),

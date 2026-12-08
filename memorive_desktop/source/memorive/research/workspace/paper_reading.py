@@ -15,7 +15,9 @@ A search finds passages by words (research_ranking, through the evidence index),
 of their excerpts; the entries of the cards that hold words of the query are the card entry index's
 (card_entry_index.py, built again first when what it is made from changed), each in the version its card is. A
 card that is no version the project holds, or no entry is cited from, is searched as text. The search keeps no
-record of the query, and paper_limit and excerpts_per_paper hold for one request: no setting changes.
+record of the query. paper_limit and excerpts_per_paper given hold for one request and change no setting; left out,
+they are the project's search preferences (search_preferences.py), which also say the preset the papers are weighed
+by and whether recent interests weigh.
 """
 from __future__ import annotations
 
@@ -127,19 +129,29 @@ class PaperReading:
 
     # -- memo.paper_search --
 
-    def paper_search(self, project, query, artifact_ids=None, paper_limit=8, excerpts_per_paper=2):
+    def paper_search(self, project, query, artifact_ids=None, paper_limit=None, excerpts_per_paper=None, values=None):
         """Papers that fit the query, best first: excerpts are found by words only (no model, no vectors) and gathered
         by paper before papers are counted, so a paper's other layers take no other paper's place. A paper only the
-        entries of its card find comes after those the excerpts find; one with nothing to show is no result."""
-        request = {'paper_limit': paper_limit, 'excerpts_per_paper': excerpts_per_paper}
+        entries of its card find comes after those the excerpts find; one with nothing to show is no result.
+        values: the search preferences to go by in place of the project's (SearchPreferences.effective), for a preview.
+        'preferences' of the answer says the preset and where each value came from ('request' for one given here)."""
+        from memorive.research.workspace.search_preferences import FIELDS, SearchPreferences
+        preferences = SearchPreferences(self.ws)
+        values = values or preferences.effective(project)['values']
+        asked = {'paper_limit': paper_limit, 'excerpts_per_paper': excerpts_per_paper}
+        request = {field: values[field]['value'] if given is None else given for field, given in asked.items()}
+        paper_limit, excerpts_per_paper = request['paper_limit'], request['excerpts_per_paper']
+        settled = {'preset': values['preset']['value'],
+                   'from': {field: 'request' if asked.get(field) is not None else values[field]['source'] for field in FIELDS}}
         papers = self.papers(project, None if artifact_ids is None else set(artifact_ids))
         of = {a['id']: source for source, layers in papers.items() for group in layers.values() for a in group}
-        config = dict(self.ws.weights.settings(project)['config'], embedding_profile_ref=None)
+        config = dict(preferences.ranking_config(project, values), embedding_profile_ref=None)
+        interests = values['use_recent_interests']['value']
 
         def find(materials, limit, per_paper):
             return self.ws.index.search(query, project, limit=limit, artifact_ids=sorted(materials),
                                         policy_config=config, record=False, per_document=per_paper,
-                                        local=True)['results'] if materials else []
+                                        local=True, interests=interests)['results'] if materials else []
 
         cards = self._entry_hits(project, query, papers)
         order = []
@@ -160,7 +172,7 @@ class PaperReading:
                 found.append(paper)
         # 24 papers is all one search gives: there may be more.
         return {'papers': found, 'truncated': tried < len(order) or searched >= 24, 'request': request,
-                'gaps': [] if found else ['no_shared_terms']}
+                'preferences': settled, 'gaps': [] if found else ['no_shared_terms']}
 
     def _entry_hits(self, project, query, papers):
         """{source: {versions: {card material id: version id}, entries: [hit]}} of the papers whose chosen cards are
