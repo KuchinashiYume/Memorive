@@ -39,7 +39,7 @@ const MEMO_STRINGS = {
   'tip.update': ['重新读取已加入、有变化的资料', 'Read again what was added and has changed', '追加済みで変更のある資料を読み直します'],
   'tip.process': ['处理成卡片和分析', 'Process into cards and an analysis', 'カードと分析に処理'],
   'tip.search': ['本机检索（Enter）', 'Search this computer (Enter)', 'この PC 内を検索（Enter）'],
-  'tip.ask': ['回答会产生token费用（Ctrl+Enter）', 'Answering costs tokens (Ctrl+Enter)', '回答にはトークン料金がかかります（Ctrl+Enter）'],
+  'tip.ask': ['由模型回答（Ctrl+Enter）', 'The model answers (Ctrl+Enter)', 'モデルが回答します（Ctrl+Enter）'],
   'tip.agent': ['交给 Memo 里设置的 Agent，适合长任务', 'For longer work: handed to the agent set in Memo', '長い作業向け：Memo で設定したエージェントに渡します'],
   'tip.draft': ['送去审核', 'Send for review', '確認に送る'],
   'tip.remove': ['移出项目', 'Remove from project', 'プロジェクトから外す'],

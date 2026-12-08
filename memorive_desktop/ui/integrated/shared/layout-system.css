@@ -43,33 +43,17 @@
 }
 #desktop-settings-preview .desktop-settings-category-copy strong {font-size:var(--memo-size-body);line-height:1.4;}
 
-/* Keep the existing summary/chart split; align typography within each cell. */
-.desktop-accounting-panel .desktop-accounting-metric-main {gap:4px 10px;padding:10px 12px;}
-.desktop-accounting-panel .desktop-accounting-metric-label {font-size:var(--memo-size-small);line-height:1.4;}
-.desktop-accounting-panel .desktop-accounting-metric-value {font-size:var(--memo-size-body);line-height:1.2;}
-.desktop-accounting-panel .desktop-accounting-metric-note {font-size:var(--memo-size-small);line-height:1.5;max-width:none;font-variant-numeric:tabular-nums;}
-/* Dynamic children need an unscaled baseline even when the previous note
-   already received the user's font scale before a projection refresh. */
-.desktop-accounting-metric-note > span {display:block;white-space:nowrap;font-size:var(--memo-size-small);}
-.desktop-accounting-legend-wrap {position:relative;display:inline-flex;flex:none;}
-.desktop-accounting-panel .desktop-accounting-legend-button {
-  display:grid;place-items:center;width:26px;height:24px;padding:3px;
-  color:var(--desktop-accounting-muted);border:0;border-radius:6px;background:transparent;
+/* The empty bottom panel overlays the workspace below the page; the right panel stays above it.
+   shared/window-frame.js opens, closes and resizes it (the bar button, Ctrl+J, the resizer). */
+.desktop-page-root .desktop-workspace {grid-template-rows:minmax(0,1fr) 0!important;padding-bottom:0!important;isolation:isolate;}
+.desktop-page-root .desktop-central {align-self:start;height:max(0px,calc(100% - var(--desktop-live-bottom,0px)));}
+.desktop-page-root .desktop-bottom-panel {
+  position:absolute;left:var(--desktop-live-left);right:var(--desktop-live-right);bottom:0;
+  grid-column:1 / -1!important;grid-row:1 / -1!important;height:var(--desktop-bottom-size);
+  z-index:10;box-shadow:0 -5px 18px #2a272312;
 }
-.desktop-accounting-legend-button:hover,
-.desktop-accounting-legend-button[aria-expanded="true"] {background:var(--desktop-accounting-selected);}
-.desktop-accounting-panel .desktop-accounting-legend {
-  position:absolute;z-index:5;top:calc(100% + 6px);right:0;
-  display:grid;justify-content:stretch;align-content:start;gap:10px;
-  width:min(340px,60vw);max-height:min(210px,35vh);overflow:auto;
-  padding:12px;border:1px solid var(--desktop-accounting-border);border-radius:10px;
-  box-shadow:0 6px 18px #2a272318;background:var(--desktop-accounting-surface-strong);
-  font-size:var(--memo-size-small);line-height:1.4;white-space:normal;
-}
-.desktop-accounting-panel .desktop-accounting-legend[hidden] {display:none;}
-.desktop-accounting-panel .desktop-accounting-legend-item {display:flex;align-items:baseline;gap:8px;min-width:0;}
-.desktop-accounting-legend-item > span:last-child {overflow-wrap:anywhere;}
-.desktop-accounting-legend-swatch {min-width:7px;}
+.desktop-page-root .desktop-right-panel {position:relative;z-index:20;}
+.desktop-bottom-panel[aria-hidden="true"] {display:none;}
 
 /* application-service: retain page layout and assets; align the newly reported rows. */
 #desktop-sessions-preview .desktop-sessions-setup-required {margin:0 0 var(--memo-list-gap);}

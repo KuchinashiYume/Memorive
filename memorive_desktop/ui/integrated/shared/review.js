@@ -25,7 +25,7 @@
     '已完成':['Completed','完了'],'失败':['Failed','失敗'],'结果待确认':['Outcome uncertain','結果を確認してください'],'报告登记失败':['Report publication failed','報告の登録に失敗'],'已跳过':['Skipped','スキップ済み'],'已取消':['Cancelled','取消済み'],'等待原文':['Waiting for source','原文待ち'],'排队':['Queued','待機中'],'执行中':['Running','実行中'],'已保存':['Saved','保存済み'],
     '暂停':['Pause','一時停止'],'继续':['Resume','再開'],'重试':['Retry','再試行'],'取消':['Cancel','キャンセル'],'跳过':['Skip','スキップ'],
     '主线已完成，正在等待附加核查。':['Main workflow complete; waiting for review.','主処理完了。追加分析を待機しています。'],
-    '结果不确定；重试可能产生新的调用与费用。':['Outcome uncertain; retry may create another call and charge.','結果不明です。再試行は追加呼び出しと費用を生む可能性があります。'],
+    '上次请求结果未知，重试会再次调用模型':['The last request has an unknown outcome; retrying calls the model again','前回のリクエストは結果不明です。再試行するとモデルをもう一度呼び出します'],
     '已检查范围未见重要疑点':['No important concerns in the checked scope','確認範囲に重要な疑問点なし'],
     '存在需要澄清的疑点':['Concerns need clarification','説明を要する疑問点あり'],
     '存在重要疑点，建议优先复核':['Important concerns; prioritize review','重要な疑問点あり。優先的な確認を推奨'],
@@ -744,7 +744,7 @@
     const state=node.reviewPanelState;
     if(!state)return false;
     const query=s=>root.querySelector(s),status=node.dataset.status;
-    for(const id of ['tasks-delete-task','tasks-node-control','tasks-human','tasks-capacity','tasks-adjust','tasks-adjust-footer','tasks-node-control-feedback'])query('#'+id).hidden=true;
+    for(const id of ['tasks-delete-task','tasks-node-control','tasks-human','tasks-adjust','tasks-adjust-footer','tasks-node-control-feedback'])query('#'+id).hidden=true;
     query('#tasks-node-title').textContent=t('逻辑分析');
     query('#tasks-state-node').textContent=t('逻辑分析');
     query('#tasks-state-text').textContent=status;
@@ -778,7 +778,7 @@
       const label=el('label');
       acknowledgement=el('input');
       acknowledgement.type='checkbox';
-      label.append(acknowledgement,document.createTextNode(t('结果不确定；重试可能产生新的调用与费用。')));
+      label.append(acknowledgement,document.createTextNode(t('上次请求结果未知，重试会再次调用模型')));
       detail.append(label);
     }
     const controls=el('div',null,'toolbar-group');

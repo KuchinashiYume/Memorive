@@ -31,7 +31,7 @@ class Batch:
         self.ids = {d["title"]: d["id"] for d in self.ws.store.list("connector_document", "default")}  # a file's title is its name
         self.settings = default_settings()
         _add_api_model(self.settings, config_id="deepseek", model_name="deepseek-v4-pro")
-        _add_api_model(self.settings, config_id="elsewhere", model_name="a-model-without-a-price")
+        _add_api_model(self.settings, config_id="elsewhere", model_name="another-model")
         _node(self.settings, "card_distill")["profile_ref"] = "deepseek"
         _node(self.settings, "transport_review")["profile_ref"] = "elsewhere"
         self.revision, self.submitted = 1, []
@@ -90,11 +90,7 @@ def test_the_preview_says_of_each_paper_what_it_takes_and_runs_nothing(batch):
         s["step"] for s in preview["plan"]["steps"]}
     assert paper["new"]["models"] == [{"step": "03_CARD_DISTILL", "where": "api", "service": "deepseek"},
                                       {"step": "04_CARD_CROSS_CHECK", "where": "api", "service": "elsewhere"}]
-    # A price is known for one model and not for the other: what is known is given, the rest is said to be unknown.
-    cost = paper["new"]["cost"]
-    assert list(cost["at_most"]) == ["CNY"] and cost["at_most"]["CNY"] > 0 and cost["unknown_steps"] == ["04_CARD_CROSS_CHECK"]
-    assert preview["cost"]["papers_unknown"] == 2 and preview["cost"]["at_most"]["CNY"] == pytest.approx(
-        cost["at_most"]["CNY"] + paper["also"]["cost"]["at_most"]["CNY"], abs=1e-3)
+    assert "cost" not in preview and "cost" not in paper["new"]  # no estimate of what it costs
     assert preview["counts"] == {"reuse": 2, "running": 0, "missing": 2, "ready": 2}
     assert batch.actions() == [] and batch.submitted == []
 
@@ -123,7 +119,7 @@ def test_only_the_papers_chosen_that_can_run_are_queued_once(batch):
 
 def test_a_commit_follows_the_plan_agreed_to(batch):
     preview = batch.preview("new")
-    _node(batch.settings, "analysis")["enabled"] = True  # the whole chain from now on, with other models and costs
+    _node(batch.settings, "analysis")["enabled"] = True  # the whole chain from now on, with other models
     batch.revision += 1
     with pytest.raises(ValueError, match="BATCH_PLAN_CHANGED"):
         batch.commit(preview, "new")
@@ -132,6 +128,17 @@ def test_a_commit_follows_the_plan_agreed_to(batch):
     assert {"step": "07_ANALYSIS", "where": None, "model": None} in longer["plan"]["steps"]  # no model is chosen for it yet
     assert longer["papers"][0]["status"] == "missing" and {"code": "MODEL_NOT_READY", "step": "07_ANALYSIS"} in longer["papers"][0]["missing"]
     assert batch.actions() == []
+
+
+def test_a_batch_kept_before_its_cost_estimate_was_removed_still_commits(batch):
+    preview = batch.preview("new")
+    old = batch.ws.store.get("connector_batch", preview["id"])
+    steps = [dict(s, price={"currency": "CNY", "unit_tokens": 1000000, "input_cache_hit": 0.2, "input_cache_miss": 2, "output": 8},
+                  output_tokens=4096) if s["where"] == "api" else s for s in old["plan"]["steps"]]
+    batch.ws.store.put("connector_batch", preview["id"], "default",
+                       dict(old, plan=dict(old["plan"], steps=steps), cost={"at_most": {"CNY": 0.05}, "papers_unknown": 0}))
+    committed = batch.commit(preview, "new")  # claimed by its stored hash; the old price fields are not part of the plan
+    assert [q["source_id"] for q in committed["queued"]] == [batch.ids["new"]]
 
 
 def test_a_paper_that_changed_since_the_preview_is_left_out(batch):

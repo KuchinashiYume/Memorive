@@ -214,7 +214,7 @@
   jobs.replaceChildren();
   for(const job of data.jobs.filter(j=>j.connection_id===connection.id)){
     const row=make('article',null,'memo-connection-row'),done=job.steps.filter(s=>s.status==='COMPLETE').length;
-    row.append(make('h4',statusLabel(job.status)+' · '+done+'/'+job.steps.length),make('p',t('本地导入')+' · '+(job.elapsed_ms??0)+' ms · '+t('模型 API 费用 0')));
+    row.append(make('h4',statusLabel(job.status)+' · '+done+'/'+job.steps.length),make('p',t('本地导入')+' · '+(job.elapsed_ms??0)+' ms'));
    for(const s of job.steps.filter(s=>s.status==='ERROR'))row.append(make('p',[data.documents.find(d=>d.id===s.source_id)?.title,problem(s.error)].filter(Boolean).join(' · '),'memo-connection-warning'));
    if(['PARTIAL','ERROR','INTERRUPTED'].includes(job.status))row.append(button('重试未完成资料',async()=>{
      await call('memo.connection_retry',{job_id:job.id});
@@ -393,14 +393,12 @@
    }));
  }
  /* Several papers of the connection given to the main line at once: tick them, see what each would take
-    (memo.connection_batch_preview: a card kept as it is, a run under way, what is missing, where its models are and what it may
-    cost at most), then queue the papers ticked that can run (memo.connection_batch_commit), with the plan the main line has now. */
+    (memo.connection_batch_preview: a card kept as it is, a run under way, what is missing, where its models are), then
+    queue the papers ticked that can run (memo.connection_batch_commit), with the plan the main line has now. */
  const batchStates={reuse:['green','已有卡片，沿用'],running:['blue running','已在处理'],missing:['yellow','缺少条件']},
    stepNames={'01_DOCUMENT_INGEST':'文献导入','02_CHUNK_EMBEDDING':'生成 chunk 向量嵌入','03_CARD_DISTILL':'卡片提炼','04_CARD_CROSS_CHECK':'卡片交叉检查','07_ANALYSIS':'生成分析结果','08_JUDGMENT_CROSS_CHECK':'判断交叉检查'},
    lacks={ORIGINAL_OFFLINE:'原文件现在不在本机',ORIGINAL_CHANGED:'来源已变化，请先检查来源更新',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新',ATTACHMENT_REQUIRED:'仅书目信息，请先关联全文',OCR_MODEL_REQUIRED:'扫描页需要文字识别模型',MODEL_NOT_READY:'还没有可用的模型',TASK_FAILED:'上次处理没有完成，可在任务页重试',TASK_CANCELLED:'上次处理已取消，可在任务页重新开始'};
- const step=id=>t(stepNames[id]||id),
-   money=at=>Object.entries(at).map(([code,n])=>n+' '+(code==='CNY'?'RMB':code)).join(' + '),
-   costText=c=>Object.keys(c.at_most).length?t('最多约')+' '+money(c.at_most)+(c.unknown_steps.length?' · '+t('其余费用未知'):''):t(c.unknown_steps.length?'费用未知':'不产生 API 费用');
+ const step=id=>t(stepNames[id]||id);
  async function several(){
    const owner=connection,docs=data.documents.filter(d=>d.connection_id===owner.id&&d.state==='active'&&d.path),
      m=inlinePanel('处理多篇资料',()=>q('#memo-connection-detail .memo-actions')),
@@ -431,13 +429,11 @@
      }
      body.append(make('strong',title(p.source_id)));
      for(const x of p.missing||[])body.append(make('small',t(lacks[x.code]||x.code)+(x.step?Memorive.i18n.marks().colon+step(x.step):''),'memo-connection-warning'));
-     if(p.status==='ready')body.append(make('small',[p.models.length?p.models.map(x=>step(x.step)+' → '+(x.where==='auto'?t('另一家的模型，运行时选定'):x.service)).join(' · '):t('全部在本机运行'),costText(p.cost)].join(' · ')));
+     if(p.status==='ready')body.append(make('small',p.models.length?p.models.map(x=>step(x.step)+' → '+(x.where==='auto'?t('另一家的模型，运行时选定'):x.service)).join(' · '):t('全部在本机运行')));
      row.append(lead,body);
      list.append(row);
    }
    const c=batch.counts,line=[['可以处理',c.ready],['沿用',c.reuse],['处理中',c.running],['缺少条件',c.missing]].filter(([,n])=>n).map(([k,n])=>t(k)+' '+n);
-   if(Object.keys(batch.cost.at_most).length)line.push(t('合计最多约')+' '+money(batch.cost.at_most));
-   if(batch.cost.papers_unknown)line.push(t('费用未知')+' '+batch.cost.papers_unknown);
    m.body.replaceChildren(make('p',line.join(' · ')),list);
    m.foot.replaceChildren(c.ready?button('处理所选资料',async()=>{
      const ids=[...checks].filter(([,x])=>x.checked).map(([id])=>id);

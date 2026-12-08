@@ -137,10 +137,10 @@
     const details = [text('actual', {mode:actual})];
     const number = value => Number.isFinite(value) ? value.toLocaleString() : '—';
     if (runtime) {
-      details.push(text('budget', {budget:number(runtime.token_budget), kept:number(runtime.retained_block_count),
+      details.push(text('budget', {kept:number(runtime.retained_block_count),
         lost:number(runtime.dropped_evidence_block_count)}));
       if (runtime.truncated) {
-        details.push(text('truncated', {kept:number(runtime.retained_estimated_tokens), total:number(runtime.original_estimated_tokens)}));
+        details.push(text('truncated'));
         if (runtime.recovery_action) details.push(runtime.recovery_action);
       }
     }

@@ -313,8 +313,6 @@ class LibraryProductController:
             if context_pack is not None and context_pack.get("truncated") is True:
                 file_state = (
                     "整理分析材料 已按 Analysis 容量取舍："
-                    f"保留 {int(context_pack.get('retained_estimated_tokens') or 0)} / "
-                    f"原始估算 {int(context_pack.get('original_estimated_tokens') or 0)} tokens，"
                     f"丢弃 {int(context_pack.get('dropped_evidence_block_count') or 0)} 个证据块"
                 )
             storage = raw.get("storage") if isinstance(raw.get("storage"), Mapping) else None

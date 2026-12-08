@@ -1,5 +1,5 @@
 /* Interface text by key. Each part of the page defines its messages once, in the three interface languages:
-   define({ 'accounting.refresh': ['立即刷新', 'Refresh now', '今すぐ更新'] }) (order: zh-CN, en-US, ja-JP).
+   define({ 'frame.panel.bottom': ['底部面板', 'Bottom panel', '下部パネル'] }) (order: zh-CN, en-US, ja-JP).
    Markup names a key in data-i18n (the element's text) or data-i18n-<attribute> (one of ATTRIBUTES below);
    scripts call set(element, key, values, attribute), which writes the same attributes, or text(key, values)
    for text that is shown once and not kept in the page. A message takes values by name ({count}); a value

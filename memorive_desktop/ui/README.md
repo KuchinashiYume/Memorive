@@ -21,7 +21,7 @@ How the page is laid out and which colour each part takes: `LAYOUT.md` and `COLO
 - The window frame is in `page.html` once, around the routes (`#desktop-shell`): the icons, the global bar, the navigation, the bottom (accounting) panel and its resizer, the tooltip. Its parts are written under `shared/frame/` (an included file may include others). A route section brings only its own central area, right panel and that panel's resizer; the section and its root are `display: contents`, so these sit in the frame's workspace grid. `shared/window-frame.js` gives the frame its behaviour — panels, resizers, shortcuts, tooltips, switches. The sidebar and the bottom panel belong to the whole window; the right panel belongs to its route (the root's `data-right` and the width it was given), and `show()` makes the open route's right panel the window's. The size rule of the right panel is the one thing that differs by route. In `route-base.css`, a shared group whose rules also style the frame names `#desktop-shell` beside the route roots, and a frame rule for some routes only reads the open route from `.desktop-window[data-route]`.
 - `shared/` also holds what several routes use: the application shell (`app.js`), window chrome, controls, typography, the storage locations (`storage/`), the review and research panels.
 
-The chat route's section also carries parts of the shared window (the right panel and the bottom accounting panel), because the page has always been laid out that way.
+The chat route's section also carries parts of the shared window (the right panel and the empty bottom panel), because the page has always been laid out that way.
 
 Files are copied byte for byte, so keep each file's line endings: CRLF.
 
@@ -67,7 +67,7 @@ Compare a new dialog with an existing one in the running window (fonts, sizes, c
 
 The page shows its text in Chinese, English or Japanese. Text gets there in one of two ways; give new text a key.
 
-**Messages with a key.** The window frame uses them: the navigation, the top bar, the bottom accounting panel, the window buttons and the close dialog. `shared/i18n.js` (`Memorive.i18n`) holds every message in the three languages, one row per key, in the order zh-CN, en-US, ja-JP:
+**Messages with a key.** The window frame uses them: the navigation, the top bar, the window buttons and the close dialog. `shared/i18n.js` (`Memorive.i18n`) holds every message in the three languages, one row per key, in the order zh-CN, en-US, ja-JP:
 
 ```js
 'accounting.sync.synced': ['已同步 · {time}', 'Synced · {time}', '同期済み · {time}'],
