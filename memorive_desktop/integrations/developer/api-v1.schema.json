@@ -1,5 +1,5 @@
 {
-  "api_version": "1.5.0",
+  "api_version": "1.6.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -657,6 +657,21 @@
       },
       "required": [
         "job_id"
+      ],
+      "additionalProperties": false
+    },
+    "memo.job_lookup": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "The request_id a memo.job_submit was sent with, whose answer was lost."
+        }
+      },
+      "required": [
+        "request_id"
       ],
       "additionalProperties": false
     },
@@ -1991,6 +2006,7 @@
     "memo.writeback_ack": "writeback",
     "memo.job_submit": "automation",
     "memo.job_status": "read",
+    "memo.job_lookup": "read",
     "memo.job_cancel": "automation",
     "memo.events": "events",
     "memo.work_list": "work",

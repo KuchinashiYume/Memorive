@@ -13,7 +13,7 @@ from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEM
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
 from memorive.research.ranking.research_policy import PRESETS
 from memorive.research.workspace.search_preferences import SearchPreferences,METHODS as PREFERENCE_METHODS
-from memorive.research.workspace import judgment_history,private_notes
+from memorive.research.workspace import judgment_history,private_notes,task_progress
 from memorive.research.workspace.card_drafts import METHODS as CARD_DRAFT_METHODS,SCHEMAS as CARD_DRAFT_SCHEMAS
 from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,WorkMemory
 
@@ -23,8 +23,9 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 # 1.3.0 added handing back a card (card_drafts.py). 1.4.0 added why knowledge entries say what they say
 # (memo.judgment_history) and the reason of a draft (memo.submit_draft). 1.5.0 added a project's search preferences
 # (search_preferences.py): read and previewed with 'read', changed and undone with 'preferences', which no client had
-# before; a paper search without paper_limit or excerpts_per_paper goes by them.
-VERSION='1.5.0'
+# before; a paper search without paper_limit or excerpts_per_paper goes by them. 1.6.0 added finding a job whose answer
+# was lost (memo.job_lookup) and where a job stands (task_progress.py).
+VERSION='1.6.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -70,6 +71,7 @@ SCHEMAS={
     'memo.job_submit':spec({'connection_id':TEXT,'kind':{'enum':['ask','agent','process','process_retry','analysis_for_card']},'source_id':TEXT,'question':TEXT,'thread_id':TEXT,'request_id':TEXT,
         'card_ref':CARD_REF,'source_ref':SOURCE_REF},['connection_id','kind','request_id']),
     'memo.job_status':spec({'job_id':TEXT},['job_id']),
+    'memo.job_lookup':spec({'request_id':{**TEXT,'description':'The request_id a memo.job_submit was sent with, whose answer was lost.'}},['request_id']),
     'memo.job_cancel':spec({'job_id':TEXT},['job_id']),
     'memo.events':spec({'cursor':{'type':'integer','minimum':0},'limit':{'type':'integer','minimum':1,'maximum':200}},[]),
     **WORK_SCHEMAS,
@@ -249,7 +251,7 @@ class DeveloperAPI:
                 value['analysis']=seen
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(seen.get('control_state'),
                     'ERROR' if seen.get('state')=='ERROR' else action['status'])
-        return value
+        return task_progress.place(self.ws,action,value)
     def temporary(self,artifact_id,db):
         """Whether this is material of a temporary conversation. It stays in that conversation: no client is given it."""
         return bool((self.store.get('artifact',artifact_id,db=db) or {}).get('temporary_thread'))
@@ -320,7 +322,14 @@ class DeveloperAPI:
         p=validate(method,dict(p or {}))
         c=self.client(client_id)
         with private_notes.viewing(private_notes.View(self.store,c)):
-            return self.answer(c,method,p)
+            try:
+                return self.answer(c,method,p)
+            except ValueError as refusal:
+                # A refused job_submit is kept, so a client whose answer was lost reads it back (memo.job_lookup).
+                if method=='memo.job_submit' and re.fullmatch(r'[\w-]{8,96}',p['request_id']):
+                    connection=self.store.get('connection',p['connection_id']) or {}
+                    task_progress.refused(self.ws,c['id'],p['request_id'],connection.get('project'),str(refusal))
+                raise
     def answer(self,c,method,p):
         """The answer to a client's call, inside the view of what it may see of the reader's own Zotero notes."""
         client_id=c['id']
@@ -372,6 +381,9 @@ class DeveloperAPI:
         if method=='memo.judgment_history':  # without the versions that cite what the client may not see
             hidden=lambda parent,db:self.temporary(parent['artifact_id'],db) or self.private(parent['artifact_id'],'artifact',db)
             return judgment_history.history(self.ws,**p,hidden=hidden)
+        if method=='memo.job_lookup':
+            # A job found is read as memo.job_status reads it, refused when its connection or project was withdrawn.
+            return task_progress.lookup(self.ws,c,p['request_id'],lambda a:self.job_projection(self.own_job(c,a['id'])))
         if method in {'memo.job_status','memo.job_cancel'}:
             a=self.own_job(c,p['job_id'])
             return self.job_projection(a) if method.endswith('status') else self.cancel(c,p['job_id'])

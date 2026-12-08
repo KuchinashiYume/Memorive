@@ -44,6 +44,11 @@ class MaterialPlaces:
         return cls(folders.path_for) if folders.path_for("WORKSPACE") / "research_workspace" == workspace else None
 
     @cached_property
+    def library(self) -> Path:
+        """The library's folder of the profile (its card versions, its storage locations)."""
+        return self._profile_path("LIBRARY")
+
+    @cached_property
     def jobs(self) -> Path:
         """The folder the job folders are in; records of all jobs (reviews, structures) lie in it too."""
         return self._profile_path("Core_JOBS")

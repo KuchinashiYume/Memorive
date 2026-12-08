@@ -4,7 +4,8 @@ analysis check (08) ran, where it failed, and which of its products are missing 
 nothing here changes a task.
 
 Data: the definition and config frozen in the job, the task's own choices (TaskControlStore overrides),
-worker_result.json (what was delivered) and worker_failure_receipt.json (where it failed) in the job folder. A
+worker_result.json (what was delivered), worker_failure_receipt.json (where it failed) and
+worker_terminal_receipt.json (whether its card was registered as a version of its paper) in the job folder. A
 record that is missing is an older task's (shown as not recorded); one that is there and cannot be read is named in
 record_problems with the kind of error, and its parts are shown as unreadable, not as missing.
 Whether a product file is there is read when asked, from the place the products are now.
@@ -83,6 +84,8 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
             # COMPATIBILITY (兼容): a task delivered before v2.10 did not record how its checks ran.
             checks[node_id] = {"outcome": "NOT_RECORDED"}
     failure = (_read(job_folder / "worker_failure_receipt.json", problems) if state == "FAILED" else {}) or {}
+    ended = (_read(job_folder / "worker_terminal_receipt.json", problems) if state == "SUCCEEDED" else {}) or {}
+    registration = {"registered": "REGISTERED", "pending_recovery": "PENDING_RECOVERY"}.get(ended.get("entry_registration"))
     outcome = {
         "schema_version": "CoreTaskOutcome-v1",
         "plan": None if plan is None else {"version": plan["version"], "kind": plan["kind"]},
@@ -98,6 +101,11 @@ def task_outcome(job: Mapping[str, Any], job_folder: Path, *, overrides: Mapping
         "missing_products": [],
         "products_checked_at": None,
         "record_problems": problems,
+        # Whether the delivered card is a version of its paper: REGISTERED, PENDING_RECOVERY (the card is saved, its
+        # registration waits; registering it calls no model) or None (no card, or a task before this was recorded).
+        "entry_registration": {"state": registration,
+                               "reason_code": (ended.get("entry_registration_retry") or {}).get("reason_code"),
+                               "card_ref": (ended.get("entry_registration_retry") or {}).get("card_ref")},
     }
     if plan is not None and plan["kind"] == ANALYSIS_FOR_CARD:
         # An analysis asked of a card (card_analysis.py): the version it delivered, from the same record, or None.
@@ -117,7 +125,27 @@ def job_outcome(job: Mapping[str, Any], places: Any, *, overrides: Mapping[str, 
     products = None
     if look_for_files and str(job.get("control_state") or "").upper() == "SUCCEEDED":
         products = product_availability(job, None if places.offline(job_id) else places.products(job_id))
-    return task_outcome(job, places.job(job_id), overrides=overrides, products=products)
+    outcome = task_outcome(job, places.job(job_id), overrides=overrides, products=products)
+    waiting = outcome["entry_registration"]
+    if waiting["state"] == "PENDING_RECOVERY" and isinstance(waiting["card_ref"], Mapping):
+        # Registered since, by a refresh of the library: the receipt keeps what happened when the task ended. A card,
+        # once it is a version of its paper; an analysis asked of a card (its card_ref names that card), once that
+        # card's version holds the analysis this task delivered (product_controller.py adds the same record).
+        from memorive.documents.library.card_versions import FOLDER, CardVersionDamaged, CardVersions, card_version_id
+        versions = CardVersions(places.library / FOLDER)
+        source, version = str(waiting["card_ref"]["source_sha256"]), card_version_id(waiting["card_ref"])
+        try:
+            if (outcome["plan"] or {}).get("kind") == ANALYSIS_FOR_CARD:
+                kept = (versions.read_version(source, version) or {}).get("analysis_versions") or []
+                registered = outcome.get("analysis_version") is not None and outcome["analysis_version"] in kept
+            else:
+                paper = versions.list_versions(source) or {}
+                registered = version in {str(v["card_version_id"]).lower() for v in paper.get("versions") or []}
+        except (CardVersionDamaged, KeyError, OSError):
+            registered = False
+        if registered:
+            waiting.update(state="REGISTERED", reason_code=None)
+    return outcome
 
 
 def product_availability(job: Mapping[str, Any], products_root: Path | None) -> dict[str, Any]:

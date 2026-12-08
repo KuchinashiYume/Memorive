@@ -64,4 +64,7 @@ Memorive.i18n.define({
   'workflow.outcome.word.baseCard': ['基础卡', 'Base card', '基本カード'],
   'workflow.outcome.word.skipped': ['跳过核对', 'Review skipped', '確認を省略'],
   'workflow.outcome.offline': ['成品所在位置现在打不开', 'Where the products are kept cannot be reached now', '成果の保存場所に今は接続できません'],
+  // The card is saved and its registration as a version of the paper waits (documents/workflow/outcome.py).
+  'workflow.outcome.registrationPending': ['卡片已保存，登记待补；刷新资料库时补上，不调用模型', 'The card is saved, its registration waits; refreshing the library registers it without a model', 'カードは保存済みで、登録が残っています。ライブラリを更新すると、モデルを呼ばずに登録します'],
+  'workflow.outcome.word.registration': ['登记待补', 'Not registered', '登録待ち'],
 });
