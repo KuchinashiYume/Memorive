@@ -306,19 +306,36 @@
         time.dateTime = card.dataset.time;
         time.textContent = formatLibraryCardTime(card.dataset.time);
         time.title = card.dataset.time;
+        // The state as a dot with its word on hover and, for a paper a task made, the task icon that opens where its
+        // processing is, as on the inbox's processed rows.
         const badge = document.createElement('span');
-        badge.className = 'badge';
+        badge.className = 'badge desktop-library-row-state';
         const statusDot = document.createElement('span');
         statusDot.className = `status-dot desktop-library-status-dot ${libraryStatusTone(card.dataset.status)}`;
-        statusDot.setAttribute('aria-hidden', 'true');
+        statusDot.setAttribute('role', 'img');
+        statusDot.dataset.wordsLabel = 'library';
         if (card.dataset.held) {
-          const shown = document.createElement('span');
-          Memorive.i18n.set(shown, `storage.held.${card.dataset.held}.status`);
           statusDot.className = `status-dot desktop-library-status-dot ${card.dataset.held === 'changed' ? 'yellow' : 'red'}`;
-          badge.append(statusDot, shown);
-        } else badge.append(statusDot, document.createTextNode(statusLabel(card.dataset.status)));
-        badge.dataset.wordsLabel = 'library';
-        badge.setAttribute('aria-label', `状态：${card.dataset.status}`);
+          Memorive.i18n.set(statusDot, `storage.held.${card.dataset.held}.status`, null, 'tip');
+          Memorive.i18n.set(statusDot, `storage.held.${card.dataset.held}.status`, null, 'aria-label');
+        } else {
+          statusDot.dataset.desktopTip = statusLabel(card.dataset.status);
+          statusDot.setAttribute('aria-label', statusDot.dataset.desktopTip);
+        }
+        badge.append(statusDot);
+        if (card.dataset.task) {
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.className = 'icon-button desktop-toolbar-icon desktop-toolbar-ghost desktop-action-current-task';
+          Memorive.i18n.set(open, 'inbox.processed.open', null, 'tip');
+          Memorive.i18n.set(open, 'inbox.processed.open', null, 'aria-label');
+          open.addEventListener('click', (event) => {
+            event.stopPropagation();
+            void Memorive.currentTaskBridge?.openTask(card.dataset.task);
+          });
+          open.addEventListener('keydown', (event) => event.stopPropagation());
+          badge.append(open);
+        }
         const arrow = document.createElement('span');
         arrow.textContent = '›';
         card.append(copy, time, badge, arrow);
