@@ -352,21 +352,17 @@ class EvidenceIndex:
                     identity = 'art_' + digest([project, str(path.relative_to(root)).casefold()])[:32]
                     old = self.store.get('artifact', identity)
                     known = identity if old else None
-                    try:
-                        stat = windows_io_path(path).stat()
-                        # A file changed in the last two seconds may change again within one tick of its clock (two
-                        # seconds on a FAT drive) and keep its size: it is read again the next time.
-                        recent = time.time_ns() - stat.st_mtime_ns < 2_000_000_000
-                        on_disk = {'file_size': stat.st_size, 'file_mtime_ns': None if recent else stat.st_mtime_ns}
-                        # As it was when read: read() still checks its hash before an excerpt of it is used.
-                        if old and old['state'] == 'active' and not recent and all(old.get(k) == v for k, v in on_disk.items()):
-                            seen.add(identity)
-                            indexed.append(identity)
-                            continue
-                        raw = source_bytes(path)
-                    except OSError:
+                    stat = windows_io_path(path).stat()
+                    # A file changed in the last two seconds may change again within one tick of its clock (two
+                    # seconds on a FAT drive) and keep its size: it is read again the next time.
+                    recent = time.time_ns() - stat.st_mtime_ns < 2_000_000_000
+                    on_disk = {'file_size': stat.st_size, 'file_mtime_ns': None if recent else stat.st_mtime_ns}
+                    # As it was when read: read() still checks its hash before an excerpt of it is used.
+                    if old and old['state'] == 'active' and not recent and all(old.get(k) == v for k, v in on_disk.items()):
                         seen.add(identity)
-                        raise
+                        indexed.append(identity)
+                        continue
+                    raw = source_bytes(path)
                     raw_hash = digest(raw)
                     if old and old['content_hash'] == raw_hash and old['state'] == 'active':
                         # The same text, touched or copied over: kept, with the size and time of change it has now.
@@ -385,6 +381,9 @@ class EvidenceIndex:
                     indexed.append(identity)
                     changed = True
                 except (ValueError, OSError, UnicodeError) as exc:
+                    # Held, grown too large, given a password: a material keeps what was read of it before.
+                    if known:
+                        seen.add(known)
                     failures.append(refresh_failure(exc, listed, known))
         with self.store.tx() as db:
             for item in self.store.list('artifact', project, db=db):

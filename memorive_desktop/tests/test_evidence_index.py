@@ -337,6 +337,24 @@ def test_what_could_not_be_read_has_a_fixed_code(workspace, tmp_path):
     assert workspace.store.get("artifact", material["note"])["state"] == "active"
 
 
+def test_a_material_that_cannot_be_read_now_stays_that_material(workspace, tmp_path):
+    # Grown too large or given a password: it keeps its own row in the materials list, with its own code.
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "growing.md").write_bytes(b"a note that grows later")
+    text_pdf(vault / "k12.pdf", "Growth of strain K12 doubled at 37 C.")
+    project = workspace.project_save("Vault", vault=str(vault))["id"]
+    workspace.index.refresh(project)
+    material = {a["title"]: a["id"] for a in workspace.store.list("artifact", project)}
+    with open(vault / "growing.md", "r+b") as growing:
+        growing.truncate(24 * 1024 * 1024 + 1)
+    (vault / "k12.pdf").write_bytes(encrypted(b"secret"))
+    result = workspace.index.refresh(project)
+    assert {(f["path"], f["code"], f["artifact_id"]) for f in result["failures"]} == {
+        ("growing.md", "TOO_LARGE", material["growing"]), ("k12.pdf", "ENCRYPTED", material["k12"])}
+    assert {title: workspace.store.get("artifact", identity)["state"] for title, identity in material.items()} == {
+        "growing": "active", "k12": "active"}
+
 def test_changing_materials_looks_the_project_folder_over(workspace, indexed_vault, tmp_path):
     # The window has no refresh to press: adding a file to a conversation, or taking one out, looks the folder over.
     project, vault = indexed_vault
