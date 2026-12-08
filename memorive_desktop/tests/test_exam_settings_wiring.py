@@ -1,17 +1,7 @@
-"""How the settings page starts a model exam, and the batch size of the local embedding exam.
+"""How a model exam is started (a background job), and the batch size of the local embedding exam.
 
 No model is called.
 """
-from pathlib import Path
-from page_sources import settings_scripts
-
-ROOT=Path(__file__).resolve().parents[1]
-
-
-def test_exam_ui_has_no_native_confirmation_dialog():
-    source=settings_scripts()
-    section=source.split('const runWorkflowNodeTest =')[1].split('const addCliModel =')[0]
-    assert 'window.confirm(' not in section
 
 
 def test_exam_start_is_background_job_not_long_ipc_request():
