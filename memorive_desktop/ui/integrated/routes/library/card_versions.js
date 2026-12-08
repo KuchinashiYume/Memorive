@@ -22,6 +22,13 @@
   let chosen = null;  // {source, current, id}: the version picked in the open paper's history while `current` is current
   let opened = null;  // the card version shown in the card's place, if any
   let folds = { paper:null, open:new Set() };  // the folds the person opened for the paper shown
+  // The control that had the keyboard before the panel was drawn again gets it back (a selector in root), as the
+  // research chat's version list does (routes/chat/answers.js).
+  let refocus = null;
+  const giveBack = () => {
+    if (refocus) root.querySelector(refocus)?.focus();
+    refocus = null;
+  };
 
   const make = (tag, className = '', text = null) => {
     const element = document.createElement(tag);
@@ -83,13 +90,15 @@
 
   // A change the person asked for: the library read again after it (bridge.js shows the paper anew); the current card
   // changed meanwhile reads it again too.
-  const change = (button, method, params, done, failed) => {
+  const change = (button, method, params, done, failed, focus) => {
+    refocus = focus;
     void Memorive.controls.busy(button, async () => {
       await call(method, params);
       await Memorive.libraryBridge.refresh();
       toast(done);
     }).catch((error) => {
       const message = String(error?.message || error || '');
+      refocus = null;
       if (/CARD_VERSION_CONFLICT|VERSION_CHANGED/.test(message)) {
         toast('library.cards.changed');
         void Memorive.libraryBridge.refresh();
@@ -134,11 +143,14 @@
     if (draft.state !== 'ADMITTED' || !review) return row;
     const version = review.card_version_id;
     const said = review.review || {};
+    row.dataset.cardVersion = version;
+    const mine = (icon) => `#library-agent-card-view [data-card-version="${CSS.escape(version)}"] .desktop-action-${icon}`;
     const open = iconButton('library.drafts.open', 'preview');
     const shown = opened === version;
     open.setAttribute('aria-pressed', String(shown));
     if (shown) named(open, 'library.drafts.close');
     open.addEventListener('click', () => {
+      refocus = mine('preview');
       if (opened === version) {
         opened = null;
         Memorive.libraryCard?.back();
@@ -163,7 +175,7 @@
       if (adopt.getAttribute('aria-disabled') === 'true') return;  // its tip says why
       change(adopt, 'library.confirm_card_version', { source_sha256:draft.source_sha256, card_version_id:version,
         expected_card_version_id:review.current_card_version_id ?? null, expected_sha256:said.review_version_sha256 },
-      'library.drafts.said.adopted', 'library.drafts.adopt-failed');
+      'library.drafts.said.adopted', 'library.drafts.adopt-failed', mine('confirm'));
     });
     const actions = make('div', 'library-analysis-actions');
     actions.append(open, adopt);
@@ -190,7 +202,9 @@
         details:(v) => [H.when(v.published_at)],
         onPick:(v) => {
           chosen = { source, current, id:v.card_version_id };
+          refocus = '#library-card-versions-view .memo-history-version[aria-pressed="true"]';
           versionList(element, source, history);
+          giveBack();
         } });
       const newest = [...shown].reverse();
       ol.querySelectorAll('.memo-history-version').forEach((button, index) => {
@@ -208,7 +222,8 @@
       const restore = iconButton('library.cards.restore', 'restore');
       restore.addEventListener('click', () => change(restore, 'library.restore_card_version',
         { source_sha256:source, card_version_id:chosen.id, expected_card_version_id:current ?? null },
-        'library.cards.said.restored', 'library.cards.restore-failed'));
+        'library.cards.said.restored', 'library.cards.restore-failed',
+        '#library-card-versions-view .memo-history-version[aria-pressed="true"]'));
       const actions = make('div', 'library-analysis-actions');
       actions.append(restore);
       older.push(actions);
@@ -249,6 +264,7 @@
     drafts.hidden = !rows.length;
     if (history && restorable(history).length > 1) versionList(versions, source, history);
     else versions.hidden = true;
+    giveBack();
   };
 
   // The paper shown anew: the card's place shows its current card again (card.js).

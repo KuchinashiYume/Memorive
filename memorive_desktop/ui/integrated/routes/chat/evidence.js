@@ -81,12 +81,17 @@
   const chosenEvidence=()=>selected.size?[...selected]:chat.lastEvidence.map(r=>r.id);
   // At NARROW_WIDTH or less the conversation list and the evidence panel do not fit side by side (the frame
   // narrows its panels at the same width, @media(max-width:1180px) in shared/route-base.css): with both open,
-  // the list closes. Run when the evidence panel opens, by the button or by the window frame, and when the
-  // window gets narrower.
+  // the list closes. Run when the window gets narrower and when a tab of the open panel is shown; opening the
+  // panel folds the list at any width (foldProjects).
   const NARROW_WIDTH=1180;
   function onePanelWhenNarrow(){
+    if(innerWidth<=NARROW_WIDTH&&q('#memo-layout').dataset.evidence==='true')foldProjects();
+  }
+  // Opening the right panel, by any button, folds the projects list at every width so the conversation keeps its
+  // room (workspace.js); the list opens again by its handle or button.
+  function foldProjects(){
     const layout=q('#memo-layout');
-    if(innerWidth>NARROW_WIDTH||layout.dataset.history!=='true'||layout.dataset.evidence!=='true')return;
+    if(layout.dataset.history!=='true')return;
     layout.dataset.history='false';
     q('#memo-history-toggle').setAttribute('aria-expanded','false');
     Memorive.frames.chat?.fit();
@@ -99,7 +104,8 @@
     q('#memo-evidence-toggle').setAttribute('aria-expanded','false');
   }
   function showEvidencePanel(tab='materials'){
-    const layout=q('#memo-layout');
+    const layout=q('#memo-layout'),
+      opening=tab==='materials'&&(layout.dataset.evidence!=='true'||chat.materialView!=='materials');
     chat.materialView=tab;
     setEvidenceOpen(true);
     layout.dataset.evidence='true';
@@ -115,7 +121,9 @@
     q('#memo-feedback-panel').hidden=tab!=='feedback';
     q('#memo-version-panel').hidden=tab!=='versions';
     if(tab==='versions')void chat.renderVersions().catch(err=>fail(err,'#memo-evidence-status'));
+    if(opening)void chat.lookOver();  // the project folder looked over (materials.js)
   }
-  const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};
-  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,contextDetails,chosenEvidence,NARROW_WIDTH,onePanelWhenNarrow,closeEvidence,showEvidencePanel,setEvidenceOpen});
+  // Each time it opens the right panel takes 40% of the content (window-frame.js keptShare); a drag lasts until it closes.
+  const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.4});};
+  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,contextDetails,chosenEvidence,NARROW_WIDTH,onePanelWhenNarrow,foldProjects,closeEvidence,showEvidencePanel,setEvidenceOpen});
 })();

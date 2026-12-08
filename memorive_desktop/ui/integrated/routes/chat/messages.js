@@ -30,6 +30,21 @@ Memorive.i18n.define({
   // Why a knowledge version says what it says (knowledge.js): its reason, or that none was given; who proposed it when an
   // Agent did; the person's decisions on it. The reason box goes with saving a version and with a decision.
   'chat.knowledge.reason': ['理由', 'Reason', '理由'],
+  // The box at the top of the page: library papers and earlier answers (conversations.js find).
+  'chat.find': ['找论文或旧回答', 'Find a paper or an earlier answer', '論文や以前の回答を探す'],
+  'chat.find.papers': ['资料库文献', 'Library papers', 'ライブラリの文献'],
+  'chat.find.answers': ['研究问答', 'Research Chat', '研究チャット'],
+  // Why the project folder's look-over could not read a file (memo.state index_refresh; REFRESH_FAILURES in
+  // research/workspace/evidence.py), and a folder that is gone (materials.js).
+  'chat.index.encrypted': ['PDF 有密码', 'The PDF has a password', 'PDF にパスワードがかかっています'],
+  'chat.index.too_large': ['文件超过 24 MB', 'The file is larger than 24 MB', 'ファイルが 24 MB を超えています'],
+  'chat.index.needs_ocr': ['扫描版 PDF，没有文字层', 'A scanned PDF without a text layer', 'テキスト層のないスキャン PDF です'],
+  'chat.index.hidden_folder': ['在隐藏或程序的文件夹里，不读取', 'In a hidden or app folder: not read', '隠しフォルダかアプリのフォルダにあるため読みません'],
+  'chat.index.outside_folder': ['指向资料文件夹以外，不读取', 'Leads outside the materials folder: not read', '資料フォルダの外を指しているため読みません'],
+  'chat.index.not_found': ['找不到这个文件', 'The file is not there', 'ファイルが見つかりません'],
+  'chat.index.folder_gone': ['资料文件夹现在打不开', 'The materials folder cannot be reached now', '資料フォルダに今は届きません'],
+  'chat.index.unreadable': ['读取时出错', 'An error kept it from being read', '読み込み中にエラーが起きました'],
+  'chat.find.none': ['没有找到', 'Nothing found', '見つかりません'],
   'chat.knowledge.reason.none': ['未记录', 'Not recorded', '未記録'],
   'chat.knowledge.proposed_by': ['{name} 提出', 'Proposed by {name}', '{name} が提案'],
   'chat.knowledge.accept': ['采用', 'Accepted', '採用'],

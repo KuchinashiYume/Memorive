@@ -1,13 +1,15 @@
 /* The materials of a research conversation or project: adding files or library items, the material list and a
-   material's preview with its records (importance, bibliography), removing materials, taking a file added to the
+   material's preview with its records (notes, importance, bibliography), removing materials, taking a file added to the
    conversation into the library, and the index. Part of Memorive.chatPage (base.js). */
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
     {q,t,create,call,errors,status,fail,button,route,dialog,field,option,changeThread,openMenu,blocked}=chat;
-  async function materialMetadata(target,a){
+  // A material's records as sections on one level, each closed and showing its gist in grey: the person's notes and
+  // citation records (how many, the latest note), importance (its value), the bibliography (year and journal) and
+  // the history of changes. Returns the gist line under the title and the sections.
+  async function materialMetadata(a){
     const value=await call('memo.material_metadata',{project:chat.project,artifact_id:a.id});
-    if(!target.isConnected)return;
     // Saves a change to this material's records and shows the material again.
     const save=async changes=>{
       await call('memo.material_metadata_save',{project:chat.project,artifact_id:a.id,expected_revision:value.revision,changes});
@@ -20,29 +22,67 @@
       f.wrap.append(out);
       f.input.oninput=()=>out.textContent=f.input.value+'%';
     };
-    const details=create('details',null,'desktop-settings-local-model-advanced memo-metadata'),
-      summary=create('summary',t('重要性与记录'),'desktop-settings-disclosure');
-    details.append(summary);
-    const body=create('div',null,'memo-settings-disclosure-body'),
-      score=field('重要性',value.manual_score??50,false),
-      reason=field('调整理由',value.manual_reason),
-      clear=button('清除手动重要性',async()=>{
-        await save({manual_score:null,manual_reason:''});
-      },'memo-quiet-button');
-    asPercent(score,value.manual_score==null?t('未设置'):value.manual_score+'%');
-    const info=create('details',null,'memo-saved-memory');
-    info.append(create('summary',t('文献信息'),'desktop-settings-disclosure'));
+    const section=(title,...gist)=>{
+      const box=create('details',null,'desktop-settings-local-model-advanced memo-metadata memo-material-section'),
+        head=create('summary',t(title),'desktop-settings-disclosure'),body=create('div',null,'memo-settings-disclosure-body');
+      for(const g of gist.filter(Boolean))head.append(create('small',g));
+      box.append(head,body);
+      return [box,body];
+    };
     const bibliographic={...value.bibliography?.fields,...value.rule};
     const typeNames={'journal-article':'期刊论文','proceedings-article':'会议论文','book':'书籍','book-chapter':'书籍章节','dissertation':'学位论文','posted-content':'预印本','report':'报告','dataset':'数据集'};
-    for(const [key,label] of [['year','年份'],['journal','期刊'],['cited_by','被引次数'],['doc_type','文献类型']])if(bibliographic[key]!=null)info.append(create('p',t(label)+' · '+(key==='doc_type'?t(typeNames[bibliographic[key]]||bibliographic[key]):bibliographic[key])));
+    const importance=value.manual_score==null?t('未设置'):value.manual_score+'%';
+    // Notes and citation records.
+    const count=value.annotations.length+value.citations.length,latest=value.annotations.at(-1);
+    const [records,notes]=section('批注与引用记录',count?String(count):'',latest?.text||latest?.id);
+    records.classList.add('memo-material-records');
+    for(const key of ['annotations','citations'])for(const item of value[key]){
+      const line=create('div',null,'memo-source-row');
+      line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),button('×',async()=>{
+        await save({[key]:value[key].filter(r=>r.id!==item.id)});
+      }));
+      notes.append(line);
+    }
+    const note=field('添加记录',''),kind=create('select',null,'select');
+    for(const [key,title] of [['note','批注'],['data','数据引用'],['method','方法引用'],['argument','论据引用']])option(kind,key,title);
+    notes.append(note.wrap,kind,button('添加记录',async()=>{
+      if(!note.input.value.trim())return;
+      const key=kind.value==='note'?'annotations':'citations';
+      await save({[key]:[...value[key],{id:crypto.randomUUID(),text:note.input.value,type:kind.value}]});
+    },'memo-quiet-button'));
+    // Importance, set by hand with a reason; a derived material's authority discount.
+    const [weight,weightBody]=section('重要性',importance),
+      score=field('重要性',value.manual_score??50,false),
+      reason=field('调整理由',value.manual_reason);
+    asPercent(score,importance);
+    const actions=create('div',null,'memo-actions');
+    actions.append(button('清除手动重要性',async()=>{
+      await save({manual_score:null,manual_reason:''});
+    },'memo-quiet-button'),button('应用',async()=>{
+      await save({manual_score:Number(score.input.value),manual_reason:reason.input.value});
+    },'soft-button'));
+    weightBody.append(score.wrap,reason.wrap,actions);
+    if(a.kind==='derived'){
+      const penalty=field('权威性保留比例',Math.round((value.penalty_override??value.effective_penalty)*100),false),
+        why=field('调整理由',value.penalty_reason),more=create('div',null,'memo-actions');
+      asPercent(penalty);
+      more.append(button('应用折扣调整',async()=>{
+        await save({penalty_override:Number(penalty.input.value)/100,penalty_reason:why.input.value});
+      },'soft-button'));
+      weightBody.append(penalty.wrap,why.wrap,more);
+    }
+    // Bibliography and the journal metric the person enters with its source.
+    const [info,infoBody]=section('文献信息',[bibliographic.year,bibliographic.journal].filter(v=>v!=null).join(' · '));
+    for(const [key,label] of [['year','年份'],['journal','期刊'],['cited_by','被引次数'],['doc_type','文献类型']])if(bibliographic[key]!=null)infoBody.append(create('p',t(label)+' · '+(key==='doc_type'?t(typeNames[bibliographic[key]]||bibliographic[key]):bibliographic[key])));
     const jm=bibliographic.journal_metric;
-    if(jm)info.append(create('p',(jm.kind==='jcr_jif'?'JCR JIF':'OpenAlex · '+t('两年平均被引'))+' · '+Number(jm.value).toLocaleString(undefined,{maximumFractionDigits:2})+(jm.year?' · '+jm.year:'')));
-    for(const author of bibliographic.author_metrics?.authors||[])info.append(create('p',(author.name||author.id)+' · h-index '+author.h_index+' · '+(bibliographic.author_metrics.provider||'')));
-    if(value.bibliography?.source)info.append(create('small',value.bibliography.source+(value.bibliography.enrichment?.status==='OBSERVED'?' / OpenAlex':'')+' · '+new Date(value.bibliography.observed_at).toLocaleDateString()));
+    if(jm)infoBody.append(create('p',(jm.kind==='jcr_jif'?'JCR JIF':'OpenAlex · '+t('两年平均被引'))+' · '+Number(jm.value).toLocaleString(undefined,{maximumFractionDigits:2})+(jm.year?' · '+jm.year:'')));
+    for(const author of bibliographic.author_metrics?.authors||[])infoBody.append(create('p',(author.name||author.id)+' · h-index '+author.h_index+' · '+(bibliographic.author_metrics.provider||'')));
+    if(value.bibliography?.source)infoBody.append(create('small',value.bibliography.source+(value.bibliography.enrichment?.status==='OBSERVED'?' / OpenAlex':'')+' · '+new Date(value.bibliography.observed_at).toLocaleDateString()));
     const metricEdit=create('div',null,'memo-settings-context-fields'),
       jif=field('JCR JIF',value.rule?.journal_metric?.kind==='jcr_jif'?value.rule.journal_metric.value:'',false),
       year=field('指标年份',value.rule?.journal_metric?.year||new Date().getFullYear()-1,false),
-      source=field('指标来源',value.rule?.journal_metric?.source_id||'',false);
+      source=field('指标来源',value.rule?.journal_metric?.source_id||'',false),
+      metricActions=create('div',null,'memo-actions');
     jif.input.type='number';
     jif.input.min=0;
     jif.input.max=10000;
@@ -51,7 +91,7 @@
     year.input.min=1900;
     year.input.max=new Date().getFullYear();
     metricEdit.append(jif.wrap,year.wrap);
-    info.append(metricEdit,source.wrap,button('保存指标',async()=>{
+    metricActions.append(button('保存指标',async()=>{
       const rule={...value.rule};
       if(jif.input.value==='')delete rule.journal_metric;else {
         if(!source.input.value.trim())throw Error(t('请填写指标来源'));
@@ -61,45 +101,16 @@
       }
       await save({rule});
     },'soft-button'));
-    body.append(info,score.wrap,reason.wrap);
-    const actions=create('div',null,'memo-actions');
-    actions.append(clear,button('应用',async()=>{
-      await save({manual_score:Number(score.input.value),manual_reason:reason.input.value});
-    },'soft-button'));
-    body.append(actions);
-    if(a.kind==='derived'){
-      const penalty=field('权威性保留比例',Math.round((value.penalty_override??value.effective_penalty)*100),false),
-        why=field('调整理由',value.penalty_reason);
-      asPercent(penalty);
-      body.append(penalty.wrap,why.wrap,button('应用折扣调整',async()=>{
-        await save({penalty_override:Number(penalty.input.value)/100,penalty_reason:why.input.value});
-      }));
-    }
-    const records=create('details',null,'memo-saved-memory');
-    records.append(create('summary',t('批注与引用记录'),'desktop-settings-disclosure'));
-    for(const key of ['annotations','citations'])for(const item of value[key]){
-      const line=create('div',null,'memo-source-row');
-      line.append(create('span',(key==='citations'?({data:t('数据'),method:t('方法'),argument:t('论据')})[item.type]+' · ':'')+(item.text||item.id)),button('×',async()=>{
-        await save({[key]:value[key].filter(r=>r.id!==item.id)});
-      }));
-      records.append(line);
-    }
-    const note=field('添加记录',''),kind=create('select',null,'select');
-    for(const [key,title] of [['note','批注'],['data','数据引用'],['method','方法引用'],['argument','论据引用']])option(kind,key,title);
-    records.append(note.wrap,kind,button('添加记录',async()=>{
-      if(!note.input.value.trim())return;
-      const key=kind.value==='note'?'annotations':'citations';
-      await save({[key]:[...value[key],{id:crypto.randomUUID(),text:note.input.value,type:kind.value}]});
-    },'memo-quiet-button'));
-    body.append(records);
+    infoBody.append(metricEdit,source.wrap,metricActions);
+    const sections=[records,weight,info];
     if(value.history?.length){
-      const history=create('details',null,'memo-saved-memory');
-      history.append(create('summary',t('调整历史'),'desktop-settings-disclosure'));
-      for(const item of [...value.history].reverse())history.append(create('p',new Date(item.changed_at).toLocaleString()+' · '+(item.manual_reason||item.penalty_reason||t('记录变更'))));
-      body.append(history);
+      const [history,historyBody]=section('调整历史',String(value.history.length));
+      for(const item of [...value.history].reverse())historyBody.append(create('p',new Date(item.changed_at).toLocaleString()+' · '+(item.manual_reason||item.penalty_reason||t('记录变更'))));
+      sections.push(history);
     }
-    details.append(body);
-    target.insertBefore(details,target.children[2]||null);
+    const gist=[bibliographic.year,bibliographic.journal,bibliographic.doc_type&&t(typeNames[bibliographic.doc_type]||bibliographic.doc_type)].filter(v=>v!=null&&v!=='');
+    gist.push(t('重要性')+' '+importance);
+    return {gist:gist.join(' · '),sections};
   }
   async function index(){
     status('#memo-index-status','正在更新索引…');
@@ -110,6 +121,25 @@
   // How many materials the project's index holds, and how many could not be indexed.
   function indexStatus(indexed,failed=0){
     status('#memo-index-status',t('已索引资料')+' · '+indexed+(failed?' · '+t('部分资料需要处理')+' '+failed:''));
+  }
+  // The project folder is looked over again when the materials panel opens and when the window comes back to the
+  // front (evidence.js, workspace.js); files as they were are not read again. The same call is the retry for what
+  // could not be read. One look at a time; a project without a folder has none to look over.
+  let looking=null;
+  function lookOver(){
+    const p=chat.state?.projects?.find(p=>p.id===chat.project);
+    if(!p?.vault||looking)return looking;
+    looking=call('memo.index_refresh',{project:chat.project}).then(()=>chat.refresh())
+      .catch(error=>fail(error,'#memo-evidence-status')).finally(()=>{looking=null;});
+    return looking;
+  }
+  // What the last look could not read (memo.state index_refresh; the codes: REFRESH_FAILURES in evidence.py), said in
+  // words, with a retry. A folder that is gone is said as the folder.
+  function unread(f){
+    const vault=chat.state.projects?.find(p=>p.id===chat.project)?.vault,
+      why=create('p',null,'memo-inline-error');
+    Memorive.i18n.set(why,'chat.index.'+(f.code==='NOT_FOUND'&&f.path===vault?'folder_gone':String(f.code).toLowerCase()));
+    return [why,button('重试',lookOver,'memo-quiet-button')];
   }
   const LIBRARY_EMPTY='主资料库暂无可用处理产物，请先在收件箱完成文献处理。';
   async function libraryAdd(){
@@ -160,8 +190,25 @@
     chat.thread=updated;
     await chat.refresh();
     chat.renderComposer();
+    showList();
+  }
+  // The row above the materials, beside ＋: the way to the inbox over the list, the way back over one material.
+  const toolbarStart=control=>q('#memo-material-toolbar-start')?.replaceChildren(control);
+  const inboxButton=()=>button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button');
+  function showList(){
     q('#memo-material-detail').hidden=true;
     q('#memo-material-list').hidden=false;
+    toolbarStart(inboxButton());
+  }
+  // Empties the detail and shows it in place of the list, with the way back (to the list, or as back says).
+  function showDetail(back=showList){
+    chat.showEvidencePanel('materials');
+    const target=q('#memo-material-detail');
+    target.replaceChildren();
+    target.hidden=false;
+    q('#memo-material-list').hidden=true;
+    toolbarStart(button('‹ '+t('返回资料'),back,'memo-quiet-button'));
+    return target;
   }
 
   // The conversation an action works on: the open one, or a new one in this project when none is open. Returns it
@@ -323,15 +370,14 @@
     const list=q('#memo-material-list');
     if(!list)return;
     list.replaceChildren();
-    const note=create('div',null,'memo-material-scope-note');
-    note.append(button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button'));
-    const groups=materialGroups(currentMaterials());
-    list.classList.toggle('memo-centered-empty',!groups.length);
-    if(!groups.length){
+    if(q('#memo-material-detail')?.hidden!==false)toolbarStart(inboxButton());
+    const groups=materialGroups(currentMaterials()),failures=[...(chat.state.index_refresh?.failures||[])];
+    list.classList.toggle('memo-centered-empty',!groups.length&&!failures.length);
+    if(!groups.length&&!failures.length){
       const empty=create('div',null,'memo-empty-state');
-      empty.append(create('p',t('还没有资料')),note);
+      empty.append(create('p',t('还没有资料')));
       list.append(empty);
-    }else list.append(note);
+    }
     for(const group of groups){
       const a=group.items[0],card=create('article',null,'memo-material-row');
       card.dataset.artifactId=a.id;
@@ -346,10 +392,12 @@
       remove.disabled=blocked();
       line.append(open,remove);
       card.append(line);
-      const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing');
+      const failed=group.items.find(a=>a.state==='error'),preparing=group.items.some(a=>a.state==='preparing'),
+        notRead=failures.find(f=>group.items.some(item=>item.id===f.artifact_id));
+      if(notRead)failures.splice(failures.indexOf(notRead),1);
       // Its state as a dot with the word on hover; the page count stays as text.
-      const word=failed?'读取失败':preparing?'正在读取…':'已就绪',stateLine=create('small',null,'memo-material-state'),
-        dot=create('span',null,'status-dot '+(failed?'red':preparing?'blue running':'green'));
+      const word=failed||notRead?'读取失败':preparing?'正在读取…':'已就绪',stateLine=create('small',null,'memo-material-state'),
+        dot=create('span',null,'status-dot '+(failed||notRead?'red':preparing?'blue running':'green'));
       dot.setAttribute('role','img');
       dot.setAttribute('aria-label',t(word));
       dot.setAttribute('data-desktop-tip',t(word));
@@ -358,9 +406,18 @@
       card.append(stateLine);
       if(failed){
         card.append(create('p',t(errors[failed.error]||'读不了这个文件，换个模型再试'),'memo-inline-error'),button('重试',()=>importFiles([failed.path]),'memo-quiet-button'));
-      }
+      }else if(notRead)card.append(...unread(notRead));
       const attached=group.items.find(item=>item.kind==='attachment');
       if(attached)card.append(intakeLine(attached));
+      // The whole card opens the material; its own buttons and fields keep their own clicks.
+      card.onclick=e=>{if(!e?.target?.closest('button,a,input,select,textarea,label,summary'))previewMaterial(a);};
+      list.append(card);
+    }
+    // Files of the folder that never became a material, or the folder itself: their path and why.
+    for(const f of failures){
+      const card=create('article',null,'memo-material-row'),name=create('strong',f.path);
+      name.setAttribute('data-desktop-no-translate','');
+      card.append(name,...unread(f));
       list.append(card);
     }
     for(const error of importFailures.get(chat.thread?.id)||[]){
@@ -371,59 +428,41 @@
     }
   }
 
+  // A material from the top: back to the list, its title with a grey line of year, journal, type and importance,
+  // the text read from it with a button to open it outside, then its records (materialMetadata).
   async function previewMaterial(a){
-    chat.showEvidencePanel('materials');
-    const target=q('#memo-material-detail');
-    target.replaceChildren();
-    target.hidden=false;
-    target.append(button('‹ '+t('返回资料'),()=>{
-      target.hidden=true;
-      q('#memo-material-list').hidden=false;
-    },'memo-quiet-button'),create('h4',Memorive.words.paperTitle(a.title)));
-    q('#memo-material-list').hidden=true;
+    const target=showDetail(),head=create('header',null,'memo-material-head');
+    head.append(create('h4',Memorive.words.paperTitle(a.title)));
+    target.append(head);
     if(a.state!=='active'){
       target.append(create('p',t(a.error?errors[a.error]||'文件未能读取':'正在读取…')));
       return;
     }
-    const result=await call('memo.material_preview',{project:chat.project,artifact_id:a.id});
+    const [result,records]=await Promise.all([call('memo.material_preview',{project:chat.project,artifact_id:a.id}),materialMetadata(a)]);
+    if(!target.isConnected)return;
     status('#memo-evidence-status','');
-    for(const ref of result.evidence){target.append(create('small',chat.excerptPlace(ref)||t('原文摘录')),create('pre',ref.text));}
-    await materialMetadata(target,a);
-    if(result.evidence[0])target.append(button('在外部查看',()=>window.pywebview.api.memo_open_evidence({project:chat.project,evidence_id:result.evidence[0].id,expected_hash:result.evidence[0].content_hash}),'memo-quiet-button'));
-  }
-  async function refreshMaterials(){
-    const b=q('#memo-refresh-index');
-    b.disabled=true;
-    b.classList.add('refreshing');
-    b.setAttribute('aria-busy','true');
-    const start=performance.now();
-    try{
-      const p=chat.state.projects.find(p=>p.id===chat.project);
-      if(p?.vault)await call('memo.index_refresh',{project:chat.project});
-      await chat.refresh();
-      status('#memo-evidence-status','');
-    }catch(error){fail(error,'#memo-evidence-status');}
-    finally{
-      await new Promise(r=>setTimeout(r,Math.max(0,350-(performance.now()-start))));
-      b.disabled=false;
-      b.classList.remove('refreshing');
-      b.setAttribute('aria-busy','false');
+    head.append(create('small',records.gist,'memo-material-gist'));
+    const text=create('section',null,'memo-material-text');
+    for(const ref of result.evidence){
+      const place=create('div',null,'memo-material-place');
+      place.append(create('small',chat.excerptPlace(ref)||t('原文摘录')));
+      if(ref===result.evidence[0])place.append(button('在外部查看',()=>window.pywebview.api.memo_open_evidence({project:chat.project,evidence_id:ref.id,expected_hash:ref.content_hash}),'memo-quiet-button'));
+      // The text in its own paragraphs (a blank line ends one), so the spacing is the page's, not the file's.
+      const passage=create('div',null,'memo-material-passage');
+      for(const part of ref.text.split(/\n\s*\n/))if(part.trim())passage.append(create('p',part.trim()));
+      text.append(place,passage);
     }
+    if(result.evidence.length)target.append(text);
+    target.append(...records.sections);
   }
   async function libraryInline(source='library'){
     const owner=(await ensureThread()).thread.id;
     if(chat.thread?.id!==owner)return;
     const ownerProject=chat.project;
-    chat.showEvidencePanel('materials');
-    const target=q('#memo-material-detail');
-    target.replaceChildren();
-    target.hidden=false;
-    q('#memo-material-list').hidden=true;
-    target.append(button('‹ '+t('返回资料'),()=>{
-      target.hidden=true;
-      q('#memo-material-list').hidden=false;
+    const target=showDetail(()=>{
+      showList();
       renderMaterials();
-    },'memo-quiet-button'));
+    });
     if(source==='project'){
       const row=create('label',null,'switch-row memo-project-scope-switch'),
         copy=create('span',t('自动检索本项目资料'),'switch-copy'),
@@ -510,5 +549,5 @@
   function materialMenu(anchor){
     openMenu(anchor,[['添加文件',pickFiles],['从 Memo 资料库选择',()=>libraryInline()],['从本项目资料中选择',()=>libraryInline('project')]]);
   }
-  Object.assign(chat,{index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,refreshMaterials,materialMenu});
+  Object.assign(chat,{showList,index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,lookOver,materialMenu});
 })();

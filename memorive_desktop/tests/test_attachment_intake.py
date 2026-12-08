@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize("scenario", ["take-in", "states", "processing", "refused"])
+@pytest.mark.parametrize("scenario", ["take-in", "states", "processing", "refused", "unread"])
 def test_attachment_intake(scenario):
     node = shutil.which("node")
     if not node:

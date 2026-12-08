@@ -3520,6 +3520,8 @@
 }
 
 #desktop-library-preview .desktop-library-card .badge { display:flex; width:max-content; min-width:calc(4em + 30px); max-width:100%; align-items:center; gap:6px; justify-self:end; justify-content:flex-start; padding-inline:7px; overflow:hidden; font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+#desktop-library-preview .desktop-library-card .desktop-library-row-state { min-width:0; padding:0; border:0; background:none; box-shadow:none; overflow:visible; }  /* view.js: a dot and the task icon */
+#desktop-library-preview .desktop-library-row-state .desktop-toolbar-icon { --desktop-toolbar-size:28px; }
 
 /* A paper's outcome in the detail column: its parts go to the next line when the column is narrow. */
 .key-value dd[data-library-paper-row] .badge { flex-wrap:wrap; white-space:normal; border-radius:var(--radius-control); }

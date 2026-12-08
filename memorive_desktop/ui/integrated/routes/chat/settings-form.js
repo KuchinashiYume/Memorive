@@ -53,28 +53,41 @@
       const box=create('article',null,'memo-review');
       box.dataset.feedbackId=p.id;
       box.append(...chat.proposalBody(p));
-      const refs=create('div',null,'memo-citations');
+      // One row: the evidence chips, then the state as a dot with its word on hover and each action as an icon with
+      // its name on hover. Confirming, rejecting or retracting opens the reason field in place, with that decision's
+      // own button (knowledge.js); the reason may stay empty. Each decision refreshes the page.
+      const actions=create('div',null,'memo-actions memo-knowledge-actions'),refs=create('div',null,'memo-citations');
       p.parents.forEach((r,i)=>refs.append(chat.evidenceButton(r,i)));
-      box.append(refs);
-      const actions=create('div',null,'memo-actions');
-      // The reason for the decision taken here goes with it (knowledge.js); empty: none.
-      const why=['review_pending','active'].includes(p.state)?chat.reasonField(box,false):null;
+      actions.append(refs);
+      const decide=(label,send)=>()=>{
+        box.querySelector('.memo-knowledge-editor')?.remove();
+        const step=create('div',null,'memo-knowledge-editor'),why=chat.reasonField(step,false),bar=create('div',null,'memo-actions');
+        bar.append(button(label,()=>send(why.value),'primary-button'),button('取消',()=>step.remove(),'soft-button'));
+        step.append(bar);
+        box.append(step);
+        why.focus();
+      };
       if(p.state==='review_pending'){
-        actions.append(button('确认加入知识',()=>chat.review(p,why.value),'primary-button'),button('拒绝',async()=>{
-          await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'reject',confirmed:true,reason:why.value});
-          await chat.refresh();
-        }));
+        actions.append(chat.agentIcon('确认加入知识',decide('确认加入知识',reason=>chat.review(p,reason)),'desktop-action-confirm'),
+          chat.agentIcon('拒绝',decide('拒绝',async reason=>{
+            await call('memo.feedback_review',{identity:p.id,expected_revision:p.revision,proposal_hash:p.proposal_hash,decision:'reject',confirmed:true,reason});
+            await chat.refresh();
+          }),'desktop-action-cancel'));
       } else {
-        actions.append(create('small',chat.proposalState(p)));
-        if(p.state==='active')actions.append(button('撤回知识',async()=>{
-          await call('memo.feedback_retract',{identity:p.id,expected_revision:p.revision,confirmed:true,reason:why.value});
+        const word=chat.proposalState(p),dot=create('span',null,'status-dot '+(p.state==='active'?'green':'neutral'));
+        dot.setAttribute('role','img');
+        dot.setAttribute('aria-label',word);
+        dot.dataset.desktopTip=word;
+        actions.append(dot);
+        if(p.state==='active')actions.append(chat.agentIcon('撤回知识',decide('撤回知识',async reason=>{
+          await call('memo.feedback_retract',{identity:p.id,expected_revision:p.revision,confirmed:true,reason});
           await chat.refresh();
-        }));
+        }),'desktop-action-undo'));
       }
-      if(!p.superseded_by)actions.append(button(p.state==='review_pending'?'编辑草稿':'修订或复核',()=>chat.editFeedback(p),'memo-quiet-button'));
+      if(!p.superseded_by)actions.append(chat.agentIcon(p.state==='review_pending'?'编辑草稿':'修订或复核',()=>chat.editFeedback(p),'desktop-action-edit'));
       if(p.state==='active'){
         const a=chat.state.artifacts.find(a=>a.id===p.artifact_id);
-        if(a)actions.append(button('重要性与记录',()=>chat.previewMaterial(a),'memo-quiet-button'));
+        if(a)actions.append(chat.agentIcon('重要性与记录',()=>chat.previewMaterial(a),'desktop-action-preview'));
       }
       if(p.superseded_by)actions.append(create('small',t('已有更新版本')));
       box.append(actions);

@@ -62,18 +62,40 @@
     if(repaint)chat.renderThread();
   }
   function initWorkspaceControls(){
-    for(const selector of ['#memo-search-toggle','#memo-history-toggle','#memo-evidence-toggle']){
+    for(const selector of ['#memo-history-toggle','#memo-evidence-toggle']){
       const control=q(selector);
       const sync=()=>control.setAttribute('aria-pressed',control.getAttribute('aria-expanded'));
       sync();
       new MutationObserver(sync).observe(control,{attributes:true,attributeFilter:['aria-expanded']});
     }
-    action('#memo-search-toggle',()=>chat.openSearch(q('#memo-search-wrap').hidden));
-    q('#memo-thread-search').addEventListener('keydown',e=>{if(e.key==='Escape'){
-      e.preventDefault();
-      e.stopPropagation();
-      chat.openSearch(false);
-    }});
+    // The find box (conversations.js find): Escape empties it, the down arrow goes into its list, a click elsewhere
+    // closes the list.
+    const findBox=q('#memo-find-results');
+    q('#memo-thread-search').addEventListener('keydown',e=>{
+      if(e.key==='Escape'){
+        e.preventDefault();
+        e.stopPropagation();
+        chat.openSearch(false);
+      }
+      if(e.key==='ArrowDown'&&!findBox.hidden){
+        e.preventDefault();
+        findBox.querySelector('button')?.focus();
+      }
+    });
+    q('#memo-thread-search').addEventListener('focus',e=>{if(e.target.value.trim())void chat.find(e.target.value.trim()).catch(fail);});
+    findBox.addEventListener('keydown',e=>{
+      const items=[...findBox.querySelectorAll('button')],at=items.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault();
+        (items[at+(e.key==='ArrowDown'?1:-1)]||q('#memo-thread-search')).focus();
+      }
+      if(e.key==='Escape'){
+        e.preventDefault();
+        findBox.hidden=true;
+        q('#memo-thread-search').focus();
+      }
+    });
+    document.addEventListener('pointerdown',e=>{if(!q('#memo-search-wrap').contains(e.target))findBox.hidden=true;});
     const evidenceTabs=[...document.querySelectorAll('[data-memo-evidence-tab]')];
     for(const [index,b] of evidenceTabs.entries()){
       b.addEventListener('click',()=>chat.showEvidencePanel(b.dataset.memoEvidenceTab));
@@ -131,6 +153,7 @@
       chat.searchTimer=setTimeout(()=>{
         chat.searchText=q('#memo-thread-search').value.trim();
         refresh().catch(fail);
+        chat.find(chat.searchText).catch(fail);
       },180);
     });
     document.addEventListener('pointerdown',e=>{if(chat.menu&&!chat.menu.contains(e.target))closeMenu();});
@@ -172,8 +195,9 @@
     action('#memo-stop',()=>call('memo.cancel',{job_id:chat.activeJob}));
     action('#memo-handoff',chat.handoff);
     action('#memo-propose',chat.propose);
-    action('#memo-refresh-index',chat.refreshMaterials);
     action('#memo-reindex',chat.index);
+    // Back in front with the materials in view: the project folder is looked over (materials.js lookOver).
+    window.addEventListener('focus',()=>{if(q('#memo-material-panel')?.offsetParent)void chat.lookOver();});
     action('#memo-save-settings',chat.saveSettings);
     action('#memo-pick-vault',async()=>{
       const r=await window.pywebview.api.memo_pick_vault();
@@ -234,7 +258,7 @@
     Memorive.chat={openThread:id=>chat.selectThread({id}),notify:message=>status('#memo-chat-status',message),reportImportFailure:message=>{
       chat.showEvidencePanel('materials');
       fail(Error(message),'#memo-evidence-status');
-    },importFiles:chat.importFiles,pickFiles:chat.pickFiles,configureThread:chat.configureThread,renderComposer:chat.renderComposer,refreshMaterials:chat.refreshMaterials,refresh,renderThread:chat.renderThread,send:chat.send,saveSettings:chat.saveSettings,revertSettings:chat.revertSettings,hasSettingsDraft:chat.hasSettingsDraft,inspect:()=>({loaded:chat.loaded,project:chat.project,thread_id:chat.thread?.id,active_job:chat.activeJob,evidence_count:chat.lastEvidence.length}),openMaterials:chat.openMaterials,showEvidencePanel:chat.showEvidencePanel,closeEvidence:chat.closeEvidence,hasUnsavedEdits:()=>[...chat.editing.values()].some(d=>d.text!==d.original),openSearch:chat.openSearch,openSettings:()=>route('research-settings')};
+    },importFiles:chat.importFiles,pickFiles:chat.pickFiles,configureThread:chat.configureThread,renderComposer:chat.renderComposer,lookOver:chat.lookOver,refresh,renderThread:chat.renderThread,send:chat.send,saveSettings:chat.saveSettings,revertSettings:chat.revertSettings,hasSettingsDraft:chat.hasSettingsDraft,inspect:()=>({loaded:chat.loaded,project:chat.project,thread_id:chat.thread?.id,active_job:chat.activeJob,evidence_count:chat.lastEvidence.length}),openMaterials:chat.openMaterials,showEvidencePanel:chat.showEvidencePanel,closeEvidence:chat.closeEvidence,hasUnsavedEdits:()=>[...chat.editing.values()].some(d=>d.text!==d.original),openSearch:chat.openSearch,openSettings:()=>route('research-settings')};
   }
 
   function initAttachmentUI(){
@@ -245,11 +269,14 @@
     panel.replaceChildren(evidence);
     panel.setAttribute('aria-label',t('研究资料与知识'));
     panel.classList.add('memo-shared-inspector');
+    let wasOpen=shell.app.dataset.right==='true';
     const sync=()=>{
       const open=shell.app.dataset.right==='true';
       q('#memo-layout').dataset.evidence=String(open);
       q('#memo-evidence-toggle').setAttribute('aria-expanded',String(open));
-      chat.onePanelWhenNarrow();
+      if(open&&!wasOpen)chat.foldProjects();
+      else chat.onePanelWhenNarrow();
+      wasOpen=open;
     };
     new MutationObserver(sync).observe(shell.app,{attributes:true,attributeFilter:['data-right']});
     matchMedia(`(max-width:${chat.NARROW_WIDTH}px)`).addEventListener('change',chat.onePanelWhenNarrow);
@@ -260,8 +287,7 @@
     action('#memo-add-materials',()=>chat.materialMenu(q('#memo-add-materials')));
     action('#memo-composer-scope',()=>{
       chat.showEvidencePanel('materials');
-      q('#memo-material-detail').hidden=true;
-      q('#memo-material-list').hidden=false;
+      chat.showList();
       chat.renderMaterials();
     });
     new MutationObserver(chat.positionComposerMenu).observe(q('#memo-composer-model-menu'),{attributes:true,attributeFilter:['data-open']});
