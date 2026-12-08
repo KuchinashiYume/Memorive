@@ -20,6 +20,7 @@ Memorive.i18n.define({
   'rs.papers.state': ['每次 {papers} 篇 · 每篇 {excerpts} 段 · {preset}', '{papers} papers · {excerpts} excerpts each · {preset}', '{papers} 本・各 {excerpts} 件の抜粋・{preset}'],
   'rs.papers.state.interests': ['每次 {papers} 篇 · 每篇 {excerpts} 段 · {preset} · 记录近期问题', '{papers} papers · {excerpts} excerpts each · {preset} · recent questions recorded', '{papers} 本・各 {excerpts} 件の抜粋・{preset}・最近の質問を記録'],
   'rs.papers.limit': ['每次篇数', 'Papers per search', '1 回の論文数'],
+  'rs.papers.interests': ['记录近期问题', 'Recent questions recorded', '最近の質問を記録'],
   'rs.papers.excerpts': ['每篇摘录', 'Excerpts per paper', '論文ごとの抜粋'],
   'rs.papers.preset.balanced': ['均衡研究', 'Balanced research', 'バランス重視'],
   'rs.papers.preset.locate': ['原文定位', 'Find source passages', '原文を探す'],

@@ -64,7 +64,7 @@
  const inherited=()=>!!scope&&q('#memo-weight-inherit').checked;
  // A project's paper search (memo.search_preferences): its numbers are changed here in the advanced mode and saved with
  // the weights; a number set back to what the project inherits inherits again. The developer mode shows what is saved,
- // and the normal mode of Research Chat (research-settings/modes.js) the same line as here.
+ // and the normal mode of Research Chat (research-settings/modes.js) the same values as three cards.
  let papers=null;
  const paperDrafts=new Map(),
    PAPER_FIELDS={paper_limit:'#memo-paper-limit',excerpts_per_paper:'#memo-paper-excerpts'};

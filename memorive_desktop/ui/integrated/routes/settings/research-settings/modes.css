@@ -19,6 +19,7 @@
 #desktop-settings-preview .memo-rs-tile small{color:var(--text-secondary);font-size:var(--memo-size-small);line-height:1.4}
 #desktop-settings-preview .memo-rs-tile:hover:not([aria-disabled=true]){background:var(--nav-hover,var(--surface-hover))}
 #desktop-settings-preview .memo-rs-tile[aria-disabled=true]{opacity:.43;cursor:not-allowed}
+#desktop-settings-preview div.memo-rs-tile{cursor:default}#desktop-settings-preview div.memo-rs-tile:hover{background:var(--surface)}  /* a card to read (paper search) */
 /* Chosen or connected: pressed. Open (its pane below): a darker border. */
 #desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[data-on=true]){background:var(--nav-active,var(--surface-selected));border-color:var(--border-strong)}
 #desktop-settings-preview .memo-rs-tile:is([aria-pressed=true],[aria-expanded=true]){box-shadow:var(--shadow-soft)}

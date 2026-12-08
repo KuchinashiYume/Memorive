@@ -39,6 +39,7 @@
   let mode = 'normal';
   let facts = null;  // memo.research_settings
   let sources = [];  // the connections of the project in use
+  let papers = null;  // memo.search_preferences of the project in use
   const project = () => Memorive.chat?.inspect().project || 'default';
   const othersWait = () => Boolean(Memorive.chat?.hasSettingsDraft() || Memorive.developerClients?.inspect().dirty);
 
@@ -112,6 +113,22 @@
   function showOpened() {
     for (const card of q('#memo-rs-sources').children) card.setAttribute('aria-expanded', String(pane?.name === card.dataset.provider));
   }
+
+  // The project's paper search, as Settings › 检索与权重 sets it (research-weights.js): three cards to read, not to choose.
+  const drawPapers = () => {
+    if (!papers) return;
+    const card = (icon, name, about) => {
+      const shown = make('div', 'memo-rs-tile');
+      shown.append(glyph(icon), name);
+      if (about) shown.append(about);
+      return shown;
+    };
+    const { paper_limit: limit, excerpts_per_paper: excerpts, preset, use_recent_interests: interests } = papers;
+    q('#memo-rs-papers').replaceChildren(
+      card('material', plain(make('strong'), String(limit.value)), make('small', '', 'rs.papers.limit')),
+      card('citation', plain(make('strong'), String(excerpts.value)), make('small', '', 'rs.papers.excerpts')),
+      card('sliders', make('strong', '', 'rs.papers.preset.' + (preset.value || 'custom')), interests.value ? make('small', '', 'rs.papers.interests') : null));
+  };
 
   const drawMemory = () => {
     const count = q('#memo-memory-list').childElementCount;
@@ -239,17 +256,18 @@
       drawAnswers();
       drawSources();
       drawMemory();
+      drawPapers();
     } else if (mode === 'developer') drawCode();
   }
   let loading = 0;
   async function load() {
     const own = ++loading;
-    const [settings, connections, papers] = await Promise.all([call('memo.research_settings'), call('memo.connections_state', { project: project() }),
+    const [settings, connections, search] = await Promise.all([call('memo.research_settings'), call('memo.connections_state', { project: project() }),
       call('memo.search_preferences', { project: project() })]);
     if (own !== loading) return;
     facts = settings;
     sources = connections.connections;
-    Memorive.researchWeights?.paperState(q('#memo-rs-papers-state'), papers.values);  // as Settings › 检索与权重 says it
+    papers = search.values;
     view();
   }
   let pane = null;  // { element, name, own }
