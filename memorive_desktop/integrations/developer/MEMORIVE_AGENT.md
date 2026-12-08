@@ -18,7 +18,7 @@ When the user asks you to connect yourself (「把你接入 Memorive」), run Me
 
 - Memorive.exe is in `%USERPROFILE%\Memorive\App`, or in `%LOCALAPPDATA%\Programs\Memorive` for an earlier install; if it is in neither, ask the user where Memorive is. In PowerShell keep `| Out-String`, or nothing is printed.
 - The answer is one line of JSON: `connected` is `true` when it worked, else `error` and `detail` say why. `MEMO_WORKSPACE_NOT_INITIALIZED`: ask the user to open Memorive's research page once, then run it again. A `form` in the answer means Memorive could not add itself to your MCP servers: add the server it gives yourself.
-- The `memo_` tools come in your next session.
+- The `memo_` tools come in your next session; Claude Desktop reads its MCP servers when it starts, so it needs a restart.
 - `--agent-disconnect <id>` switches you off the same way; `--agent-detect` lists the Agents found and which are on.
 - Run from source, the same options go to `python memorive_desktop/source/memorive/research/workspace/agent_entry.py --workspace <research workspace>`.
 - A row of `--agent-detect` that is on has `reach`: `waiting` until your host has loaded Memorive since you were switched on; then what Memorive found with your access when the host did: `evidence` (it opened the source of an excerpt you may read), `empty` (your projects hold nothing to read yet), `denied` (your access may not read) or `failed`. Settings › Agent Access shows the same on your row's dot.
@@ -26,6 +26,7 @@ When the user asks you to connect yourself (「把你接入 Memorive」), run Me
 | Agent | id |
 |---|---|
 | Claude Code | `claude-code` |
+| Claude Desktop (its chat and Cowork) | `claude-desktop` |
 | Codex | `codex` |
 | Grok Build | `cursor` |
 | Antigravity | `antigravity` |

@@ -19,7 +19,7 @@ def main():
         sys.path.insert(0,str(source))
     from memorive.research.workspace.service import ResearchWorkspace
     from memorive.research.workspace.agent_protocol import serve,validate_arguments
-    from memorive.research.workspace.skill_install import AGENTS
+    from memorive.research.workspace.skill_install import AGENTS,APPS
     parser=argparse.ArgumentParser(description='Memorive research tools: read evidence and propose drafts')
     parser.add_argument('--workspace',type=Path,required=True)
     parser.add_argument('--client',help='Desktop-approved local client id; selects API v1 permissions')
@@ -28,7 +28,7 @@ def main():
     mode.add_argument('--call')
     mode.add_argument('--connector-call')
     mode.add_argument('--connector-serve',action='store_true',help='answer connector calls, one per line, until none comes for a while')
-    agents=[a['id'] for a in AGENTS]
+    agents=[a['id'] for a in (*AGENTS,*APPS)]
     mode.add_argument('--agent-detect',action='store_true',help='list the Agents on this computer and which are switched on')
     mode.add_argument('--agent-connect',choices=agents,metavar='AGENT',help='switch this Agent on: '+', '.join(agents))
     mode.add_argument('--agent-disconnect',choices=agents,metavar='AGENT',help='switch this Agent off')

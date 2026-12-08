@@ -39,6 +39,10 @@ AGENTS = (
     {'id': 'deepseek-harness', 'name': 'DeepSeek Harness', 'home': '.dsh', 'skills': '.dsh/skills', 'project': '.dsh/skills'},
     {'id': 'codebuddy', 'name': 'CodeBuddy', 'home': '.codebuddy', 'skills': '.codebuddy/skills', 'project': '.codebuddy/skills'},
 )
+# Agents with no Skills folder of their own, listed with the others on Settings › Agent Access (agent_connect.py) and
+# named by accesses: the Claude app's chat and Cowork, which take Skills from the user's account and, in Cowork, from
+# ~/.claude/skills, Claude Code's folder (checked 2026-12-08 in the app's code).
+APPS = ({'id': 'claude-desktop', 'name': 'Claude Desktop'},)
 # The project folders, in the table's order: a hand-off folder carries one copy of the Skill in each.
 PROJECT_FOLDERS = tuple(dict.fromkeys(a['project'] for a in AGENTS))
 # Other home folders an agent may have alone: the Antigravity CLI without the App or the IDE.

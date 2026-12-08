@@ -89,6 +89,7 @@ Memorive.i18n.define({
   'aa.reach.denied': ['已连通，没有读取权限', 'Connected without permission to read', '接続済み：読み取り権限がありません'],
   'aa.reach.failed': ['已连通，没能打开证据', 'Connected, but no evidence could be opened', '接続済み：根拠を開けませんでした'],
   'aa.off': ['未接入', 'Not connected', '未接続'],
+  'aa.desktop': ['{state}（桌面版）', '{state} (desktop app)', '{state}（デスクトップ版）'],
   'aa.remove': ['移除', 'Remove', '削除'],
   'aa.code': ['接入配置', 'Access configuration', '接続設定'],
   'aa.code.about': ['删掉一个接入，保存时就删除它', 'A client taken out is deleted on save', '消した接続は保存時に削除されます'],
