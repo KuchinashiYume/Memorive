@@ -25,15 +25,16 @@
     host.append(f.wrap);
     return f.input;
   }
-  // Three levels of type: the title, then the conclusion in body text, then its scope and limits and, quieter still,
-  // why it says so and who decided (small text, the three sizes of typography.css).
+  // The conclusion as the heading, then its scope and limits and, quieter still, why it says so and who decided (small
+  // text, the sizes of typography.css). The title is a short name of the same conclusion (the editor and the knowledge
+  // file keep it); shown above the conclusion it said the same thing twice.
   function proposalBody(p){
     const notes=KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>{
       const line=create('p',null,'memo-knowledge-note');
       line.append(create('span',t(label),'memo-knowledge-label'),' · '+p[key]);
       return line;
     });
-    return [create('h4',p.title),create('p',p.claim,'memo-knowledge-claim'),...notes,...whyBody(p)];
+    return [create('h4',p.claim,'memo-knowledge-claim'),...notes,...whyBody(p)];
   }
   // The reason given for a version, or that none was; the Agent that proposed it; the person's decisions on it, each
   // with its time and reason.
