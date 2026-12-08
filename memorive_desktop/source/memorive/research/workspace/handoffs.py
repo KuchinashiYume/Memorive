@@ -1,5 +1,6 @@
 """Version-bound local handoffs and idempotent, human-reviewed returns."""
 import re
+from memorive.models.answer_styles import for_agent
 from memorive.research.knowledge_feedback.research_ingest import normalize_reason
 from memorive.research.workspace import private_notes
 from memorive.research.workspace.evidence import checking_each_file_once
@@ -90,11 +91,14 @@ class Handoffs:
             if scope is not None and any(r['artifact_id'] not in scope for r in refs):
                 raise ValueError('EVIDENCE_OUTSIDE_THREAD_SCOPE')
             identity=uid('handoff_')
+            preferences=self.w.user_preferences_get()
             value={'schema_version':'MemoAgentHandoff-v3','project':thread['project'],'thread_id':thread_id,
                 'question':question,'agent':selected_agent,'evidence':refs,'language_context':language_context,
                 'conversation_summary':[{k:m[k] for k in ('id','role','text','created_at','citations','engine','knowledge_draft_issue') if k in m} for m in messages],
                 **binding,'created_at':now(),'external_transmission':False,'model_called':False,
-                'expression_preference':self.w.user_preferences_get()['config']['answer_style'],
+                # The answer style picked when the pack was made, as memo.capabilities gives it; START_HERE.md repeats it.
+                # COMPATIBILITY (兼容): expression_preference, its id alone, as the packs of earlier versions had it.
+                'answer_style':for_agent(preferences),'expression_preference':preferences['config']['answer_style'],
                 'expression_scope':'User preference only; receiving agent capability and instructions remain authoritative',
                 'instructions':instructions(language_context)}
             value['content_hash']=digest(value)

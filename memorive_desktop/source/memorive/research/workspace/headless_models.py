@@ -1,4 +1,4 @@
-"""Binds the saved model profiles to the stdio process without opening a window."""
+"""Binds the saved model profiles and the user's answer style to the stdio process without opening a window."""
 import json
 from pathlib import Path
 
@@ -33,6 +33,8 @@ def bind(workspace):
         return service.call('settings.research_embedding_execute',{'snapshot_id':snap['snapshot_id'],'inputs':inputs})
     workspace.catalog=lambda:catalog()
     workspace.embedding_catalog=lambda:catalog('EMBEDDING')
+    # The answer style the user picked, as the desktop reads it (desktop.py): what memo.capabilities and a hand-off tell an Agent.
+    workspace.user_preferences_get=lambda:service.call('settings.user_get',{})
     workspace.processing_enabled=lambda: processing_enabled(service)
     workspace.processing_embedding=lambda:processing_embedding(service,local_models)
     from memorive.documents.processing.chunk_vectors import file_in

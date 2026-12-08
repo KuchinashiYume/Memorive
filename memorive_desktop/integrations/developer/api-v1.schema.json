@@ -1,5 +1,5 @@
 {
-  "api_version": "1.6.0",
+  "api_version": "1.7.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
