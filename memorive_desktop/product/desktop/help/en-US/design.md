@@ -317,7 +317,7 @@ A draft contains a title, claim, scope, limitations, and 1 to 24 excerpts. State
 
 ## 5 Finding New Material
 
-From the 3.00 preview, the interface no longer offers research opportunities, literature discovery, or AI updates. Periodic reports stay. The code and existing results remain, and this chapter describes the code.
+From the 3.00 preview, the interface no longer offers research opportunities, literature discovery, or AI updates. Periodic reports stay. The code for literature discovery and AI updates and the existing results remain, and this chapter describes the code. The code that searched for research opportunities was removed in 3.00; section 5.1 describes how earlier versions worked.
 
 The research runtime (`memorive/research/runtime.py`) runs one of four kinds of jobs at a time. Each run gets a folder `research/runs/<id>/` containing `request.json`, `state.json`, `result.json`, and `result.md`. On completion, add it to the Library and send a message. Stages: `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`. Delivery failure triggers delivery repair only. Retrieval and model calls do not run again.
 
@@ -330,6 +330,8 @@ The research runtime (`memorive/research/runtime.py`) runs one of four kinds of 
 | Partial failure | Other groups continue, `PARTIAL` | Keep received items | Catch up on missed periods next time | Do not publish if links fail validation |
 
 ### 5.1 Research Opportunities
+
+From 3.00, Memorive no longer searches for research opportunities. The ledger `research/opportunities.json` that earlier versions wrote is still read, and the weekly report lists the divergences between sources in it (`opportunities/runs.py`). The steps below are how earlier versions worked.
 
 1. Turn each paper's Card and chunks into a fact sheet (`facts.py`) covering the research question, subjects, method, comparison conditions, quantities (metric, value, unit, sample, and statistic), results, conclusions, scope, limitations, and outlook. The fact ID `P{paper}.{item}` points to the Card field, `chunk_id`, page, and quote. Record only what the Card states. Do not infer.
 2. Group papers by word overlap in questions, subjects, methods, and `key_data`, up to 12 papers per group. Alternatively use only the comparison group the user selects, with at least 2 admitted papers.
@@ -444,13 +446,11 @@ Each call has two record layers (`models/calls/ledger.py`): `executions/` for ea
 
 `task_scheduler/categories.sqlite3` holds one first-in, first-out queue shared by the window, service, and Agent processes. Paper processing, Q&A, refinement, research opportunities, reports, AI updates, exams, and verification are separate categories. Only one category runs at a time, although several paper-processing lanes can share it. Each row stores the process ID and start time. Remove it when the process exits or its ID is reused. Nested calls bypass the queue. CLI execution has a separate resource gate keyed by executable hash and an optional account group. Only one instance of the same tool runs at once, with at most 9 in total. A question asked during paper processing must wait.
 
-### 7.7 Leaderboard
+### 7.7 Exchange Rates
 
-From the 3.00 preview, the interface has no leaderboard page. The code remains, and this section describes it.
+From 3.00, there is no leaderboard, and model scores and price catalogs are no longer fetched. Once a week Memorive fetches the European Central Bank's reference rates from a fixed URL without a key (`external_sources.py`, `ecb_rates.py`). The usage panel at the bottom converts US-dollar prices to RMB and JPY with them. Without usable rates it shows the original currency and marks the conversion unavailable. The other three external source slots stay in Settings and are still read, validated, exported, and imported, but never fetched.
 
-Scores come from Epoch AI and LMArena, prices from OpenRouter, models.dev, and LiteLLM, and exchange rates from the European Central Bank. Sources use fixed URLs without keys. Parse each model name into provider, base model, and reasoning level, then match the same model across sources. Convert scores to percentiles within each source and weight them. Renormalize over available sources, leaving missing scores out of the denominator. Use the highest of several LMArena entries for one model. Exclude models listed only by Epoch and lacking a price.
-
-**Code and tests.** `memorive/models/`, `memorive/desktop/settings/`. `tests/test_model_execution.py`, `tests/test_cli_structured_chat.py`, `tests/test_local_openai_compatible_chat.py`, `tests/test_usage_panel_counts.py`, `tests/test_lmarena.py`, `tests/test_leaderboard_*.py`.
+**Code and tests.** `memorive/models/`, `memorive/desktop/settings/`. `tests/test_model_execution.py`, `tests/test_cli_structured_chat.py`, `tests/test_local_openai_compatible_chat.py`, `tests/test_usage_panel_counts.py`, `tests/test_exchange_rates.py`.
 
 ## 8 Model Exams
 
@@ -874,7 +874,6 @@ Before the first export after an upgrade from an older version, use `VACUUM INTO
 
 | Content | Source |
 |---|---|
-| Model scores | Epoch AI, LMArena |
 | Model prices | Public catalogs from OpenRouter, models.dev, and LiteLLM |
 | Exchange rates | European Central Bank |
 | Bibliography and metadata | Public arXiv and Crossref APIs. Web of Science requires user credentials. Listed in **Settings** → **External Data Sources**. |

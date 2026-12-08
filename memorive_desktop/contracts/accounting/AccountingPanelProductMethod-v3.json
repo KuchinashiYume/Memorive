@@ -34,13 +34,11 @@
     "settings.get_state:settings.model_services",
     "settings.get_state:settings.cli_services.models",
     "local_models.bootstrap:recognized_models",
-    "settings.leaderboard_get:rows exact identity catalog",
-    "settings.leaderboard_get:fx dated ECB cross-rate snapshot"
+    "settings.exchange_rates:fx dated ECB cross-rate snapshot"
   ],
   "model_identity_join": "exact profile_ref and explicit leaderboard_model_key only; fuzzy model/version/effort joins forbidden",
   "consumers": [
     "ACCOUNTING_BOTTOM_PANEL",
-    "MODEL_LEADERBOARD",
     "MODEL_SETTINGS"
   ],
   "currency_codes": {
@@ -71,7 +69,7 @@
       "allowlisted accounting rows",
       "settings.get_state",
       "local_models.bootstrap",
-      "settings.leaderboard_get cached rows and FX"
+      "settings.exchange_rates saved FX"
     ],
     "external_network_calls": 0,
     "paid_model_calls": 0,

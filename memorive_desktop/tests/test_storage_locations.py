@@ -515,8 +515,8 @@ def test_the_discovery_index_leaves_a_paper_whose_drive_is_away_for_later(desk, 
     assert "doi:10.1234/k12" in aliases()
 
 
-def test_a_paper_whose_drive_is_away_does_not_stop_a_search_for_opportunities():
-    from memorive.research.opportunities import facts, groups
+def test_a_paper_whose_drive_is_away_gives_no_facts_and_is_not_read():
+    from memorive.research.opportunities import facts
     row = {"display_name": "Paper", "updated_at": "2026-11-24T00:00:00Z", "storage": {"online": False}}
     card = {"job_id": JOB, "artifact_kind": "CORE_CARD", "content_sha256": sha(b"card"), "row": row}
 
@@ -524,7 +524,6 @@ def test_a_paper_whose_drive_is_away_does_not_stop_a_search_for_opportunities():
         raise AssertionError("read")
 
     assert facts.papers({"card": card}, resolve) == []
-    assert groups.library_papers({"card": card}, resolve)[JOB]["card_status"] == "offline"
 
 
 # ── what the window asks ──

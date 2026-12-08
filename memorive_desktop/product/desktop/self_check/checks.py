@@ -18,7 +18,7 @@ EXPECTED_DESKTOP_ROUTES = (
 
 def all_checks(run: Run) -> dict[str, bool]:
     return {
-        **dashboard_and_renderer(run),
+        **renderer(run),
         **dropped_files(run),
         **routes(run),
         **desk_assistant(run),
@@ -31,12 +31,9 @@ def all_checks(run: Run) -> dict[str, bool]:
     }
 
 
-def dashboard_and_renderer(run: Run) -> dict[str, bool]:
-    """The model dashboard, the renderer and the pictures."""
+def renderer(run: Run) -> dict[str, bool]:
+    """The renderer and the pictures."""
     return {
-        "model_dashboard_native_ranking_bridge": run.dashboard_native.get("ranking_status") == "PASS",
-        "model_dashboard_native_billing_bridge": run.dashboard_native.get("billing_status") == "PASS" and run.dashboard_native.get("account_invoice") is False,
-        "model_dashboard_all_routes_read_only": run.dashboard_native.get("ranking_calls") == 0 and run.dashboard_native.get("billing_calls") == 0,
         "renderer_edgechromium": webview.renderer == "edgechromium",
         "packaged_visual_qa_pass_or_not_requested": run.packaged_visual_qa["status"] in {
             "PASS", "NOT_RUN_NO_ISOLATED_IMPORT_DIR"

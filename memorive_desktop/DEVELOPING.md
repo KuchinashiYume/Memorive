@@ -49,13 +49,16 @@ start" below).
   → the model request → scoring → score history.
   `WorkflowExams` (`memorive/exams/runner/workflow_exams.py`) plans and runs a node's exam and
   keeps the scores; it holds the model runner and sends the exam's requests through it.
-- **Discovery, reports and research opportunities**: the window (`research.*`, `ai.*`, `opportunities.*`, `home.*`)
+- **Exchange rates**: the service's weekly loop (`service_main.py`) → `SettingsController.refresh_exchange_rates`
+  → `settings/external_sources.py` (`refresh_due` fetches the ECB file only; the other source slots are kept
+  as settings and never fetched) → `settings/ecb_rates.py`. The usage panel converts prices with them through
+  `settings.exchange_rates` (`settings/leaderboard.py`, `exchange_rates`).
+- **Discovery and reports**: the window (`research.*`, `ai.*`, `home.*`)
   or a schedule → `memorive/research` (`runtime.py` runs discovery and reports, `briefing/` the AI
-  briefing, `opportunities/runs.py` the search for research opportunities, `home.py` the home page summary) with
+  briefing, `home.py` the home page summary) with
   `memorive/research/discovery`, `memorive/research/recommendations`, `memorive/research/reports` and
-  `memorive/research/opportunities` (`facts.py` the fact sheets of processed papers, `finder.py` the model
-  request per group of papers and the checks of each opportunity, `groups.py` the comparison groups of
-  papers the user chose to search among). Messages and current-task requests about a research run are answered by
+  `memorive/research/opportunities` (`facts.py` the fact sheets of processed papers; `runs.py` reads the
+  opportunity ledger that earlier versions wrote, for the weekly report). Messages and current-task requests about a research run are answered by
   its `routes.py`. The runtime reaches the rest of the app only through the `ResearchHost` that
   `ProductApi` builds (`host.py`): the settings service, library, messages, work log and window events.
 
@@ -331,7 +334,7 @@ break it unseen: try it by hand.
 | `memorive/models/gateway/local_embedding/`, `local_reranker/`, `local_multimodal_ranker/` | Embedding, reranking and ordering with a model on this computer. | Component API; the calibration command line; the rank mode `multimodal_listwise`. | `test_local_seam.py`, `test_local_reranker_*.py`, `test_local_multimodal_ranker.py` |
 | `memorive/models/gateway/vision_qualification/` | The image interfaces of Claude, OpenAI and command-line models. | Component API. | `test_vision_qualification.py` |
 | `memorive/models/gateway/reviewer_batch.py` | Anthropic's batch interface. | Component API. | `test_reviewer_execution_safety.py` |
-| `memorive/models/provider_aliases.py` | The other names under which a provider's official API accepts a model. | Model identity checks, the leaderboard. | `test_cache_metrics.py` |
+| `memorive/models/provider_aliases.py` | The other names under which a provider's official API accepts a model. | Model identity checks, prices, exams. | `test_cache_metrics.py` |
 | `memorive/documents/processing/document_conversion/office_legacy_bridge.py` | .doc, .ppt and .xls files, with the installed Office. | The document conversion command line; the inbox takes no such file. | No test (it needs Office) |
 | `memorive/platform/pdf/old_font_tables.py`, `old_type1_tables.py` (data) | PDFs made with old fonts whose text layer is wrong. | `glyphs.py` there, and Memorive-PDF, which takes both files | `tests/modules/document_processing/test_pdfium_glyphs.py`, `tests/test_legacy_cfont_names.py` |
 | `memorive_pdf/source/memorive_pdf/legacy_*.py` | The same PDFs, through PyMuPDF; needed for fonts that depend on the PDF's own encoding. | `conversion.py` there | `memorive_pdf/tests` |

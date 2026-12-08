@@ -1,12 +1,13 @@
-"""How a model exam is started (a background job), and the batch size of the local embedding exam.
+"""A model exam's status over the service (moving the data waits for a running exam), and the batch size of the
+local embedding exam.
 
 No model is called.
 """
 
 
-def test_exam_start_is_background_job_not_long_ipc_request():
+def test_the_exam_status_is_a_service_method():
     from memorive.desktop.settings.service_adapter import SETTINGS_METHODS
-    assert {'settings.start_workflow_exam','settings.workflow_exam_status','settings.cancel_workflow_exam'}<=set(SETTINGS_METHODS)
+    assert 'settings.workflow_exam_status' in SETTINGS_METHODS
 
 
 def test_local_embedding_plan_matches_reused_single_input_transport():

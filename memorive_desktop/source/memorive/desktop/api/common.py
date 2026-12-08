@@ -29,9 +29,7 @@ QUERY_METHODS = frozenset({
 
 SETTINGS_METHODS = frozenset({
     "settings.research_get", "settings.research_save", "settings.user_get", "settings.user_save",
-    "settings.leaderboard_get", "settings.leaderboard_save", "settings.leaderboard_refresh",
-    "settings.external_sources_get", "settings.external_sources_save",
-    "settings.external_sources_refresh", "settings.external_model_reference",
+    "settings.exchange_rates", "settings.external_sources_get", "settings.external_sources_save",
     "settings.get_contract", "settings.get_state", "settings.register_directory", "settings.preview", "settings.save",
     "settings.cli_template_prepare",
     "settings.save_cli_services",
@@ -41,7 +39,7 @@ SETTINGS_METHODS = frozenset({
     "settings.verify_api_model", "settings.verify_cli_model", "settings.execute_structured_chat", "settings.test_workflow_node",
     "settings.start_api_verification", "settings.api_verification_status",
     "settings.preview_api_request", "settings.list_api_models",
-    "settings.start_workflow_exam", "settings.workflow_exam_status", "settings.cancel_workflow_exam",
+    "settings.workflow_exam_status",
     "settings.start_cli_verification", "settings.cli_verification_status",
     "settings.cancel_cli_verification",
     "settings.support_bundle", "settings.effect_metrics",

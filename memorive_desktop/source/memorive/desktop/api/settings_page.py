@@ -1,13 +1,12 @@
 """SettingsPageMixin: the settings page actions the desktop answers itself (console connection, folders,
-external library test, settings and CLI template import and export, model dashboard, readiness and
-network checks, support bundle, logs, temp cache). Window methods are listed in common.py; saved
+external library test, settings and CLI template import and export, readiness and network
+checks, support bundle, logs, temp cache). Window methods are listed in common.py; saved
 settings, profiles and exams are the service's.
 """
 from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import re
@@ -16,7 +15,6 @@ from typing import Any, Mapping
 from memorive.desktop.api.system_open import SystemOpenMixin
 from memorive.platform import file_dialogs
 from memorive.platform.clock import utc_now as _utc_now
-from memorive.platform.folders import MaterialPlaces
 from memorive.platform.windows_paths import windows_io_path
 
 
@@ -318,36 +316,6 @@ class SettingsPageMixin(SystemOpenMixin):
             "source_sha256": hashlib.sha256(raw).hexdigest().upper(),
             "status": "SELECTED",
         }
-
-    def model_dashboard(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Read-only bottom panel; no model execution or metadata refresh."""
-        request = request or {}
-        if not isinstance(request, dict) or set(request) - {"view"} or request.get("view") not in {"ranking", "billing"}:
-            return {"status": "ERROR", "reason": "DASHBOARD_REQUEST_INVALID"}
-        try:
-            module = importlib.import_module("memorive.desktop.settings.model_dashboard")
-            exam_root = self._profile_path("MODEL_VALIDATION")
-            if request["view"] == "billing":
-                data = module.billing_projection(exam_root, MaterialPlaces(self._profile_path).jobs)
-            else:
-                projection = self._service.call("settings.get_state", {})
-                history_module = importlib.import_module("memorive.exams.score_history")
-                history = history_module.ExamScoreHistory(exam_root / "workflow_exam_scores").rows()
-                external_root = self._profile_path("SETTINGS") / "external_data"
-                external = {"rows": [], "unavailable_sources": []}
-                if external_root.is_dir():
-                    try:
-                        sources_module = importlib.import_module("memorive.desktop.settings.external_sources")
-                        external = sources_module.ExternalDataSources(external_root, environment={}).public_catalog()
-                    except (OSError, ValueError, TypeError, KeyError):
-                        # A corrupt external cache must not hide validated exams.
-                        external["unavailable_sources"] = ["EXTERNAL_CACHE_UNAVAILABLE"]
-                data = module.ranking_projection(projection.get("workflow_exam_score_catalog") or {}, history, external["rows"])
-                data["unavailable_sources"] = external["unavailable_sources"]
-            return {"status": "PASS", "data": data}
-        except Exception:
-            # Provider strings, paths and raw records must not become UI errors.
-            return {"status": "ERROR", "reason": "DASHBOARD_READ_FAILED"}
 
     def api_call_readiness(self) -> dict[str, Any]:
         """Project pre-send readiness without resolving a credential or sending a request."""

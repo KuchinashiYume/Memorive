@@ -61,7 +61,6 @@ CANCELLABLE_METHODS = frozenset(
         "settings.get_state",
         "settings.user_get",
         "settings.external_sources_get",
-        "settings.external_model_reference",
         "settings.preview",
         "settings.export_redacted",
         "settings.capability_state",

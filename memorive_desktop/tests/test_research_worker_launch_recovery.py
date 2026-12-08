@@ -4,7 +4,6 @@ from types import SimpleNamespace
 import pytest
 from memorive.research.briefing.jobs import AIBriefing
 from memorive.research.common import read
-from test_research_opportunities import research, answer_from_prompt
 from test_research_discovery_feedback import api, discovery
 
 
@@ -37,14 +36,31 @@ def test_discovery_worker_start_failure(discovery, monkeypatch):
     check_launch(runtime, lambda rid: runtime.start(kind="discovery", request_id=rid, topic="Synthetic workflow", count=2), monkeypatch)
 
 
-def test_opportunity_worker_start_failure(research, monkeypatch):
-    runtime = research.make(answer_from_prompt)
-    check_launch(runtime, lambda rid: runtime.opportunities.call("opportunities.find", {"request_id":rid}), monkeypatch)
-    assert runtime.host.service.prompts == []
+@pytest.fixture
+def runtime(tmp_path, monkeypatch):
+    """A research runtime whose settings service answers the few calls a start makes."""
+    from memorive.research import runtime as research_runtime
+    from memorive.research.briefing import jobs
+    from memorive.research.reports import models as report_models
+    monkeypatch.setattr(jobs, "workspace_settings", lambda host: {"profile_ref": "api:chat"})
+    monkeypatch.setattr(report_models, "catalog", lambda runtime, capability="CHAT": [{"profile_ref": "api:chat", "eligible": True}])
+    answers = {"settings.get_state": {"settings": {"preferences": {"language": "zh-CN"}}, "revision": 0},
+               "settings.external_sources_get": {"literature": {"selected": []}}, "settings.research_get": {"config": {}}}
+    def call(method, params):
+        if method not in answers:
+            raise AssertionError(method)
+        return answers[method]
+    r = research_runtime.ResearchRuntime.__new__(research_runtime.ResearchRuntime)
+    r.root = tmp_path / "WORKSPACE" / "research"
+    r.root.mkdir(parents=True, exist_ok=True)
+    r.lock, r.stop, r.closed, r.current, r.thread, r._node_progress_live = threading.RLock(), threading.Event(), False, None, None, {}
+    r.host = SimpleNamespace(service=SimpleNamespace(call=call), notify_window=lambda name: None,
+                             messages=SimpleNamespace(post_event=lambda event: ["message-1"]),
+                             profile_path=lambda area: tmp_path / area)
+    return r
 
 
-def test_briefing_worker_start_failure(research, monkeypatch):
-    runtime = research.make(answer_from_prompt)
+def test_briefing_worker_start_failure(runtime, monkeypatch):
     briefing = AIBriefing(runtime)
     frozen = []
     original = runtime.host.service.call

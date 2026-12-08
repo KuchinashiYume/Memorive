@@ -84,7 +84,8 @@ def test_real_ipc_short_requests_survive_slow_exam_and_reconnect(tmp_path,channe
         client=ApplicationServiceClient('127.0.0.1',host.bound_port,secret=secret)
         try:
             await client.connect();start=time.monotonic()
-            row=await client.call('settings.start_workflow_exam',dict(node_id='analysis',idempotency_key='fixture-ipc-'+channel+'-0001',expected_plan_sha256='a'*64))
+            # The page no longer starts an exam (3.00); the background job is started here and followed over the service.
+            row=controller.start_workflow_exam(node_id='analysis',idempotency_key='fixture-ipc-'+channel+'-0001',expected_plan_sha256='a'*64)
             assert time.monotonic()-start < 3 and row['state']=='RUNNING'
             await client.close()
             client=ApplicationServiceClient('127.0.0.1',host.bound_port,secret=secret);await client.connect()

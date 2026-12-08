@@ -313,12 +313,9 @@
   }
   function taskActions(runId,binding,container){
     if(binding.workflow_kind==='RESEARCH_AI_BRIEFING')return Memorive.researchHome.taskActions(runId,binding,container);
+    // A research opportunities run of an earlier version: its result only (3.00 took out finding them).
     if(binding.workflow_kind==='RESEARCH_OPPORTUNITIES'){
       if(binding.result_locator)container.append(button('查看结果',()=>openResult(runId)));
-      if(['QUEUED','RUNNING'].includes(binding.source_status))container.append(button('取消生成',async event=>{
-        event.currentTarget.disabled=true;
-        await call('opportunities.cancel',{run_id:runId});
-      }));
       return;
     }
     const status=make('span',null,'desktop-research-muted');

@@ -50,13 +50,11 @@ def _settings():
     }
 
 
-def _leaderboard():
+def _rates():
     return {
-        "revision": 8,
-        "source_revision": 12,
-        "projection_key": "leaderboard-12",
-        "preferences": {"currency": "CNY"},
-        "rows": [],
+        "schema_version": "DisplayExchangeRates-v1",
+        "revision": "rates-12",
+        "currency": "CNY",
         "fx": {
             "id": "fx-1",
             "source": "ECB",
@@ -89,7 +87,7 @@ def test_accounting_adapter_never_fuzzy_matches_missing_profile(tmp_path: Path):
     controller = AccountingProductController(
         settings_provider=_settings,
         local_model_registry=LocalModels(),
-        leaderboard_provider=_leaderboard,
+        rates_provider=_rates,
         exam_root=exam,
         core_root=tmp_path / "core",
     )

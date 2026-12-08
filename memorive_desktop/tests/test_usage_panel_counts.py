@@ -13,7 +13,7 @@ from pathlib import Path
 
 from memorive.desktop.accounting.product_controller import AccountingProductController
 from memorive.desktop.accounting.projection import build_projection
-from test_accounting_integration import LocalModels, _leaderboard, _settings
+from test_accounting_integration import LocalModels, _rates, _settings
 
 PANEL = {"scope": "ALL", "current_job_id": None, "time_range": "7D", "model_profile_ref": "ALL",
          "preferred_currency": "USD", "group_by": "MODEL_PROFILE"}
@@ -38,7 +38,7 @@ def test_a_refused_answer_counts_as_failed_and_a_connection_check_counts(tmp_pat
     _write(core / "job-1" / "model_calls" / "call-000017.post.json", _call("E1", "FAILED", "core_document_processing"))
     _write(ledger / "e2.post.json", _call("E2", "PASS", "verify_api_model"))
     controller = AccountingProductController(settings_provider=_settings, local_model_registry=LocalModels(),
-                                             leaderboard_provider=_leaderboard, exam_root=exam, core_root=core)
+                                             rates_provider=_rates, exam_root=exam, core_root=core)
     result = controller.call("accounting.get_projection_v3", dict(PANEL))
     assert (result["attempt_count"], result["failed_attempt_count"]) == (2, 1)
 
@@ -52,7 +52,7 @@ def test_days_are_the_local_days(tmp_path):
                "tokens_input": 10, "tokens_output": 5, "tokens_reasoning": 0, "cost_status": "NOT_ASSESSED",
                "cost_value": None, "currency": None, "source_kind": "ACCOUNTING_ENVELOPE"}
     context = AccountingProductController(settings_provider=_settings, local_model_registry=LocalModels(),
-                                          leaderboard_provider=_leaderboard, exam_root=tmp_path / "exam",
+                                          rates_provider=_rates, exam_root=tmp_path / "exam",
                                           core_root=tmp_path / "core").commerce_context()
     projection = build_projection([attempt], dict(PANEL), context, now=evening + timedelta(minutes=5), zone=tokyo)
     assert projection["range"]["end_date"] == "2026-11-22"

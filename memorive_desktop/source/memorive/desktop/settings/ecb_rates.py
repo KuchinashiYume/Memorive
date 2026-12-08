@@ -1,11 +1,11 @@
-"""ECB daily reference rates. Pure parser; network and receipts belong to ExternalDataSources."""
+"""ECB daily reference rates, which the usage panel converts US-dollar prices with. Pure parser; the weekly
+fetch and its receipts belong to ExternalDataSources (external_sources.py)."""
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 import re
 import xml.etree.ElementTree as ET
 
 ECB_ENDPOINT = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
-ECB_PAGE = "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html"
 
 
 def parse_ecb(payload, *, today=None):

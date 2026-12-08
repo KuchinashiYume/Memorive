@@ -22,7 +22,7 @@ def test_known_cost_category_matches_its_daily_measure(tmp_path, actual, estimat
                 "status": "PASS", "token_usage": {"prompt_tokens": 1, "completion_tokens": 1},
                 f"{category}_cost_{currency.lower()}": value})
     panel = AccountingProductController(settings_provider=_settings, local_model_registry=LocalModels(),
-        leaderboard_provider=lambda: {"preferences": {"currency": "USD"}}, exam_root=exam, core_root=tmp_path / "core")
+        rates_provider=lambda: {"currency": "USD"}, exam_root=exam, core_root=tmp_path / "core")
     result = panel.call("accounting.get_projection_v3", {"time_range": "7D"})
     display = result["cost_display"]
     assert result["attempt_count"] == 2

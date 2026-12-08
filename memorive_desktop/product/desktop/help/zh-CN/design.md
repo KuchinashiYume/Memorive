@@ -317,7 +317,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ## 5 怎么找到新东西
 
-3.00 预览版起，界面拿掉了研究机会、文献发现和 AI 近况的入口，周期报告照旧。代码和已有的结果留着，下面照代码写。
+3.00 预览版起，界面拿掉了研究机会、文献发现和 AI 近况的入口，周期报告照旧。文献发现、AI 近况的代码和已有的结果留着，下面照代码写；查找研究机会的代码 3.00 删掉了，5.1 记的是早先版本的做法。
 
 四种运行由研究运行时（`memorive/research/runtime.py`）一次跑一件。每次一个文件夹 `research/runs/<id>/`：`request.json`、`state.json`、`result.json`、`result.md`；完成后进资料库、发消息。阶段是 `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。投递失败只修复投递，不重新检索、不重新调用模型。
 
@@ -330,6 +330,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 部分失败 | 别的组继续，`PARTIAL` | 收到的留下 | 错过的下次补 | 链接没通过不发布 |
 
 ### 5.1 研究机会
+
+3.00 起不再查找研究机会。早先版本写下的账本 `research/opportunities.json` 照旧读取，周报列出其中的来源分歧（`opportunities/runs.py`）。下面是早先版本的做法。
 
 1. 每篇的卡片和段做成事实表（`facts.py`）：研究问题、对象、方法、比较的条件、数值（指标、值、单位、样本、统计）、结果、结论、边界、局限和展望。事实编号 `P{篇}.{条}`，连着卡片字段、`chunk_id`、页码、引文。只写卡片说过的，不推断。
 2. 按问题、对象、方法、`key_data` 的用词重合分组，每组至多 12 篇；或只用人选的比较组（至少 2 篇准入的）。
@@ -444,13 +446,11 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 `task_scheduler/categories.sqlite3` 一条先来先做的队列，窗口、服务、Agent 进程共用：论文处理、问答、精炼、研究机会、报告、近况、考试、验证各是一类，一次只跑一类，只有论文处理的多条线能共占。每一行带进程号和启动时刻，进程没了或被复用就清掉。嵌套的调用不再排队。命令行另有资源闸：按可执行文件哈希和可选的账号组互斥，同一个工具同时只跑一个，总数不超过 9。代价是处理论文时提的问题要等。
 
-### 7.7 排行榜
+### 7.7 汇率
 
-3.00 预览版起，界面不再有排行榜页面。代码留着，下面照代码写。
+3.00 起没有排行榜，也不再抓取模型评分和价格目录。每周只抓一次欧洲央行的参考汇率，固定地址，不带密钥（`external_sources.py`、`ecb_rates.py`）；底部用量面板用它把美元价格换成人民币和日元。没有可用的汇率时按原币显示，标出换算不可用。设置里其余三个外部来源的位置留着，读、校验、导出导入照旧，只是不再抓取。
 
-评分 Epoch AI、LMArena，价格 OpenRouter、models.dev、LiteLLM，汇率欧洲央行，固定地址，不带密钥。模型名先解析成（厂商、基础模型、思考程度），再把各来源的同一模型对上；来源内换算百分位后加权，缺的来源不当零分，在有的里面重新归一；LMArena 同一模型多档取最高；只有 Epoch 收录且无价格的不进榜。
-
-**代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_lmarena.py`、`tests/test_leaderboard_*.py`。
+**代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_exchange_rates.py`。
 
 ## 8 模型考试
 
@@ -874,7 +874,6 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 | 内容 | 来源 |
 |---|---|
-| 模型评分 | Epoch AI、LMArena |
 | 模型价格 | OpenRouter、models.dev、LiteLLM 的公开目录 |
 | 汇率 | 欧洲央行 |
 | 书目和元数据 | arXiv、Crossref 的公开接口；Web of Science 要自己的凭据。列在「设置 → 外部数据来源」 |
