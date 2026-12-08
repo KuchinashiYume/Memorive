@@ -1056,7 +1056,7 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "0fdcaf0cdedcf09654aa38b627d206f2c558ea3fef177e18e295cd333d28e567",
+      "sha256": "219c8aa1361b939bd4ddc084da2c757becbf72fb1981d3522f99c677159d22eb",
       "bytes": 3154044
     },
     {
@@ -2401,12 +2401,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "ddf36579db3746642f35b2081657312e13be4b2a2ca3f57e8089affbdfa59b5a",
+      "sha256": "e0d048def440e956fa9bde1baae1ba7591e1996b061489fe8302fcbf34fb970f",
       "bytes": 72383
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "8aafae1980f2ebafc780ed18ff4639a18f97e91d5ad774969e7532547fd84062",
+      "sha256": "7a0015e960d20b6580563e966b38b5cc7ef424e6ae685c26b721bda90d0241a7",
       "bytes": 275583
     },
     {
@@ -8686,7 +8686,7 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/toolbar-icons.css",
-      "sha256": "07102c6a2dc96cecaaaeb47da468aa048cafedd6b8911082f9f9e76d9445982e",
+      "sha256": "bcdd2ac18b57602c1c31cf031eb938ef535a3547a90b3828b6b78c230b733a07",
       "bytes": 21906
     },
     {
