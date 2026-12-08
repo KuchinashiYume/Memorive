@@ -1,5 +1,10 @@
-"""Restricted MCP view over the stable API; reuses the adopted MCP framing."""
-import json,sys
+"""Restricted MCP view over the stable API; reuses the adopted MCP framing.
+
+Once the host has finished the handshake, and at its calls (at most every RECHECK seconds), the access's receipt is
+written (client_receipts.py): what the host finds with the access as it is set then, for the settings page.
+"""
+import json,sys,time
+from memorive.research.workspace import client_receipts
 from memorive.research.workspace.agent_protocol import Protocol,DESCRIPTIONS as RESEARCH
 from memorive.research.workspace.developer_api import VERSION,SCHEMAS,METHOD_SCOPE,WHERE_GRANTED
 from memorive.research.workspace.judgment_history import ABOUT as JUDGMENTS
@@ -32,11 +37,17 @@ DESCRIPTIONS={**RESEARCH,**WORK,**CARD_DRAFTS,'memo.judgment_history':JUDGMENTS,
     'memo.job_cancel':'Cancel a job this client submitted.',
     'memo.events':'What happened in the projects of this client since a cursor.'}
 OFF=f'This access is switched off in Memorive, or was deleted there. The user can switch it on, or make a new one and give you its configuration, in {WHERE_GRANTED}.'
+RECHECK=30
 
 class ScopedProtocol(Protocol):
     def __init__(self,workspace,client_id):
         super().__init__(workspace)
         self.client_id=client_id
+        # The host as its initialize named it, and when the access was last checked (time.monotonic).
+        self.host,self.checked={},None
+    def receipt(self):
+        client_receipts.record(self.workspace.developer,self.client_id,self.host)
+        self.checked=time.monotonic()
     def handle(self,request):
         if not isinstance(request,dict) or request.get('jsonrpc')!='2.0':
             return super().handle(request)
@@ -46,9 +57,14 @@ class ScopedProtocol(Protocol):
             out=super().handle(request)
             if method=='initialize' and out and 'result' in out:
                 out['result']['serverInfo']['version']=VERSION
+                info=(request.get('params') or {}).get('clientInfo')
+                info=info if isinstance(info,dict) else {}
+                self.host={k:info[k][:100] for k in ('name','version') if isinstance(info.get(k),str)}
                 client=self.workspace.store.get('developer_client',self.client_id)
                 if client and client['enabled'] and 'work' in client['scopes']:
                     out['result']['instructions']+=' '+INSTRUCTIONS
+            elif method=='notifications/initialized':
+                self.receipt()
             return out
         try:
             if not self.initialized:
@@ -77,6 +93,10 @@ class ScopedProtocol(Protocol):
                 except (ValueError,KeyError,TypeError,OSError) as e:
                     said=str(e)[:180]
                     result={'content':[{'type':'text','text':said+': '+OFF if said=='CLIENT_DISABLED_OR_UNKNOWN' else said}],'isError':True}
+                # Papers added since the host loaded Memorive, the access switched off and on again or given other
+                # scopes or projects while the host has it open.
+                if self.checked is not None and time.monotonic()-self.checked>=RECHECK:
+                    self.receipt()
             return {'jsonrpc':'2.0','id':identity,'result':result}
         except (ValueError,TypeError,KeyError) as e:
             return {'jsonrpc':'2.0','id':identity,'error':{'code':-32602,'message':str(e)[:180]}}

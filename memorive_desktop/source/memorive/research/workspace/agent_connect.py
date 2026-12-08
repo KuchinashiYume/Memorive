@@ -162,9 +162,16 @@ class AgentConnect:
                 'error':error,'detail':detail}
 
     def rows(self):
+        """The table: the Agents of KNOWN found here or with an access, then those added by name. A row that is on has
+        reach: whether a host has loaded Memorive with its access since it was switched on, and what that host found
+        (client_receipts.py); connected says only that it is on."""
+        from memorive.research.workspace import client_receipts
         clients=self.store.list('developer_client')
+        receipts={r['id']:r for r in self.store.list(client_receipts.KIND)}
+        on={c['id']:c for c in clients if c['enabled']}
         named=sorted((c for c in clients if not c.get('agent')),key=lambda c:c['name'].casefold())
-        return [self.row(a,clients=clients) for a in KNOWN if self.mine(a,clients) or self.found(a)]+[self.row(c['id'],clients=clients) for c in named]
+        rows=[self.row(a,clients=clients) for a in KNOWN if self.mine(a,clients) or self.found(a)]+[self.row(c['id'],clients=clients) for c in named]
+        return [dict(r,reach=client_receipts.reach(on[r['client_id']],receipts.get(r['client_id'])) if r['connected'] else None) for r in rows]
 
     def connected(self):
         """The rows switched on, in the table's order: id (as the row's), name, agent ('' for one added by name), client_id."""

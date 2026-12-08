@@ -3,7 +3,8 @@
    scope 'agent-access') and is laid out as 本地模型 (settings.js, renderLocalModels):
      normal     the search button finds the agents on this computer; 添加 adds another one by its name. Each agent is a
                 card with its switch: on connects it (it reads every project), off disconnects it. An agent Memorive
-                cannot add itself to gets, once on, a button that copies what to put into the agent.
+                cannot add itself to gets, once on, a button that copies what to put into the agent. The dot of one
+                that is on says what its host found when it last loaded Memorive (agent_detect's reach).
      advanced   the same cards, each on one with the copy button, opening to the agent's permission (read only,
                 continue, draft) and, for the Zotero connections of its projects at one stroke, whether it may read the
                 reader's own highlights, comments and notes and whether Memorive may send them to a model for it.
@@ -64,6 +65,10 @@
    if(!what)return {key:'aa.fail',values:null};
    return row.detail?{key:'aa.fail.why',values:{what:{key:what},detail:row.detail}}:{key:what,values:null};
  }
+ // The dot of an agent that is on, by what its host found when it last loaded Memorive (the row's reach): waiting until
+ // a host has since it was switched on, then empty (nothing to read yet), evidence (it opened a source), denied (it may
+ // not read) or failed.
+ const REACH={waiting:'yellow',empty:'yellow',evidence:'green',denied:'red',failed:'red'};
  function copyText(text){
   const area=document.createElement('textarea');
   area.value=text;
@@ -258,11 +263,11 @@
  function card(r){
   const c=r.c,on=r.connected,open=mode==='advanced'&&!!c&&opened===r.key;
   const box=el('article','desktop-settings-api-card'),head=el('div','desktop-settings-api-summary'),
-    dot=el('span','status-dot '+(failed.has(r.key)?'red':on?'green':'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
+    dot=el('span','status-dot '+(failed.has(r.key)?'red':on?REACH[r.reach.state]:'yellow')),copy=el('span','desktop-settings-api-summary-copy'),
     actions=el('span','desktop-settings-inline');
   box.dataset.agent=r.key;
-  const bad=failed.get(r.key);
-  i18n.set(dot,bad?bad.key:on?'aa.on':'aa.off',bad?.values||null,'tip');
+  const bad=failed.get(r.key),state=on?'aa.reach.'+r.reach.state:'aa.off';
+  i18n.set(dot,bad?bad.key:state,bad?.values||null,'tip');
   copy.append(plain(el('strong'),r.name));
   if(mode==='advanced'&&c)copy.append(el('small','',presetLabel(c)));
   if(r.form)actions.append(copyButton(r,'copy:'+r.key));
@@ -445,6 +450,16 @@
     e.preventDefault();
     q('#memo-aa-add').click();
   });
+  // Back in this window after opening an agent again: the dots are read again, the line above the cards left as it is.
+  const again=()=>{
+    if(!found||finding==='busy'||document.hidden||!page.offsetParent)return;
+    agents.find().then(rows=>{
+      found=rows;
+      if(data)render();
+    },()=>{});
+  };
+  window.addEventListener('focus',again);
+  document.addEventListener('visibilitychange',again);
   q('#memo-auto-enabled').onclick=()=>{
     automation.enabled=q('#memo-auto-enabled').getAttribute('aria-checked')==='true';
     autoDirty=true;

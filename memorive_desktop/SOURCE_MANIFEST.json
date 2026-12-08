@@ -27,8 +27,8 @@
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
-      "sha256": "631ba75b2ba96d907669778fc5d3e80fe5e0cce063c9097ec56f412bc525d65c",
-      "bytes": 20541
+      "sha256": "9d3675892e77f70f095ba751286c55df9c8a6ad9e6c9c46aaad0dac00b8e7533",
+      "bytes": 20950
     },
     {
       "path": "integrations/developer/api-v1.schema.json",
@@ -362,8 +362,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "7008d3fc38d6d5c5c70d88866618e02d55ac498e7a3dc7b976fd2983a59a05cb",
-      "bytes": 3173918
+      "sha256": "8e03cb75985dd8e2ff3144b0983ff1727413c24ca3a0354c84fd0632ac61a360",
+      "bytes": 3175532
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -6507,8 +6507,8 @@
     },
     {
       "path": "source/memorive/research/workspace/agent_connect.py",
-      "sha256": "e6d3e72a58fa95e25e8563150dce503f1213db16c393b9a0f945526c4a4ccfff",
-      "bytes": 17808
+      "sha256": "2754bb0fa920173ba4e11750b1d2b82c81b66ca2b1a7729a8ea860df0da6e8f0",
+      "bytes": 18457
     },
     {
       "path": "source/memorive/research/workspace/agent_entry.py",
@@ -6601,6 +6601,11 @@
       "bytes": 21082
     },
     {
+      "path": "source/memorive/research/workspace/client_receipts.py",
+      "sha256": "795c4ac09f9342219455da1688408a375bac18ac96d9d6945013f9153f47b11a",
+      "bytes": 5562
+    },
+    {
       "path": "source/memorive/research/workspace/companion.py",
       "sha256": "cb231cd338164cab1e53da8bd64b576f60078e878f689851961dd2086aff6c8a",
       "bytes": 17237
@@ -6662,13 +6667,13 @@
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "28e9a680c47cef09271b26c733daeb092de6c5571bf9a3a25dd821d7896fdd13",
-      "bytes": 33334
+      "sha256": "62e95fa07619009db7fbd7053c129fc8ae98b8d06500de9f9a8f22b72a0a9983",
+      "bytes": 33629
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",
-      "sha256": "51d1e7746670f87e26e71c633d085f373da61999db63e759a568269cfc90a33d",
-      "bytes": 8349
+      "sha256": "f1c00c4d9b767f99566ed3ccd04262465f6aa772e4c6bf7a1f94bb774834a6f3",
+      "bytes": 9570
     },
     {
       "path": "source/memorive/research/workspace/entry_evidence.py",
