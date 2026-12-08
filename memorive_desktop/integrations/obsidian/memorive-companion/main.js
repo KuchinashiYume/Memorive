@@ -740,7 +740,8 @@ function MemoPanel(root, host) {
     if (!p.cited) el(line, 'span', t('check.uncited'), 'memo-muted');
     const sentence = (p.ranges || []).find(r => r.role === 'sentence');
     if (sentence) el(part, 'p', Array.from(p.text).slice(sentence.start, sentence.end).join(''), 'memo-quote');
-    if (p.row_cells && p.row_cells.length > 1) el(part, 'p', p.row_cells.map(c => c.column + ' ' + c.value).join(' · '), 'memo-muted');
+    // A row with more cells than its table has headings: those cells have no column name (sentence_check.py).
+    if (p.row_cells && p.row_cells.length > 1) el(part, 'p', p.row_cells.map(c => [c.column, c.value].filter(Boolean).join(' ')).join(' · '), 'memo-muted');
     for (const k of p.mismatch || []) el(part, 'p', t('check.mismatch.' + k), 'memo-warn');
     for (const o of p.other_tables || []) el(part, 'p', t('check.otherTable', { terms: o.terms.join(', '), table: caption(o.table) }), 'memo-warn');
     for (const k of p.missing || []) el(part, 'p', t('check.missing.' + k), 'memo-muted');

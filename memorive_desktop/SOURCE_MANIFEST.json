@@ -62,8 +62,8 @@
     },
     {
       "path": "integrations/obsidian/memorive-companion/main.js",
-      "sha256": "f2e0cacbe9b59b11474bce659c17e5b0050a5c16270e1f22d0287510b67969b8",
-      "bytes": 92444
+      "sha256": "50632e8186e0c7630a162a93cb6a294ba26da3d763000661c6c7308088adcb0e",
+      "bytes": 92577
     },
     {
       "path": "integrations/obsidian/memorive-companion/manifest.json",
@@ -97,8 +97,8 @@
     },
     {
       "path": "integrations/shared/panel.js",
-      "sha256": "58004c73a334aea4c73b90df7612d5beac3f02133a30fa114a63e9a68aae7e7e",
-      "bytes": 34527
+      "sha256": "02482283f12801d8d79c3e6831ec5b6514c5eb36fe1892a466894820d02d76a4",
+      "bytes": 34660
     },
     {
       "path": "integrations/shared/strings.js",
