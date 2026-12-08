@@ -372,6 +372,8 @@
       }
       const attached=group.items.find(item=>item.kind==='attachment');
       if(attached)card.append(intakeLine(attached));
+      // The whole card opens the material; its own buttons and fields keep their own clicks.
+      card.onclick=e=>{if(!e?.target?.closest('button,a,input,select,textarea,label,summary'))previewMaterial(a);};
       list.append(card);
     }
     for(const error of importFailures.get(chat.thread?.id)||[]){
@@ -409,7 +411,10 @@
       const place=create('div',null,'memo-material-place');
       place.append(create('small',chat.excerptPlace(ref)||t('原文摘录')));
       if(ref===result.evidence[0])place.append(button('在外部查看',()=>window.pywebview.api.memo_open_evidence({project:chat.project,evidence_id:ref.id,expected_hash:ref.content_hash}),'memo-quiet-button'));
-      text.append(place,create('pre',ref.text));
+      // The text in its own paragraphs (a blank line ends one), so the spacing is the page's, not the file's.
+      const passage=create('div',null,'memo-material-passage');
+      for(const part of ref.text.split(/\n\s*\n/))if(part.trim())passage.append(create('p',part.trim()));
+      text.append(place,passage);
     }
     if(result.evidence.length)target.append(text);
     target.append(...records.sections);
