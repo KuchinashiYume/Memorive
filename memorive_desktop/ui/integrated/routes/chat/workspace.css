@@ -106,15 +106,20 @@
 #memo-chat-page .memo-heading{border-color:var(--border-default);background:color-mix(in srgb,var(--surface) 96%,transparent)}
 #memo-chat-page .memo-heading h2{margin:0}
 #memo-chat-page .memo-heading p{font-size:var(--memo-size-small);color:var(--desktop-text-secondary,#6E675E)}
-#memo-chat-page .memo-search{height:34px;flex:1;max-width:340px;min-width:130px;border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--desktop-surface,#FFFDF9)}
+#memo-chat-page .memo-search{position:relative;height:34px;flex:1;max-width:340px;min-width:130px;border:1px solid var(--desktop-border-default,#DFD9CF);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--desktop-surface,#FFFDF9)}
 .memo-search svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;flex:none;opacity:.55}
 #memo-chat-page .memo-search input{background:transparent;border:0;box-shadow:none;outline:none;padding:0;min-width:0;width:100%;font-size:var(--memo-size-small);color:inherit}
 .memo-search kbd{font-family:inherit;font-size:var(--memo-size-small);white-space:nowrap;opacity:.5}
+#memo-chat-page .memo-find-results{top:calc(100% + 6px);left:0;width:min(380px,70vw);max-height:60vh;overflow:auto}  /* conversations.js find */
+#memo-chat-page .memo-find-results>small{padding:8px 12px 4px;color:var(--text-secondary)}
+#memo-chat-page .memo-find-results .memo-menu-item{display:grid;gap:2px;min-width:0}
+#memo-chat-page .memo-find-results .memo-menu-item :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memo-chat-page .memo-find-results .memo-menu-item strong{font-weight:400}
+#memo-chat-page .memo-find-results .memo-menu-item small{color:var(--text-secondary)}
 #memo-chat-page .memo-heading #memo-handoff{color:var(--desktop-brand,#A2603F)}
 #memo-chat-page .memo-evidence{display:none;min-width:0;min-height:0;overflow:hidden;padding:0;background:var(--desktop-surface,#FFFDF9)}
 #memo-chat-page .memo-layout[data-evidence=true] .memo-evidence{display:flex;flex-direction:column}
 /* Same restrained entry used by the existing library; reduced-motion is global. */
-#memo-chat-page #memo-search-wrap:not([hidden]),
 #memo-chat-page .memo-layout[data-history=true] .memo-conversations,
 #memo-chat-page .memo-layout[data-evidence=true] .memo-evidence{animation:desktop-library-library-in 180ms cubic-bezier(.2,.8,.2,1)}
 #memo-chat-page .memo-conversations{display:flex;background:var(--desktop-surface,#FFFDF9);padding:12px 8px 8px;gap:8px;border-color:var(--desktop-border-subtle,#E8E3DA);overflow:hidden}

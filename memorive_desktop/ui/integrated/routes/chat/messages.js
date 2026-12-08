@@ -30,6 +30,11 @@ Memorive.i18n.define({
   // Why a knowledge version says what it says (knowledge.js): its reason, or that none was given; who proposed it when an
   // Agent did; the person's decisions on it. The reason box goes with saving a version and with a decision.
   'chat.knowledge.reason': ['理由', 'Reason', '理由'],
+  // The box at the top of the page: library papers and earlier answers (conversations.js find).
+  'chat.find': ['找论文或旧回答', 'Find a paper or an earlier answer', '論文や以前の回答を探す'],
+  'chat.find.papers': ['资料库文献', 'Library papers', 'ライブラリの文献'],
+  'chat.find.answers': ['研究问答', 'Research Chat', '研究チャット'],
+  'chat.find.none': ['没有找到', 'Nothing found', '見つかりません'],
   'chat.knowledge.reason.none': ['未记录', 'Not recorded', '未記録'],
   'chat.knowledge.proposed_by': ['{name} 提出', 'Proposed by {name}', '{name} が提案'],
   'chat.knowledge.accept': ['采用', 'Accepted', '採用'],

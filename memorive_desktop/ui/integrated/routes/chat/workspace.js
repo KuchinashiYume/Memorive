@@ -62,18 +62,40 @@
     if(repaint)chat.renderThread();
   }
   function initWorkspaceControls(){
-    for(const selector of ['#memo-search-toggle','#memo-history-toggle','#memo-evidence-toggle']){
+    for(const selector of ['#memo-history-toggle','#memo-evidence-toggle']){
       const control=q(selector);
       const sync=()=>control.setAttribute('aria-pressed',control.getAttribute('aria-expanded'));
       sync();
       new MutationObserver(sync).observe(control,{attributes:true,attributeFilter:['aria-expanded']});
     }
-    action('#memo-search-toggle',()=>chat.openSearch(q('#memo-search-wrap').hidden));
-    q('#memo-thread-search').addEventListener('keydown',e=>{if(e.key==='Escape'){
-      e.preventDefault();
-      e.stopPropagation();
-      chat.openSearch(false);
-    }});
+    // The find box (conversations.js find): Escape empties it, the down arrow goes into its list, a click elsewhere
+    // closes the list.
+    const findBox=q('#memo-find-results');
+    q('#memo-thread-search').addEventListener('keydown',e=>{
+      if(e.key==='Escape'){
+        e.preventDefault();
+        e.stopPropagation();
+        chat.openSearch(false);
+      }
+      if(e.key==='ArrowDown'&&!findBox.hidden){
+        e.preventDefault();
+        findBox.querySelector('button')?.focus();
+      }
+    });
+    q('#memo-thread-search').addEventListener('focus',e=>{if(e.target.value.trim())void chat.find(e.target.value.trim()).catch(fail);});
+    findBox.addEventListener('keydown',e=>{
+      const items=[...findBox.querySelectorAll('button')],at=items.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault();
+        (items[at+(e.key==='ArrowDown'?1:-1)]||q('#memo-thread-search')).focus();
+      }
+      if(e.key==='Escape'){
+        e.preventDefault();
+        findBox.hidden=true;
+        q('#memo-thread-search').focus();
+      }
+    });
+    document.addEventListener('pointerdown',e=>{if(!q('#memo-search-wrap').contains(e.target))findBox.hidden=true;});
     const evidenceTabs=[...document.querySelectorAll('[data-memo-evidence-tab]')];
     for(const [index,b] of evidenceTabs.entries()){
       b.addEventListener('click',()=>chat.showEvidencePanel(b.dataset.memoEvidenceTab));
@@ -131,6 +153,7 @@
       chat.searchTimer=setTimeout(()=>{
         chat.searchText=q('#memo-thread-search').value.trim();
         refresh().catch(fail);
+        chat.find(chat.searchText).catch(fail);
       },180);
     });
     document.addEventListener('pointerdown',e=>{if(chat.menu&&!chat.menu.contains(e.target))closeMenu();});

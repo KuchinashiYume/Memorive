@@ -62,7 +62,7 @@
       if(epoch!==chat.selectionEpoch)return;
       let fresh=await call('memo.thread_get',{thread_id:row.id});
       if(epoch!==chat.selectionEpoch)return;
-      if(chat.searchText&&row.matching_answer_ids?.length){
+      if((chat.searchText||row.found)&&row.matching_answer_ids?.length){
         fresh=await call('memo.answer_select',{thread_id:row.id,answer_id:row.matching_answer_ids[0],expected_revision:fresh.revision});
         if(epoch!==chat.selectionEpoch)return;
       }
@@ -287,20 +287,71 @@
     await chat.refresh();
     if(epoch===chat.selectionEpoch)chat.renderThread();
   }
+  // The box at the top of the page, always shown (Ctrl+K goes to it): what is typed narrows the conversation list as
+  // before, and a list under the box shows library papers by short name, title, author or DOI (library.list_artifacts,
+  // the library's own search) and earlier answers by their words (memo.conversation_index, the list's own search).
+  // Nothing is indexed anew and no model is asked. A paper opens in the library; an answer opens in its conversation.
   function openSearch(open){
-    q('#memo-search-wrap').hidden=!open;
-    q('#memo-search-toggle').setAttribute('aria-expanded',String(open));
+    const input=q('#memo-thread-search');
     if(open){
-      q('#memo-thread-search').focus();
-      q('#memo-thread-search').select();
+      input.focus();
+      input.select();
+      return;
     }
-    else{
-      clearTimeout(chat.searchTimer);
-      q('#memo-thread-search').value='';
-      chat.searchText='';
-      chat.refresh().catch(fail);
-      q('#memo-search-toggle').focus();
-    }
+    clearTimeout(chat.searchTimer);
+    input.value='';
+    chat.searchText='';
+    void find('');
+    chat.refresh().catch(fail);
   }
-  Object.assign(chat,{chatIsActive,viewReceipt,syncVisibleThread,mergeRows,loadNextPage,selectThread,leaveThread,newThread,renderTree,editProject,temporaryItem,threadMenu,switchProject,openSearch});
+  let findEpoch=0;
+  async function find(term){
+    const own=++findEpoch,box=q('#memo-find-results'),input=q('#memo-thread-search');
+    if(!term){
+      box.hidden=true;
+      box.replaceChildren();
+      input.setAttribute('aria-expanded','false');
+      return;
+    }
+    const [papers,answers]=await Promise.all([
+      call('library.list_artifacts',{view:'literature',search:term,status_filter:'all',kind_filter:'all',page:1,page_size:5}).then(r=>r.rows||[],()=>[]),
+      call('memo.conversation_index',{query:term,archived:false}).then(r=>(r.threads||[]).slice(0,5),()=>[])]);
+    if(own!==findEpoch)return;
+    const item=(name,about,open)=>{
+      const b=button('',async()=>{
+        openSearch(false);
+        await open();
+      },'memo-menu-item');
+      b.append(create('strong',name),...(about?[create('small',about)]:[]));
+      return b;
+    };
+    const groups=[
+      ['chat.find.papers',papers.map(r=>{
+        const about=r.bibliography||{};
+        return item(r.short_name||about.title||r.display_name,[(about.authors||[]).slice(0,3).join(', '),about.year].filter(Boolean).join(' · '),
+          ()=>Memorive.libraryBridge.openArtifactByLocator(r.stable_locator));
+      })],
+      ['chat.find.answers',answers.map(r=>item(r.title||t('新对话'),r.excerpt,()=>openFound(r)))]];
+    box.replaceChildren();
+    for(const [key,items] of groups){
+      if(!items.length)continue;
+      const head=create('small');
+      Memorive.i18n.set(head,key);
+      box.append(head,...items);
+    }
+    if(!box.childElementCount){
+      const none=create('small');
+      Memorive.i18n.set(none,'chat.find.none');
+      box.append(none);
+    }
+    box.hidden=false;
+    input.setAttribute('aria-expanded','true');
+  }
+  // An answer found by its words: its conversation opens with that answer chosen and in view.
+  async function openFound(row){
+    await selectThread({...row,found:true});
+    const id=row.matching_answer_ids?.[0];
+    if(id)[...q('#memo-transcript').querySelectorAll('[data-message-id]')].find(el=>el.dataset.messageId===id)?.scrollIntoView({block:'center'});
+  }
+  Object.assign(chat,{chatIsActive,viewReceipt,syncVisibleThread,mergeRows,loadNextPage,selectThread,leaveThread,newThread,renderTree,editProject,temporaryItem,threadMenu,switchProject,openSearch,find});
 })();
