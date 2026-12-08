@@ -162,6 +162,7 @@ function MemoPanel(root, host) {
       button(row, host.saveLabel, async () => { say(await host.saveAnswer(await host.call('answer', { thread_id: th.id, message_id: m.id, format: host.format }))); });
       button(row, t('action.copy'), async () => { host.copy((await host.call('answer', { thread_id: th.id, message_id: m.id, format: 'markdown' })).text); say(t('done.copied')); }, 'memo-link');
       if ((m.citations || []).length) button(row, t('action.draft'), () => draft(card, m, th), 'memo-link', t('tip.draft'));
+      button(row, t('action.check'), () => check(card, m, th), 'memo-link', t('tip.check'));
     }
     if (led && !ledTo) then(box, led);
     if (th.busy) el(box, 'p', t('thread.busy'), 'memo-muted memo-wait');
@@ -368,6 +369,61 @@ function MemoPanel(root, host) {
       say(t('draft.done'));
     }, 'memo-button memo-main');
     button(line, t('action.cancel'), () => form.remove(), 'memo-link');
+  }
+  /* The numbers of a sentence selected in an answer checked against the paper's own text (connector.check_sentence): for
+     each number where it stands (table, row, column, page; the original sentence when it is out of a table), whether that
+     matches the row, column and table the sentence names, every place it could be when the sentence does not tell them
+     apart, and what is missing. Shown under the answer, where a draft is written; checking again shows the new check.
+     Each place and cell opens its excerpt. Nothing is written. */
+  const CHECKED = { matches: 'good', mismatch: 'warn', not_found: 'warn', not_read: 'warn' };
+  async function check(card, m, th) {
+    const picked = selected(card.querySelector('.memo-answer'));
+    const found = picked && await host.call('check_sentence', { thread_id: th.id, message_id: m.id, answer_version: m.answer_version || 1, text: picked });
+    const old = card.querySelector('.memo-check');
+    if (old) old.remove();
+    const box = el(card, 'div', null, 'memo-check'), head = el(box, 'div', null, 'memo-title');
+    el(head, 'span', t('check.title'), 'memo-name');
+    button(head, t('action.hide'), () => box.remove(), 'memo-link memo-quiet');
+    if (!found) { el(box, 'p', t('check.select'), 'memo-muted'); return; }
+    el(box, 'p', found.sentence, 'memo-quote');
+    const notes = [...(found.cited_by === 'answer' ? [t('check.byAnswer')] : []), ...(found.current ? [] : [t('check.version', { n: found.answer_version })]),
+      ...(found.read_scope.unavailable.length ? [t('check.unavailable', { n: found.read_scope.unavailable.length })] : []),
+      ...found.gaps.map(g => t('check.gap.' + g))];
+    for (const n of notes) el(box, 'p', n, 'memo-muted');
+    for (const v of found.values) checked(box, v);
+  }
+  function checked(box, v) {
+    const part = el(box, 'div', null, 'memo-card'), line = el(part, 'div', null, 'memo-title');
+    el(line, 'span', v.value + (v.unit || ''), 'memo-name');
+    chip(line, t('check.' + v.status, { n: v.places.length }), CHECKED[v.status]);
+    for (const p of v.places) stands(part, p);
+    for (const d of v.derived) {
+      el(part, 'p', t('check.difference', { a: d.inputs[0].value, b: d.inputs[1].value }), 'memo-muted');
+      for (const c of d.inputs) cell(part, c);
+    }
+    // The cells the sentence names, where its words would lead: beside a number found elsewhere or not at all.
+    if (v.status !== 'matches' && v.status !== 'derived' && v.named_cells.length) {
+      el(part, 'p', t('check.named'), 'memo-muted');
+      for (const c of v.named_cells) cell(part, c);
+    }
+  }
+  const caption = table => table ? table.split(/[.:：]\s/)[0].slice(0, 40) : '';
+  const opens = r => () => go({ id: r.evidence_id, content_hash: r.content_hash });
+  function stands(part, p) {
+    const at = [caption(p.table), p.row, p.column, p.page ? t('place.page', { page: p.page }) : ''].filter(Boolean).join(' · ') || t('check.outside');
+    const line = el(part, 'div', null, 'memo-row');
+    button(line, at, opens(p), 'memo-link', p.table || '');
+    if (!p.cited) el(line, 'span', t('check.uncited'), 'memo-muted');
+    const sentence = (p.ranges || []).find(r => r.role === 'sentence');
+    if (sentence) el(part, 'p', Array.from(p.text).slice(sentence.start, sentence.end).join(''), 'memo-quote');
+    if (p.row_cells && p.row_cells.length > 1) el(part, 'p', p.row_cells.map(c => c.column + ' ' + c.value).join(' · '), 'memo-muted');
+    for (const k of p.mismatch || []) el(part, 'p', t('check.mismatch.' + k), 'memo-warn');
+    for (const o of p.other_tables || []) el(part, 'p', t('check.otherTable', { terms: o.terms.join(', '), table: caption(o.table) }), 'memo-warn');
+    for (const k of p.missing || []) el(part, 'p', t('check.missing.' + k), 'memo-muted');
+  }
+  function cell(part, c) {
+    const at = [caption(c.table), c.row, c.column, c.page ? t('place.page', { page: c.page }) : ''].filter(Boolean).join(' · ');
+    button(el(part, 'div', null, 'memo-row'), at + ' = ' + c.value + (c.conditions && c.conditions.length ? ' (' + c.conditions.join(', ') + ')' : ''), opens(c), 'memo-link', c.table || '');
   }
   /* The words the reader selected inside an answer; none when the selection reaches outside it. */
   function selected(body) {
