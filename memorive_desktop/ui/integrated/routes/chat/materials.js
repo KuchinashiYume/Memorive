@@ -171,8 +171,25 @@
     chat.thread=updated;
     await chat.refresh();
     chat.renderComposer();
+    showList();
+  }
+  // The row above the materials, beside ＋: the way to the inbox over the list, the way back over one material.
+  const toolbarStart=control=>q('#memo-material-toolbar-start')?.replaceChildren(control);
+  const inboxButton=()=>button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button');
+  function showList(){
     q('#memo-material-detail').hidden=true;
     q('#memo-material-list').hidden=false;
+    toolbarStart(inboxButton());
+  }
+  // Empties the detail and shows it in place of the list, with the way back (to the list, or as back says).
+  function showDetail(back=showList){
+    chat.showEvidencePanel('materials');
+    const target=q('#memo-material-detail');
+    target.replaceChildren();
+    target.hidden=false;
+    q('#memo-material-list').hidden=true;
+    toolbarStart(button('‹ '+t('返回资料'),back,'memo-quiet-button'));
+    return target;
   }
 
   // The conversation an action works on: the open one, or a new one in this project when none is open. Returns it
@@ -334,15 +351,14 @@
     const list=q('#memo-material-list');
     if(!list)return;
     list.replaceChildren();
-    const note=create('div',null,'memo-material-scope-note');
-    note.append(button('前往收件箱处理',()=>route('inbox'),'memo-quiet-button'));
+    if(q('#memo-material-detail')?.hidden!==false)toolbarStart(inboxButton());
     const groups=materialGroups(currentMaterials());
     list.classList.toggle('memo-centered-empty',!groups.length);
     if(!groups.length){
       const empty=create('div',null,'memo-empty-state');
-      empty.append(create('p',t('还没有资料')),note);
+      empty.append(create('p',t('还没有资料')));
       list.append(empty);
-    }else list.append(note);
+    }
     for(const group of groups){
       const a=group.items[0],card=create('article',null,'memo-material-row');
       card.dataset.artifactId=a.id;
@@ -387,17 +403,9 @@
   // A material from the top: back to the list, its title with a grey line of year, journal, type and importance,
   // the text read from it with a button to open it outside, then its records (materialMetadata).
   async function previewMaterial(a){
-    chat.showEvidencePanel('materials');
-    const target=q('#memo-material-detail');
-    target.replaceChildren();
-    target.hidden=false;
-    const head=create('header',null,'memo-material-head');
-    head.append(button('‹ '+t('返回资料'),()=>{
-      target.hidden=true;
-      q('#memo-material-list').hidden=false;
-    },'memo-quiet-button'),create('h4',Memorive.words.paperTitle(a.title)));
+    const target=showDetail(),head=create('header',null,'memo-material-head');
+    head.append(create('h4',Memorive.words.paperTitle(a.title)));
     target.append(head);
-    q('#memo-material-list').hidden=true;
     if(a.state!=='active'){
       target.append(create('p',t(a.error?errors[a.error]||'文件未能读取':'正在读取…')));
       return;
@@ -442,16 +450,10 @@
     const owner=(await ensureThread()).thread.id;
     if(chat.thread?.id!==owner)return;
     const ownerProject=chat.project;
-    chat.showEvidencePanel('materials');
-    const target=q('#memo-material-detail');
-    target.replaceChildren();
-    target.hidden=false;
-    q('#memo-material-list').hidden=true;
-    target.append(button('‹ '+t('返回资料'),()=>{
-      target.hidden=true;
-      q('#memo-material-list').hidden=false;
+    const target=showDetail(()=>{
+      showList();
       renderMaterials();
-    },'memo-quiet-button'));
+    });
     if(source==='project'){
       const row=create('label',null,'switch-row memo-project-scope-switch'),
         copy=create('span',t('自动检索本项目资料'),'switch-copy'),
@@ -538,5 +540,5 @@
   function materialMenu(anchor){
     openMenu(anchor,[['添加文件',pickFiles],['从 Memo 资料库选择',()=>libraryInline()],['从本项目资料中选择',()=>libraryInline('project')]]);
   }
-  Object.assign(chat,{index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,refreshMaterials,materialMenu});
+  Object.assign(chat,{showList,index,indexStatus,libraryAdd,openMaterials,materialGroups,usesProject,currentMaterials,removeMaterials,ensureThread,configureThread,importFiles,pickFiles,waitForFiles,renderMaterials,previewMaterial,refreshMaterials,materialMenu});
 })();

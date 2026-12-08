@@ -286,8 +286,7 @@
     action('#memo-add-materials',()=>chat.materialMenu(q('#memo-add-materials')));
     action('#memo-composer-scope',()=>{
       chat.showEvidencePanel('materials');
-      q('#memo-material-detail').hidden=true;
-      q('#memo-material-list').hidden=false;
+      chat.showList();
       chat.renderMaterials();
     });
     new MutationObserver(chat.positionComposerMenu).observe(q('#memo-composer-model-menu'),{attributes:true,attributeFilter:['data-open']});
