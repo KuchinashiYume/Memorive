@@ -1,5 +1,5 @@
 """How a research answer is worded: versioned, controlled style preferences the user picks; they never
-change tools or model tiers.
+change tools or model tiers. The desktop's own answers and outside Agents (for_agent) get the same text.
 """
 import hashlib,json
 
@@ -43,6 +43,12 @@ def instructions(style,*,override=False,mode_version=MODE_VERSION):
     validate_style(style)
     priority=('本次明确选择的回答风格替代原问题和旧对话中的旧风格偏好；保留原问题的实质任务、明确长度和格式约束。' if override else '本次问题中明确的长度、格式和临时表达要求优先细化默认风格；历史语气偏好不覆盖当前选择。')
     return COMMON+'\n\n'+_modes(mode_version)[style][1]+'\n'+priority+'\n这些偏好只约束表达，不改变证据、引用、JSON契约、工具权限、模型参数或人工确认要求。'
+
+def for_agent(preferences):
+    """The style an outside Agent is told to answer in (memo.capabilities, a hand-off pack), from the saved user
+    preferences: the text the desktop gives its own model for a new answer, and the revision it was saved at."""
+    style=validate_style(preferences['config']['answer_style'])
+    return dict(id=style,label=MODES[style][0],instructions=instructions(style),revision=preferences['revision'])
 
 def effective_override(value):
     source=value.get('source','SAVED_DEFAULT')

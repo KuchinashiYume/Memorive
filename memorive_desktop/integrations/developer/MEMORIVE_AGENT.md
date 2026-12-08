@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.6.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.7.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -51,7 +51,7 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 
 ## Task order
 
-1. **`memo_capabilities`** (no arguments). Read `visible.projects` for the projects this client may read. Pass a project's `id` as `project` in every later call, never its `name`. Two projects with the same name: ask the user which one.
+1. **`memo_capabilities`** (no arguments). Read `visible.projects` for the projects this client may read, and `answer_style` for how to word your answer (see below). Pass a project's `id` as `project` in every later call, never its `name`. Two projects with the same name: ask the user which one.
 2. **`memo_paper_search`** with `project` and `query`. Each paper comes back with `card`, `hit_layers`, `reasons`, `excerpts`, `gaps` and `next`; each excerpt names its `layer` (`card`, `analysis`, `original`, `cleaned`). A `card` excerpt is an entry's summary and carries `card_version_id`, `entry_id` and `field_path`, so you can read that entry directly; the version is the one of the card the words were found in, which may be an older version the project also holds. In a card, the search reads each entry's parts and the quotes of its anchors, such as a table caption a condition quotes, but not a quoted table row. Use words that appear in the paper. If the result's own `gaps` has `no_shared_terms`, search again with words from the original text.
    - `paper_limit` (1–24) and `excerpts_per_paper` (1–5) apply to this one request. Nothing is saved; the next call without them uses the project's search preferences again (8 and 2 unless the project chose others). 「这次多给几篇」 means set `paper_limit` on this call only. The values used come back in `request`, and `preferences.from` says where each came from.
 3. **`memo_card_entries`** with `project` and `paper_id`. It lists the entries of the card version this project includes. Each `summary` is a short neutral line such as `Table 3 · ResNet-152 · top-5 error: 5.71%`. A key number starts with the table and row of its value, so numbers of one value can be told apart. With only the card, the row comes from the card's own quote of the table row and the table is left out unless the quote names it: `ResNet-152 · top-5 error: 5.71%`. Read the entry for the full value. Keep the `card_version_id` it returns and use it in every later call. For more entries, pass `next_cursor` as `cursor`. Empty `entries` with `current_state: missing`: the card cannot be read now; report that and stop.
@@ -59,6 +59,12 @@ What the user changes in Memorive counts from your next call; nobody needs to re
 5. **`memo_read_entry_evidence`** with the same four ids and an `anchor_id`. You get `card_quote`, `original_read` and `locations`. Each location has `page`, `text` and `ranges` (code-point offsets into `text`) and a `status`. `original_read` is `true` only when the paper itself was read this time: the paper text this project holds, either its cleaned text or its original conversion. The call in `open` returns `material_layer`, which says which one. `gaps` may say `no_quote` (the anchor has no quote, nothing was read) or `not_located` (the quote was not found in the paper). A location's `text` is the excerpt the place sits in; it is usually enough. Make the call that `open` gives you only when you need the whole passage around it.
 
 `next` and `open` hold complete calls (`method`, `arguments`); use the arguments unchanged. `method` is written with dots. Over MCP, replace the dots with underscores: `memo.read_evidence` becomes `memo_read_evidence`. These reads are safe to retry.
+
+## The user's answer style
+
+`memo_capabilities` gives `answer_style`, the style the user picked in Memorive under **Settings › User**: `id` (`professional`, `candid`, `efficient` or `expansive`), `label` as the user sees it, `instructions` and `revision`. `instructions` is the text Memorive gives its own model when it answers; word your answer to the user by it. Call capabilities again before each new answer: the user may pick another style at any time, and the next call gives it. Only the user changes the style, in Memorive; no tool does.
+
+A hand-off folder carries the style of when it was made, in `handoff.json` and in START_HERE.md.
 
 ## Writing the answer
 

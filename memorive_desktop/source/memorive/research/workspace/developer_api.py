@@ -12,6 +12,7 @@ from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
 from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
 from memorive.research.ranking.research_policy import PRESETS
+from memorive.models import answer_styles
 from memorive.research.workspace.search_preferences import SearchPreferences,METHODS as PREFERENCE_METHODS
 from memorive.research.workspace import judgment_history,private_notes,task_progress
 from memorive.research.workspace.card_drafts import METHODS as CARD_DRAFT_METHODS,SCHEMAS as CARD_DRAFT_SCHEMAS
@@ -25,8 +26,9 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 # (memo.judgment_history) and the reason of a draft (memo.submit_draft). 1.5.0 added a project's search preferences
 # (search_preferences.py): read and previewed with 'read', changed and undone with 'preferences', which no client had
 # before; a paper search without paper_limit or excerpts_per_paper goes by them. 1.6.0 added finding a job whose answer
-# was lost (memo.job_lookup) and where a job stands (task_progress.py).
-VERSION='1.6.0'
+# was lost (memo.job_lookup) and where a job stands (task_progress.py). 1.7.0 added the user's answer style to what
+# capabilities says (answer_style), which no method changes.
+VERSION='1.7.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -352,7 +354,8 @@ class DeveloperAPI:
                 'scopes':c['scopes'],'automation':self.automation()['enabled'],'model_calls':'explicit model grant; existing gateway and cache',
                 'cancellation':{'queued':True,'research':True,'mainline':'current_task_controls'},'scientific_approval':False,
                 'guide':{'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()},
-                **self.reach(c)}
+                # Read again on every call: a style picked on the settings page counts from the next one.
+                'answer_style':answer_styles.for_agent(self.ws.user_preferences_get()),**self.reach(c)}
         if method=='memo.projects':
             granted=self.projects_of(c)
             return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in granted]}

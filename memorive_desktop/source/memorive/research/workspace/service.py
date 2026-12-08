@@ -636,6 +636,7 @@ class ResearchWorkspace:
 
     def export_handoff(self, handoff_id):
         """Write a hand-off pack as files for an agent to read (memo.export_handoff)."""
+        from memorive.platform.language.handoff import answer_style
         from memorive.research.workspace.skill_bridge import transport
         with self.store.tx() as db:
             value = self.handoffs.get(handoff_id, db)
@@ -645,6 +646,7 @@ class ResearchWorkspace:
             language = value.get('language_context')
             text = '# ' + choose(language, 'Memo 研究交接', 'Memo research handoff', 'Memo 研究の引き継ぎ') + '\n\n'
             text += value['question'] + '\n\n' + value['instructions'] + '\n\n'
+            text += ''.join(line + '\n' for line in answer_style(value))
             text += (choose(language, '回传绑定：', 'Return binding: ', '返却時の識別情報：')
                      + 'handoff_id=' + value['id'] + '; handoff_hash=' + value['content_hash'] + '\n\n')
             for ref in value['evidence']:
