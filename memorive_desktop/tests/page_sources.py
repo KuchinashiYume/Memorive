@@ -16,5 +16,5 @@ def settings_scripts() -> str:
 
 
 def page_source(relative: str) -> str:
-    """One source file of the main window page, for example "routes/leaderboard/view.js"."""
+    """One source file of the main window page, for example "routes/tasks/view.js"."""
     return (INTEGRATED / relative).read_text(encoding="utf-8")

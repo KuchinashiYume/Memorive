@@ -17,9 +17,6 @@
 .desktop-research-body { padding:20px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:12px; }
 .desktop-research-body input,.desktop-research-body select,.desktop-research-body button { font-family:inherit;font-size:inherit; }
 .desktop-research-body .field-label { font-size:var(--memo-size-small); }
-.desktop-research-check { display:flex;gap:8px;align-items:center; }
-.desktop-research-check input { accent-color:var(--action-primary,#8f5334); }
-.desktop-research-channel { display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:12px;margin-top:14px; }
 .desktop-research-muted { color:var(--text-secondary,#6e675e);font-size:var(--memo-size-small);overflow-wrap:anywhere; }
 .desktop-research-history h4 { margin:12px 0;font-size:var(--memo-size-body); }
 .desktop-research-run { width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:none;border:0;border-bottom:1px solid var(--border-default,#dfd9cf);padding:14px 0;color:inherit;cursor:pointer; }
@@ -29,103 +26,16 @@
 .desktop-research-paper h4 { font-family:inherit;font-size:var(--memo-size-body);line-height:1.5;margin:0; }
 .desktop-research-paper p { font-size:var(--memo-size-small);line-height:1.6; }
 .desktop-research-report { white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--memo-size-small);line-height:1.7;margin:0; }
-.desktop-research-advanced summary { cursor:pointer; }
-/* Research opportunities (shared/opportunities.js): the search controls, then one card per opportunity. */
-.desktop-research-opportunity-controls { display:flex;flex-direction:column;gap:10px; }
-.desktop-research-opportunity-head { display:flex;align-items:center;justify-content:space-between;gap:12px; }
-/* An opportunity sits in the same frame as a research Q&A answer (routes/chat/workspace.css). */
-.desktop-research-opportunity { display:flex;flex-direction:column;gap:10px;padding:16px 20px 8px;border:1px solid var(--desktop-border-default);border-radius:16px;background:var(--desktop-surface-raised);box-shadow:0 3px 12px #2A272307;overflow-wrap:anywhere; }
-.desktop-research-opportunity-more { margin:0; }
-.desktop-research-opportunity-more > :not(summary) { margin-top:12px; }
-.desktop-research-opportunity-more[open] { padding-bottom:10px; }
-.desktop-research-opportunity h4 { margin:0;line-height:1.5; }
-.desktop-research-opportunity-tags { display:flex;gap:10px;align-items:center;margin:0; }
-.desktop-research-opportunity-kind { padding:1px 8px;border-radius:999px;background:var(--surface-subtle,#F0EDE6);color:var(--text-secondary,#6e675e); }
-.desktop-research-opportunity-part p { margin:2px 0 0; }
-.desktop-research-opportunity-dimensions { margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px; }
-.desktop-research-opportunity-dimensions li { display:flex;flex-wrap:wrap;column-gap:10px; }
-.desktop-research-opportunity-dimensions li > span:last-child { flex:1 1 14em;min-width:0; }
-.desktop-research-opportunity-dimensions li[data-compared="different"] .desktop-research-opportunity-compared { color:var(--yellow-text,#8A5B12); }
-.desktop-research-opportunity-dismissed > summary { cursor:pointer;color:var(--text-secondary,#6e675e); }
-.desktop-research-opportunity-dismissed { padding-top:8px; }
-.desktop-research-opportunity-dismissed > .desktop-research-opportunity { margin-top:16px; }
-.desktop-research-opportunity-fact { margin:10px 0 0;padding-left:12px;border-left:2px solid var(--border-default,#dfd9cf); }
-.desktop-research-opportunity-fact p { margin:2px 0 0; }
-.desktop-research-opportunity-fact blockquote { margin:4px 0 0;color:var(--text-secondary,#6e675e); }
-.desktop-research-opportunity .desktop-research-actions { flex-wrap:wrap; }
-/* The list and the run's buttons are wrappers update fills; they take no box of their own. */
-.desktop-research-opportunity-list, .desktop-research-opportunity-run { display:contents; }
-/* The search box takes the Q&A input box's frame and bar (routes/chat/workspace.css); these set its own parts. */
-#memo-chat-page .desktop-research-opportunity-box .memo-attachments { padding:10px 12px 0; }
-.desktop-research-opportunity-words { display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 14px 6px; }
-.desktop-research-opportunity-words input { flex:1 1 180px;min-width:0;border:0;outline:none;background:transparent;color:inherit;font:inherit;padding:4px 2px; }
-/* The rounded box shows the focus (.memo-input-shell:focus-within), not a square ring round the field. */
-#memo-chat-page .desktop-research-opportunity-words input:focus-visible { outline:none; }
-.desktop-research-opportunity-word { display:inline-flex;align-items:center;gap:2px;padding:1px 2px 1px 9px;border-radius:999px;background:var(--desktop-surface-subtle);color:var(--desktop-text-primary); }
-.desktop-research-opportunity-word .memo-quiet-button { padding:0 6px;color:var(--desktop-text-secondary); }
-#memo-chat-page .desktop-research-opportunity-box .memo-composer-bar .desktop-toolbar-icon { --desktop-toolbar-size:calc(32px * var(--desktop-scale)); }
-#memo-chat-page .desktop-research-opportunity-scope { max-width:280px; }
-.desktop-research-opportunity-scope-menu { width:auto;min-width:200px;max-width:320px; }
-.desktop-research-opportunity-rename { max-width:260px;min-height:0;padding:4px 8px; }
-#memo-chat-page .desktop-research-opportunity-papers .memo-attachment small { margin-left:2px; }
-#memo-chat-page .desktop-research-opportunity-papers .memo-attachment small { margin-left:2px; }
-/* Deleting a group asks for a second click; the button shows the countdown as the inbox's delete button does. */
-.desktop-toolbar-icon.desktop-research-opportunity-delete[data-restart-armed="true"] { width:auto !important;min-width:152px !important;padding:0 12px !important;font-size:var(--memo-size-small) !important;white-space:nowrap; }
-.desktop-toolbar-icon.desktop-research-opportunity-delete[data-restart-armed="true"]::before { display:none; }
-/* The paper picker shares the right panel with the citations panel; one of them shows at a time. */
 #desktop-chat-preview .memo-evidence[hidden] { display:none !important; }
-#desktop-chat-preview .memo-paper-picker-head .field { flex:1;min-width:0; }
-#desktop-chat-preview .memo-paper-picker-note { margin:0; }
-#desktop-chat-preview .memo-paper-picker .memo-library-copy small { display:block;color:var(--text-secondary); }
-#desktop-chat-preview .memo-paper-picker .memo-library-row:has(input:disabled) { cursor:default;opacity:.6; }
-/* Starring an opportunity: the leaderboard's star, outlined, filled in the brand colour once starred (no pressed box). */
-.desktop-toolbar-icon.desktop-research-opportunity-star { --desktop-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z'/%3E%3C/svg%3E"); }
-.desktop-toolbar-icon.desktop-research-opportunity-star[aria-pressed="true"] { --desktop-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.4 6.3-.9Z'/%3E%3C/svg%3E"); border-color:transparent !important; background:transparent !important; box-shadow:none !important; color:var(--desktop-brand) !important; }
-/* In the open details, each part's heading sits on the window's subtle tint. */
-.desktop-research-opportunity-more .desktop-research-opportunity-part > small:first-child { display:inline-block;padding:1px 8px;border-radius:6px;background:var(--desktop-surface-subtle);color:var(--desktop-text-secondary); }
 #library-research-result { font:inherit;line-height:1.6;overflow-wrap:anywhere; }
 #library-research-result[hidden] { display:none; }
 #library-research-result .desktop-research-paper { padding:16px 0; }
-.desktop-research-preferences {margin:0;border:0;min-width:0;}
-.desktop-research-preferences > summary {cursor:pointer;padding:14px 18px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;}
-.desktop-research-preferences > summary::-webkit-details-marker {display:none;}
-.desktop-research-preferences > summary .switch-copy {display:flex;align-items:center;gap:16px;}
-.desktop-research-preferences > summary .switch-copy > span {font-size:var(--memo-size-small);color:var(--muted,#7b756b);}
-.desktop-research-preferences > summary .switch-copy > span::after {content:' ▾';}
-.desktop-research-preferences[open] > summary .switch-copy > span::after {content:' ▴';}
-.desktop-research-preference-fields {padding:0 18px 18px;display:grid;gap:16px;}
-.desktop-research-preference-fields .field-label {display:grid;gap:8px;}
-.desktop-research-preference-fields input[type=range] {padding:0;accent-color:#8F5334;}
-.desktop-research-preference-fields output {font-variant-numeric:tabular-nums;}
-.desktop-research-preference-fields > button {justify-self:start;min-width:88px;}
-.desktop-research-direction {border:1px solid var(--line,#DFD9CF);border-radius:12px;margin:12px 0;}
-.desktop-research-direction > summary {display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;}
-.desktop-research-direction > summary > strong {flex:1;min-width:0;}
-.desktop-research-channel-options,.desktop-research-feedback-row {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;}
+.desktop-research-feedback-row {display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;}
 .desktop-research-feedback-row .select {max-width:240px;}
 .desktop-research-feedback-row .field {width:auto;}
-#desktop-settings-preview .desktop-research-preferences > summary {padding:18px 20px;border:0;border-radius:0;}
-#desktop-settings-preview .desktop-research-preferences > summary .switch-copy > span::after {content:none;}
-#desktop-settings-preview .desktop-research-preferences[open] > summary .desktop-settings-disclosure-icon {transform:rotate(90deg);}
 /* Receiving preferences use the same rows, dividers and fields as Settings. */
-#desktop-settings-preview .desktop-research-preferences > .switch-row {margin:0 0 22px;padding:16px 20px;}
-#desktop-settings-preview .desktop-research-preferences > .desktop-research-preference-fields {padding:0;gap:20px;}
-#desktop-settings-preview .desktop-research-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0;}
-#desktop-settings-preview .desktop-research-section-head {display:flex;align-items:center;justify-content:space-between;gap:12px;}
-#desktop-settings-preview .desktop-research-section-head h4 {margin:0;}
-#desktop-settings-preview .desktop-research-section-head button {flex-shrink:0;}
-#desktop-settings-preview .desktop-research-advanced {padding:10px 0;border-top:1px solid var(--line,#DFD9CF);min-width:0;}
-#desktop-settings-preview .desktop-research-advanced > summary {padding:0;min-height:28px;font:inherit;cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;}
-#desktop-settings-preview .desktop-research-advanced > summary::after {content:'›';margin-left:auto;}
-#desktop-settings-preview .desktop-research-advanced[open] > summary::after {transform:rotate(90deg);}
-#desktop-settings-preview .desktop-research-advanced[open] > summary {margin-bottom:18px;}
-#desktop-settings-preview .desktop-research-advanced > summary::-webkit-details-marker {display:none;}
-#desktop-settings-preview .desktop-research-advanced > .field-label,#desktop-settings-preview .desktop-research-advanced > .desktop-research-check {margin:14px 0;}
-#desktop-settings-preview .desktop-research-check {font:inherit;line-height:1.5;}
-#desktop-settings-preview .desktop-research-preferences input {min-width:0;max-width:100%;}
 #desktop-settings-preview .desktop-research-status:empty {display:none;}
 #desktop-settings-preview .desktop-research-status {margin:0;color:var(--muted,#7b756b);font-size:var(--memo-size-small);}
-@container (max-width:560px) {#desktop-settings-preview .desktop-research-grid {grid-template-columns:minmax(0,1fr);}}
 #desktop-tasks-preview .desktop-research-task-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;width:min(calc(100% - 112px),560px);box-sizing:border-box;margin:14px auto 0;padding:0;}
 #desktop-tasks-preview .desktop-research-task-actions > .desktop-research-muted:empty {display:none;}
 #desktop-tasks-preview .desktop-research-task-actions > .desktop-research-muted:not(:empty) {flex-basis:100%;}

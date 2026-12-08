@@ -14,17 +14,13 @@
   if (!root) return;
 
   const SETTINGS_METHODS = Object.freeze([
-    'settings.leaderboard_get', 'settings.leaderboard_save', 'settings.leaderboard_refresh',
     'settings.get_contract', 'settings.get_state', 'settings.register_directory',
-    'settings.external_sources_get', 'settings.external_sources_save',
-    'settings.external_sources_refresh', 'settings.external_model_reference',
     'settings.cli_template_prepare', 'settings.preview', 'settings.save', 'settings.save_cli_services', 'settings.revert', 'settings.reset_scope',
     'settings.export_redacted', 'settings.import_redacted', 'settings.capability_state',
     'settings.credential_create', 'settings.credential_replace',
     'settings.credential_status', 'settings.credential_delete', 'settings.model_service_remove',
     'settings.verify_api_model', 'settings.verify_cli_model', 'settings.test_workflow_node',
     'settings.start_api_verification', 'settings.api_verification_status', 'settings.list_api_models', 'settings.preview_api_request',
-    'settings.start_workflow_exam', 'settings.workflow_exam_status', 'settings.cancel_workflow_exam',
     'settings.start_cli_verification', 'settings.cli_verification_status',
     'settings.cancel_cli_verification',
     'settings.diagnostics', 'settings.support_bundle', 'settings.effect_metrics',
@@ -578,17 +574,7 @@
     }
   };
 
-  const cachedWorkflowExamScore = (nodeId, identity) => {
-    if (!nodeId || !identity) return null;
-    const entries = state?.workflow_exam_score_catalog?.entries;
-    if (!Array.isArray(entries)) return null;
-    const row = entries.find((candidate) => candidate?.node_id === nodeId
-      && Object.entries(identity).every(([key, value]) => candidate?.[key] === value));
-    return Number.isInteger(row?.score) && row.score >= 0 && row.score <= 100
-      ? row.score : null;
-  };
   Memorive.workflowNodeIds = Object.fromEntries(nodeByStep);
-  Memorive.workflowExamScore = cachedWorkflowExamScore;
 
   const configuredModelOptions = (settings) => {
     const apiOptions = (settings.model_services || []).map((service) => {
@@ -4025,125 +4011,6 @@
     }
   };
 
-  let workflowExamInFlight = false;
-  let workflowExamJob = null;
-  const examTerminal = job => ['COMPLETE','ERROR','CANCELLED','INTERRUPTED'].includes(job.state);
-  const watchWorkflowExam = async (job, step) => {
-    workflowExamJob = job;
-    let connectionLost = false;
-    const stop = q('#settings-exam-stop');
-    stop.onclick = async () => {
-      stop.disabled = true;
-      try { workflowExamJob = await call('settings.cancel_workflow_exam', {job_id:job.job_id}); }
-      catch (_) {
-        showToast('停止请求未送达 · 可重试');
-        stop.disabled = false;
-      }
-    };
-    while (true) {
-      const terminal = examTerminal(workflowExamJob);
-      Memorive.examPanel?.progress(terminal ? (workflowExamJob.state === 'COMPLETE' ? 'COMPLETE' : 'ERROR') : 'RUNNING', {job:workflowExamJob,step,connectionLost});
-      stop.hidden = terminal;
-      stop.disabled = !!workflowExamJob.cancel_requested;
-      if (terminal) return workflowExamJob.receipt || {status:'NOT_RUN',reason:workflowExamJob.reason || workflowExamJob.state};
-      await new Promise(resolve => setTimeout(resolve,1500));
-      try {
-        workflowExamJob = await call('settings.workflow_exam_status', {job_id:job.job_id});
-        connectionLost = false;
-      }
-      catch (_) { connectionLost = true; }
-    }
-  };
-  const runWorkflowNodeTest = async (step, button) => {
-    if (workflowExamInFlight) return null;
-    await bootstrap();
-    if (!requireSavedValidationTarget()) return null;
-    const nodeId = nodeByStep.get(step);
-    if (!nodeId) throw new Error('WORKFLOW_NODE_NOT_FOUND');
-    if (step === 'embedding' && !state.settings.workflow.nodes.find(row => row.node_id === nodeId)?.enabled) return null;
-    const selectedExamTier = q('#settings-exam-tier')?.value || 'FULL';
-    workflowExamInFlight = true;
-    Memorive.examPanel?.progress('PLANNING', {label:q('#settings-node-title')?.textContent || nodeId, nodeId,step});
-    if (q('#settings-exam-tier')) q('#settings-exam-tier').disabled = true;
-    const oldCopy = button.textContent;
-    let examStarted = false;
-    button.disabled = true;
-    button.textContent = '生成计划…';
-    button.setAttribute('aria-busy', 'true');
-    try {
-      const plan = await call('settings.test_workflow_node', {
-        node_id: nodeId,
-        exam_tier: selectedExamTier,
-        force_exam: true,
-        plan_only: true
-      });
-      if (plan.status !== 'READY') {
-        Memorive.examPanel?.progress('ERROR');
-        showToast(plan.reason === 'WORKFLOW_NODE_EXAM_SCORE_NOT_AVAILABLE' ? '这一步没有可用的考试题。' : `当前映射没有可执行考试：${plan.reason || 'NOT_AVAILABLE'}`);
-        return plan;
-      }
-      let authorization = null;
-      if (!(await Memorive.examPanel.confirmRun(plan))) return null;
-      if (plan.authorization_required || plan.authorization_schema_version) {
-        authorization = {schema_version:plan.authorization_schema_version, authorized:true,
-          plan_sha256:plan.plan_sha256, cost_cap_cny:plan.budget_cap_cny,
-          acknowledged_subscription_no_per_call_price:plan.profile_kind === 'CLI'};
-        if (plan.mode === 'LIVE_Quality_CARD_DISTILLER_REFERENCE_REGRESSION') {
-          delete authorization.acknowledged_subscription_no_per_call_price;
-          authorization.acknowledged_non_reusable_ratio_exception = true;
-        }
-      }
-      examStarted = true;
-      button.textContent = '考试中…';
-      Memorive.examPanel?.progress('RUNNING');
-      const params = { node_id: nodeId, exam_tier: selectedExamTier, force_exam: true,
-        idempotency_key:crypto.randomUUID(), expected_plan_sha256:plan.plan_sha256 };
-      if (authorization) params.authorization = authorization;
-      let job;
-      try { job = await call('settings.start_workflow_exam', params); }
-      catch (error) {
-        // An uncertain start response is not permission to issue another exam.
-        job = await call('settings.workflow_exam_status', {node_id:nodeId});
-        if (!job.job_id || job.plan_sha256 !== plan.plan_sha256) throw error;
-      }
-      const receipt = await watchWorkflowExam(job, step);
-      Memorive.examPanel?.progress(receipt.status === 'NOT_RUN' && !receipt.execution_completed ? 'ERROR' : 'COMPLETE');
-      if (receipt.persistent_mutation) await refresh();
-      if (!receipt.saved_mapping_changed && !receipt.tier_result_is_provisional && receipt.status !== 'NOT_RUN' && Number.isInteger(receipt.score)
-          && q('button.desktop-settings-node[aria-current="true"]')?.dataset.step === step) q('#settings-node-test-score').textContent = String(receipt.score);
-      const tierCopy = q('#settings-tier-result');
-      const panelCopy = (text) => (Memorive.app?.translate?.(text) || text)
-        .replace('{score}', String(receipt.diagnostic_score)).replace('{count}', String(receipt.cohort_panel_count));
-      if (tierCopy && q('button.desktop-settings-node[aria-current="true"]')?.dataset.step === step) tierCopy.textContent = receipt.exam_tier
-        ? `${receipt.exam_tier.label} · 实际覆盖 ${Math.round(receipt.exam_tier.actual_fraction * 1000) / 10}%` +
-          (receipt.assessment_status==='COHORT_PENDING' ? ' · '+panelCopy('本组 {score} 分 · 已完成 {count}/3 组') : receipt.status === 'NOT_RUN' ? ' · 未取得有效评分' :
-            receipt.tier_result_is_provisional ? ` · 子集成绩 ${receipt.score ?? '—'}` : '') +
-          (Number.isFinite(receipt.repair_adjusted_exam_score) ? ` · 含修复扣分 ${receipt.repair_adjusted_exam_score}` : '')
-        : receipt.reason === 'FROZEN_MODEL_EXAM_SCORE_REUSED'
-          ? '已复用成绩' : '—';
-      showToast(receipt.assessment_status==='COHORT_PENDING' ? panelCopy('本组已完成：{score} 分，完整成绩待其余组完成') : receipt.status === 'NOT_RUN'
-        ? `未取得有效评分：${receipt.reason || 'NOT_ASSESSED'}`
-        : receipt.tier_result_is_provisional && Number.isInteger(receipt.score)
-        ? `子集成绩：${receipt.score}`
-        : receipt.status === 'PASS'
-        ? `测试完成：${receipt.score}`
-        : receipt.status === 'FAIL'
-          ? `测试未通过：${receipt.score}`
-          : `未取得有效评分：${receipt.reason || 'NOT_ASSESSED'}`);
-      return receipt;
-    } catch (error) {
-      Memorive.examPanel?.progress('ERROR');
-      throw error;
-    } finally {
-      workflowExamInFlight = false;
-      if (!examStarted) Memorive.examPanel?.progress('IDLE');
-      button.disabled = false;
-      button.textContent = oldCopy;
-      button.removeAttribute('aria-busy');
-      if (q('#settings-exam-tier')) q('#settings-exam-tier').disabled = false;
-    }
-  };
-
   const addCliModel = (configId) => {
     const card = q(`[data-cli-config-id="${CSS.escape(configId)}"]`);
     const displayInput = card?.querySelector('[data-cli-add-display]');
@@ -4361,9 +4228,6 @@
     } else if (target.dataset.removeCliModel) {
       stopOriginal(event);
       removeCliModel(target.dataset.removeCliModel);
-    } else if (target.id === 'settings-node-test') {
-      stopOriginal(event);
-      void runWorkflowNodeTest(target.dataset.step, target).catch(fail('节点模型测试失败'));
     } else if (target.id === 'settings-local-model-refresh') {
       stopOriginal(event);
       void discoverLocalModels().catch(fail('本地模型检测失败'));
@@ -4599,18 +4463,6 @@
     })
   });
 
-  const resumeWorkflowExam = async () => {
-    if (workflowExamInFlight) return;
-    const job = await call('settings.workflow_exam_status', {});
-    if (!job.job_id || examTerminal(job) || workflowExamInFlight) return;
-    workflowExamInFlight = true;
-    const step = [...nodeByStep.entries()].find(([,node]) => node === job.node_id)?.[0];
-    try {
-      await watchWorkflowExam(job,step);
-      await refresh();
-    }
-    finally { workflowExamInFlight = false; }
-  };
   const startSettings = async () => {
     await bootstrap();
     void refreshConsoleConnection();

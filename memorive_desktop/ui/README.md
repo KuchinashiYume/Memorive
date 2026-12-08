@@ -15,9 +15,9 @@ How the page is laid out and which colour each part takes: `LAYOUT.md` and `COLO
 
 ## How `integrated/` is laid out
 
-- `page.html` is the page with an include line in place of each style, script and route section. It fixes the order: styles first, then the window frame with the nine route sections inside it, then the scripts. The order matters, because later rules and scripts build on earlier ones.
-- `routes/<route>/` holds what belongs to one route of the window: `markup.html` (the route's section of the page), and usually `view.js` (what it shows) and `bridge.js` (its calls to the desktop service). The routes are settings, inbox, tasks (current task), messages, sessions, library, worklog (work log), leaderboard (model rankings) and chat (research Q&A). The research Q&A script is split by area (settings form, conversations, answers, evidence, knowledge, materials, agents): `base.js` loads first and publishes `Memorive.chatPage`, through which the parts share state and functions, and `workspace.js` loads last, starts the page and publishes `Memorive.chat`.
-- `shared/route-base.css` holds the base styles of all nine routes (the leaderboard's root is `#desktop-leaderboard-preview`, research Q&A's `#desktop-chat-preview`). A rule that several of them share is written once inside `:is(#desktop-<route>-preview, ...) { ... }`, where `&` stands for the route's root; a rule that only one route has keeps its `#desktop-<route>-preview` prefix. For each route its rules stay in their order. `shared/toolbar-icons.css` holds the toolbar icon buttons of every route.
+- `page.html` is the page with an include line in place of each style, script and route section. It fixes the order: styles first, then the window frame with the eight route sections inside it, then the scripts. The order matters, because later rules and scripts build on earlier ones.
+- `routes/<route>/` holds what belongs to one route of the window: `markup.html` (the route's section of the page), and usually `view.js` (what it shows) and `bridge.js` (its calls to the desktop service). The routes are settings, inbox, tasks (current task), messages, sessions, library, worklog (work log) and chat (research Q&A). The research Q&A script is split by area (settings form, conversations, answers, evidence, knowledge, materials, agents): `base.js` loads first and publishes `Memorive.chatPage`, through which the parts share state and functions, and `workspace.js` loads last, starts the page and publishes `Memorive.chat`.
+- `shared/route-base.css` holds the base styles of all eight routes (research Q&A's root is `#desktop-chat-preview`). A rule that several of them share is written once inside `:is(#desktop-<route>-preview, ...) { ... }`, where `&` stands for the route's root; a rule that only one route has keeps its `#desktop-<route>-preview` prefix. For each route its rules stay in their order. `shared/toolbar-icons.css` holds the toolbar icon buttons of every route.
 - The window frame is in `page.html` once, around the routes (`#desktop-shell`): the icons, the global bar, the navigation, the bottom (accounting) panel and its resizer, the tooltip. Its parts are written under `shared/frame/` (an included file may include others). A route section brings only its own central area, right panel and that panel's resizer; the section and its root are `display: contents`, so these sit in the frame's workspace grid. `shared/window-frame.js` gives the frame its behaviour — panels, resizers, shortcuts, tooltips, switches. The sidebar and the bottom panel belong to the whole window; the right panel belongs to its route (the root's `data-right` and the width it was given), and `show()` makes the open route's right panel the window's. The size rule of the right panel is the one thing that differs by route. In `route-base.css`, a shared group whose rules also style the frame names `#desktop-shell` beside the route roots, and a frame rule for some routes only reads the open route from `.desktop-window[data-route]`.
 - `shared/` also holds what several routes use: the application shell (`app.js`), window chrome, controls, typography, the storage locations (`storage/`), the review and research panels.
 
@@ -150,7 +150,7 @@ Python also sends two events to the page:
 | Event | Sent by | Listened to by |
 | --- | --- | --- |
 | `desktop:core-durable-event`, with the changed document jobs in `detail` | `memorive/desktop/api/page_events.py` | `shared/product-bridge.js`, which refreshes the routes that show them |
-| `desktop:research-published` | `memorive/research/runtime.py` (through `notify_window` in `memorive/research/host.py`) | `shared/research.js`, `shared/opportunities.js`, `routes/inbox/research-home.js` |
+| `desktop:research-published` | `memorive/research/runtime.py` (through `notify_window` in `memorive/research/host.py`) | `shared/research.js` |
 
 and reads a few things straight from the page: the `[data-console-expression]` elements and the `desktop-hide-expressions` class (`product/desktop/console_expressions.py`), the settings category buttons (`[data-category="..."]`, `assistant/desktop.py`) and the data-review step of the workflow list (`#settings-flow-list [data-step="data-review"]`, `data_review/health.py`).
 
@@ -162,18 +162,15 @@ Scripts talk to each other through what they publish in `window.Memorive` (each 
 
 | Event | Sent by | Listened to by |
 | --- | --- | --- |
-| `desktop-integrated-route` (the route was shown) | `shared/app.js` | the inbox, current-task, messages, library and work log bridges, `shared/research.js`, `shared/accounting.js`, `shared/decorations.js`, `routes/chat/workspace.js`, `routes/leaderboard/view.js`, `routes/inbox/research-home.js` |
-| `desktop:right-button` (the right panel button or Ctrl+Alt+B, sent to the open route's root; cancelling it stops the default toggle) | `shared/window-frame.js` | `routes/messages/view.js`, `routes/settings/model-picker.js`, `routes/tasks/view.js`, `shared/opportunities.js`, and `shared/research.js` for its side pane |
+| `desktop-integrated-route` (the route was shown) | `shared/app.js` | the inbox, current-task, messages, library and work log bridges, `shared/research.js`, `shared/accounting.js`, `shared/decorations.js`, `routes/chat/workspace.js` |
+| `desktop:right-button` (the right panel button or Ctrl+Alt+B, sent to the open route's root; cancelling it stops the default toggle) | `shared/window-frame.js` | `routes/messages/view.js`, `routes/settings/model-picker.js`, `routes/tasks/view.js`, and `shared/research.js` for its side pane |
 | `desktop:side-pane` (a side pane opened or closed; the route's root says so in `data-side-pane`) | `shared/research.js` | `shared/window-frame.js` |
 | `desktop:inspector-closed` (a right panel was closed) | `shared/controls.js` | the inbox, library, messages and work log bridges, `shared/structure-review.js` |
 | `desktop:settings-locale-change` | `routes/settings/settings.js` | the settings scripts, `shared/local-user.js`, `shared/reports.js`, `shared/window-chrome.js` |
-| `desktop:settings-category-changed`, `desktop:settings-mode-changed`, `desktop:settings-mode-scope-changed`, `desktop:workflow-model-selected` | `routes/settings/model-picker.js` | the settings scripts, `routes/chat/workspace.js`, `routes/inbox/research-home.js` |
-| `desktop:workflow-config-updated` | `routes/settings/settings.js` | `routes/settings/external-sources.js`, `routes/tasks/view.js` |
-| `desktop:external-sources-changed`, `desktop:external-model-reference` | `routes/settings/external-sources.js` | `routes/inbox/research-home.js`, `routes/leaderboard/view.js`, `routes/settings/exam-panel.js` |
-| `desktop:research-preferences-saved` | `shared/research.js` | `shared/research.js`, `routes/settings/external-sources.js` |
+| `desktop:settings-category-changed`, `desktop:settings-mode-changed`, `desktop:settings-mode-scope-changed`, `desktop:workflow-model-selected` | `routes/settings/model-picker.js` | the settings scripts, `routes/chat/workspace.js` |
+| `desktop:workflow-config-updated` | `routes/settings/settings.js` | `routes/tasks/view.js` |
 | `desktop:browser-companion-updated` | `routes/sessions/bridge.js` | `routes/settings/settings.js` |
-| `desktop:display-currency-changed` | `shared/accounting.js`, `routes/leaderboard/view.js` | the same two |
-| `desktop:model-commerce-context-changed` | `routes/leaderboard/view.js` | `shared/accounting.js` |
+| `desktop:display-currency-changed` | `shared/accounting.js` | `shared/accounting.js` |
 | `desktop:current-task-production-mode`, `-production-bindings`, `-refinement-bindings`, `-override-state` | `routes/tasks/bridge.js` | `routes/tasks/view.js` |
 | `desktop:session-refinement-task-updated` | `routes/sessions/bridge.js` | `routes/tasks/bridge.js` |
 | `desktop:open-session` | `routes/inbox/bridge.js` | `routes/sessions/view.js` |

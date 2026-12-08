@@ -5,7 +5,7 @@
   --memo-page-inset:12px;
   --memo-list-gap:8px;
 }
-.desktop-page-root :is(.page-shell,.lb-content,.memo-page) {
+.desktop-page-root :is(.page-shell,.memo-page) {
   font-size:var(--memo-size-small);
   line-height:1.45;
 }
@@ -14,8 +14,7 @@
 #desktop-library-preview .desktop-library-body,
 #desktop-worklog-preview .desktop-worklog-body,
 #desktop-tasks-preview .desktop-tasks-list,
-#desktop-sessions-preview .desktop-sessions-stage,
-#desktop-leaderboard-preview .lb-page-body {
+#desktop-sessions-preview .desktop-sessions-stage {
   padding:var(--memo-page-inset) var(--memo-page-gutter);
 }
 #desktop-sessions-preview .desktop-sessions-listpane {border:0;background:transparent;border-radius:0;}

@@ -39,7 +39,6 @@ body {
 #desktop-settings-preview #settings-node-toggle-copy:empty,
 #desktop-settings-preview #settings-retry-copy:empty,
 #desktop-settings-preview #settings-model-copy:empty,
-#desktop-settings-preview #settings-tier-result:empty,
 #desktop-settings-preview .switch-copy > span:empty { display: none; }
 .desktop-copy-technical { font-size: var(--memo-size-small); color: var(--text-muted, #80786b); overflow-wrap: anywhere; }
 .desktop-copy-technical > summary { cursor: pointer; }
@@ -95,7 +94,6 @@ body {
 #desktop-settings-preview .desktop-settings-refinement-section > .switch-row { border:0; border-bottom:1px solid var(--border-subtle); border-radius:0; background:transparent; padding:12px 0; }
 #desktop-settings-preview .desktop-settings-form-stack > .switch-row:last-child,
 #desktop-settings-preview .desktop-settings-refinement-section > .switch-row:last-child { border-bottom:0; }
-#desktop-settings-preview .desktop-settings-source-actions > button { flex:0 0 auto; min-height:36px; height:auto; padding:8px 14px; align-self:center; }
 #desktop-settings-preview .desktop-settings-browser-adapter { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:16px; min-height:36px; color:var(--text-secondary); }
 #desktop-settings-preview .desktop-settings-browser-adapter [role="status"] { color:var(--text-primary); }
 #desktop-settings-preview .desktop-settings-browser-adapter[data-verified="false"] [role="status"] { color:var(--yellow-text); }
@@ -107,8 +105,6 @@ body {
 #desktop-settings-preview .desktop-settings-assistant-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:14px; }
 #desktop-settings-preview .desktop-settings-assistant-header-actions .desktop-settings-statusline { margin:0; white-space:nowrap; }
 #desktop-settings-preview .desktop-settings-assistant-link { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; width:100%; text-align:left; }
-#desktop-settings-preview #settings-exam-core-kind { color:var(--text-secondary); font-size:var(--memo-size-small); font-weight:400; }
-#desktop-settings-preview .desktop-settings-source-fields label { min-width:0; }
 #desktop-settings-preview .desktop-settings-api-empty { border-color:var(--border-default); background:var(--surface); color:var(--text-secondary); }
 #desktop-settings-preview .desktop-settings-api-empty-mark { border:0; color:var(--text-secondary); }
 
@@ -282,7 +278,7 @@ body {
 .desktop-route-surface .desktop-preview-controls { display: none !important; }
 /* The page header of every route: the title on the left, the toolbar on the right (it wraps under the title
    when the page is too narrow). The title's size and typeface come from typography.css (role "page"); a count
-   badge sits on the title's centre line. The leaderboard's .lb-heading uses the same height and padding. */
+   badge sits on the title's centre line. */
 .desktop-route-surface .page-header {
   display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px;
   height:auto; min-height:76px; box-sizing:border-box; padding:10px 24px;

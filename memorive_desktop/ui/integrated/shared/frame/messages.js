@@ -13,7 +13,6 @@ Memorive.i18n.define({
   'frame.nav.sessions': ['会话管理', 'Sessions', 'セッション'],
   'frame.nav.library': ['资料库', 'Library', 'ライブラリ'],
   'frame.nav.work-log': ['工作日志', 'Work Log', '作業ログ'],
-  'frame.nav.leaderboard': ['模型排行榜', 'Model rank', 'モデル順位'],
   'frame.nav.settings': ['设置', 'Settings', '設定'],
   // Route names in the top bar and the window title.
   'frame.route.chat': ['研究问答', 'Research Chat', '研究チャット'],
@@ -23,7 +22,6 @@ Memorive.i18n.define({
   'frame.route.sessions': ['会话管理', 'Sessions', 'セッション管理'],
   'frame.route.library': ['资料库', 'Library', '資料ライブラリ'],
   'frame.route.work-log': ['工作日志', 'Work Log', '作業ログ'],
-  'frame.route.leaderboard': ['模型排行榜', 'Model Rankings', 'モデルランキング'],
   'frame.route.settings': ['设置', 'Settings', '設定'],
   'frame.window': ['Memorive {route}', 'Memorive {route}', 'Memorive {route}'],
   'frame.title': ['Memorive · {route}', 'Memorive · {route}', 'Memorive · {route}'],

@@ -66,7 +66,7 @@
   const loadingStates = new Map();
   const routeRoots = {settings:'desktop-settings-preview',inbox:'desktop-inbox-preview',
     'current-task':'desktop-tasks-preview',messages:'desktop-messages-preview',sessions:'desktop-sessions-preview',
-    library:'desktop-library-preview','work-log':'desktop-worklog-preview',leaderboard:'desktop-leaderboard-preview'};
+    library:'desktop-library-preview','work-log':'desktop-worklog-preview'};
   const readRoutes = new Map(Object.entries({
     settings:['settings.get_contract','settings.get_state','settings.capability_state'],
     inbox:['inbox.projection','inbox.refresh'],
@@ -75,7 +75,6 @@
     sessions:['sessions.bootstrap','sessions.list','sessions.get','sessions.refresh'],
     library:['library.bootstrap','library.list_artifacts','library.refresh','library.get_artifact'],
     'work-log':['work_log.bootstrap','work_log.list_entries','work_log.get_entry','work_log.refresh'],
-    leaderboard:['settings.leaderboard_get','settings.leaderboard_refresh'],
     chat:['memo.state','memo.conversation_index','memo.thread_get']
   }).flatMap(([route, methods]) => methods.map(method => [method,route])));
   const loadingCopy = text => Memorive.app?.translate?.(text) || text;
@@ -84,7 +83,7 @@
     const surface = document.querySelector(`[data-desktop-route="${route}"]`)
       || document.getElementById(routeRoots[route]);
     return surface?.querySelector(route === 'settings' ? '#settings-workarea' : route === 'current-task' ? '.desktop-tasks-listpane'
-      : route === 'sessions' ? '#sessions-listpane' : route === 'leaderboard' ? '#lb-ranking-panel' : '.page-body') || null;
+      : route === 'sessions' ? '#sessions-listpane' : '.page-body') || null;
   };
   const stopLoadingMotion = state => {
     clearTimeout(state.frameTimer);

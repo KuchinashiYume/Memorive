@@ -59,19 +59,6 @@ html:not([lang^="en"]) .desktop-app-title[data-personalized="true"] + .desktop-v
 #desktop-settings-preview .desktop-settings-form-stack > .field-label,
 #desktop-settings-preview .desktop-settings-form-stack > .control-row,
 #desktop-settings-preview .desktop-settings-form-stack > .desktop-settings-link-row {padding:12px 0 18px;border-bottom:1px solid var(--border-subtle,#DFD9CF);}
-#desktop-settings-preview .desktop-research-preferences {font-family:var(--memo-font-ui);font-size:var(--memo-size-small);}
-#desktop-settings-preview .desktop-research-preferences :is(input,button,summary,h4,label,strong) {font-family:inherit;}
-#desktop-settings-preview .desktop-research-preferences h4 {font-size:var(--memo-size-body);font-weight:400;}
-#desktop-settings-preview .desktop-research-preferences > .switch-row {padding:16px 0;border:0;border-bottom:1px solid var(--border-subtle,#DFD9CF);border-radius:0;background:transparent;margin:0 0 20px;}
-#desktop-settings-preview .desktop-research-preferences .field-label {padding-bottom:18px;border-bottom:1px solid var(--border-subtle,#DFD9CF);}
-#desktop-settings-preview .desktop-research-preferences .switch-copy {display:flex!important;flex:1;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;}
-#desktop-settings-preview .desktop-research-preferences .desktop-research-check .desktop-setting-help {margin-left:auto;}
-#desktop-settings-preview .desktop-research-direction {background:var(--surface-raised,#fffdf9);}
-#desktop-settings-preview .desktop-research-direction > summary {padding:16px 18px;}
-#desktop-settings-preview .desktop-research-direction[open] > summary {border-bottom:1px solid var(--border-subtle,#DFD9CF);margin-bottom:18px;}
-#desktop-settings-preview .desktop-research-advanced {padding:18px 0;border-top:0;border-bottom:1px solid var(--border-subtle,#DFD9CF);}
-#desktop-settings-preview .desktop-research-advanced .desktop-research-advanced {margin:12px 0 0;border-bottom:0;padding-bottom:0;}
-#desktop-settings-preview .desktop-research-direction-list {padding:6px 0 18px;border-bottom:1px solid var(--border-subtle,#DFD9CF);}
 #desktop-settings-preview input[aria-invalid="true"] {border-color:var(--danger,#b74736);outline-color:var(--danger,#b74736);}
 .desktop-pending-removal {display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 18px 18px;padding:12px;border:1px solid var(--border-subtle,#DFD9CF);border-radius:12px;background:var(--surface-hover,#F0EDE6);font:inherit;}
 details:not([open]) > .desktop-pending-removal {display:flex;}

@@ -423,7 +423,6 @@
     const toggle = document.getElementById('desktop-toggle-bottom');
     if (toggle.getAttribute('aria-pressed') === 'true') toggle.click();
   });
-  window.addEventListener('desktop:model-commerce-context-changed', loadVisible);
   // Token counts are written in the language's short form (1.6M, 160.5万): drawn again in the new language.
   window.addEventListener('desktop:settings-locale-change', () => {
     if (!projection) return;

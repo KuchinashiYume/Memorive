@@ -383,9 +383,9 @@
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) #memo-adjust-model { flex:0 0 auto; white-space:nowrap; writing-mode:horizontal-tb; }
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) :is(input.field,select.select,textarea.field) { min-width:0; max-width:100%; font-family:inherit; }
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) textarea.field { min-height:94px; resize:vertical; line-height:1.6; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle { appearance:none; -webkit-appearance:none; margin:0; }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked { border-color:var(--brand); background:var(--brand); }
-#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,#memo-ai-sources,.memo-rs-pane) .memo-settings-toggle:checked::after { transform:translateX(17px); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,.memo-rs-pane) .memo-settings-toggle { appearance:none; -webkit-appearance:none; margin:0; }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,.memo-rs-pane) .memo-settings-toggle:checked { border-color:var(--brand); background:var(--brand); }
+#desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page,.memo-rs-pane) .memo-settings-toggle:checked::after { transform:translateX(17px); }
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-disclosure-body { display:grid; gap:12px; padding:12px 0; min-width:0; }
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-context-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
 #desktop-settings-preview :is(#memo-settings-page,#memo-weights-page,#memo-agent-access-page) .memo-settings-saved-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -578,10 +578,4 @@
 #desktop-chat-preview .memo-evidence-tabs.desktop-icon-segmented{flex:0 0 auto}
 /* The panel's tabs and refresh button sit on the right, like the page header's tools. */
 #desktop-chat-preview .memo-evidence-heading{justify-content:flex-end}
-/* The research opportunities mode (shared/opportunities.js): the Q&A layout and its tools give way to that page,
-   which uses the reading column of the conversation. */
-#memo-chat-page[data-mode=opportunities] .memo-layout{display:none!important}
-#memo-chat-page[data-mode=opportunities] .memo-heading-tools > :not(#memo-mode){display:none!important}
-#memo-chat-page .memo-opportunities{flex:1;min-height:0;overflow:auto}
-#memo-chat-page .memo-opportunities-body{display:flex;flex-direction:column;gap:18px;padding:24px max(24px,calc((100% - var(--memo-column))/2)) 32px}
 #memo-chat-page .memo-context-technical > summary{cursor:pointer;color:var(--desktop-text-secondary);font-size:var(--memo-size-small)}
