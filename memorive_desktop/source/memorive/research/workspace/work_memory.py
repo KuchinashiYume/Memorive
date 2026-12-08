@@ -91,7 +91,8 @@ DESCRIPTIONS = {
         'Working memory (beta): what is known of one work, to go on with it. Its next step, its records in the order they were first written, and '
         'the conventions that apply to any work of the project. Begin with the next step; what was ruled out need not be tried again. A record is '
         'what the client named in by wrote, and the word of the user only where its source quotes them. When you find that one is wrong, change it '
-        'with memo_work_update. versions_of shows what it said before. An excerpt a record rests on with state changed is another version now, with state gone it is not there any more: check what the record says before you go on from it. conventions_file is what the user wrote in conventions.md of the project: '
+        'with memo_work_update. versions_of shows what it said before. An excerpt a record rests on with state changed is another version now, with state gone it is not there any more: check what the record says before you go on from it. An excerpt of a knowledge entry names '
+        'the version it is of and its state now (knowledge); why that version says what it says, and what replaced it, is in memo_judgment_history. conventions_file is what the user wrote in conventions.md of the project: '
         'follow it like the conventions. inbox holds notes an agent wrote while memo was not running: write them down with memo_work_update and '
         'pass its sha256 as inbox_filed.',
     'memo.work_update':
@@ -359,18 +360,32 @@ class WorkMemory:
             return shown
 
         def read_again(e, db):
+            refused = excerpt_refusal(self.store, project, e, db)
+            known = None if refused else self._knowledge(e, db)
+            e = dict(e, knowledge=known) if known else e
             if not (state := self.evidence_state(project, e, db)):
                 return e
-            return dict({k: v for k, v in e.items() if k != 'title'} if excerpt_refusal(self.store, project, e, db) else e, state=state)
+            return dict({k: v for k, v in e.items() if k != 'title'} if refused else e, state=state)
         with self.store.read() as db:
             for one in shown:
                 marked = [read_again(e, db) for e in one.get('evidence', [])]
-                if any('state' in e for e in marked):
+                if any('state' in e or 'knowledge' in e for e in marked):
                     one['evidence'] = marked
                     for state, key in ((EVIDENCE_CHANGED, 'evidence_changed'), (EVIDENCE_GONE, 'evidence_gone')):
                         if any(e.get('state') == state for e in marked):
                             one[key] = sum(e.get('state') == state for e in marked)
         return shown
+
+    def _knowledge(self, evidence, db):
+        """Of an excerpt of a knowledge entry: the version it is of and that version's state now. A record keeps only the
+        excerpt; why the version says what it says is read in memo.judgment_history (judgment_history.py)."""
+        row = db.execute('SELECT artifact_id FROM chunks WHERE id=?', (evidence['id'],)).fetchone()
+        artifact = row and self.store.get('artifact', row['artifact_id'], db=db)
+        version = artifact and artifact.get('feedback_id') and self.store.get('feedback', artifact['feedback_id'], db=db)
+        if not version:
+            return None
+        return {'version_id': version['id'], 'state': version['state'],
+                **({'superseded_by': version['superseded_by']} if version.get('superseded_by') else {})}
 
     def evidence_state(self, project, evidence, db=None):
         """'' while an excerpt a record rests on is the one it was written from, else changed or gone."""

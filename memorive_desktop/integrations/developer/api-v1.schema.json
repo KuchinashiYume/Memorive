@@ -1,5 +1,5 @@
 {
-  "api_version": "1.3.0",
+  "api_version": "1.4.0",
   "transport": "stdio",
   "methods": {
     "memo.capabilities": {
@@ -128,6 +128,12 @@
             "type": "string"
           },
           "maxItems": 24
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Optional explanation of why you are proposing this version."
         }
       },
       "required": [
@@ -922,6 +928,36 @@
         "query"
       ],
       "additionalProperties": false
+    },
+    "memo.judgment_history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project"
+      ],
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "entry_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "One entry: the id of any of its versions, such as a version_id here or the feedback_id of a knowledge excerpt."
+        },
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "next_cursor of the answer before."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
     },
     "memo.paper_search": {
       "type": "object",
@@ -1795,6 +1831,7 @@
     "memo.work_update": "work",
     "memo.work_report": "work",
     "memo.work_search": "work",
+    "memo.judgment_history": "read",
     "memo.paper_search": "read",
     "memo.card_entries": "read",
     "memo.read_card_entry": "read",

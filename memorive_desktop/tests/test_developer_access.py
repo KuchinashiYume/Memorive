@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+from memorive.research.workspace.agent_protocol import validate_arguments
 from memorive.research.workspace.developer_api import SCHEMAS, SCOPES, WHERE_GRANTED
 from memorive.research.workspace.developer_protocol import ScopedProtocol
 from tests.test_connected_questions import Desk, Services
@@ -69,6 +70,46 @@ def test_a_found_excerpt_is_read_with_its_hash(desk):
 DRAFT = {"title": "t", "claim": "c", "scope": "s", "limitations": "l"}
 
 
+def test_a_client_draft_names_the_registered_client_and_rejects_self_reported_proposer(desk):
+    identity = client(desk, "read", "draft")
+    agent = Agent(desk, identity)
+    excerpt = json.loads(agent.call("memo_search", query="pressure rise", project="default")[1])["results"][0]
+    arguments = dict(DRAFT, project="default", evidence_ids=[excerpt["id"]])
+    assert agent.call("memo_submit_draft", **arguments, proposer={"as": "user"}) == (True, "API_ARGUMENTS_INVALID")
+    for reason in ("", 42, "x" * 4001):
+        assert agent.call("memo_submit_draft", **arguments, reason=reason) == (True, "API_ARGUMENTS_INVALID")
+    assert desk.ws.store.list("feedback", "default") == []
+
+    failed, text = agent.call("memo_submit_draft", **arguments, reason="  Compare the two readings.  ")
+    assert not failed
+    row = json.loads(text)
+    assert row["reason"] == "Compare the two readings."
+    assert row["proposer"] == {"as": "agent", "client_id": identity, "name": "Agent"}
+    forbidden = {
+        "memo_feedback_review": {"proposal_hash": row["proposal_hash"], "decision": "accept", "confirmed": True},
+        "memo_feedback_retract": {"confirmed": True},
+        "memo_feedback_revise": {"changes": {"claim": "Changed"}},
+    }
+    for tool, fields in forbidden.items():
+        assert tool not in agent.tools()
+        failed, message = agent.call(tool, identity=row["id"], expected_revision=row["revision"], **fields)
+        assert failed and message.startswith("API_METHOD_NOT_FOUND")
+    assert desk.ws.store.get("feedback", row["id"]) == row
+
+
+def test_the_public_propose_alias_takes_a_reason_without_a_claimed_identity(desk):
+    with desk.ws.store.read() as db:
+        evidence = db.execute("SELECT id FROM chunks WHERE project=? ORDER BY id", ("default",)).fetchone()["id"]
+    method = "memo.propose_feedback"
+    arguments = dict(DRAFT, project="default", evidence_ids=[evidence], reason="  Another reading.  ")
+    with pytest.raises(ValueError, match="^TOOL_ARGUMENTS_INVALID$"):
+        validate_arguments(method, dict(arguments, proposer={"as": "user"}))
+    with pytest.raises(ValueError, match="^TOOL_ARGUMENT_INVALID$"):
+        validate_arguments(method, dict(arguments, reason="x" * 4001))
+    row = desk.ws.call(method, validate_arguments(method, arguments))
+    assert row["reason"] == "Another reading." and row["proposer"] == {"as": "agent"}
+
+
 def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
     ws, secret = desk.ws, tmp_path / "secret.md"
     thread = ws.thread_create(temporary=True)
@@ -104,7 +145,9 @@ def test_material_of_a_temporary_conversation_is_not_given_out(desk, tmp_path):
         with pytest.raises(ValueError, match="EVIDENCE_NOT_FOUND"):
             companion(method, **p)
     assert companion("read", evidence_id=other)["text"] and companion("open", evidence_id=other)["text"]
-    assert companion("draft", **dict(DRAFT, title="Another"), evidence_ids=[other])["state"] == "review_pending"
+    returned = companion("draft", **dict(DRAFT, title="Another"), evidence_ids=[other], reason="  More context.  ")
+    assert returned["state"] == "review_pending"
+    assert returned["proposer"] == {"as": "agent", "name": "Notes"} and returned["reason"] == "More context."
     # A draft with a hand-off is left to the hand-off, which looks at its sources itself.
     with pytest.raises(ValueError, match="HANDOFF_NOT_FOUND"):
         companion("draft", **DRAFT, evidence_ids=[excerpt["id"]], handoff_id="none", handoff_hash="none", request_id="request-01")

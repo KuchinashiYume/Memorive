@@ -50,7 +50,7 @@ RESEARCH_SETTINGS_METHODS=frozenset({'memo.research_settings','memo.research_set
 DESKTOP_METHODS=(PUBLIC_METHODS|DEVELOPER_METHODS|AGENT_CONNECT_METHODS|RESEARCH_SETTINGS_METHODS|frozenset({
     'memo.state','memo.settings_save','memo.project_save','memo.index_refresh','memo.thread_create','memo.thread_get',
     'memo.thread_forget','memo.ask','memo.cancel','memo.memory_save','memo.memory_forget','memo.topic_change',
-    'memo.agent_dispatch','memo.knowledge_health','memo.feedback_revise','memo.interests','memo.interest_remove',
+    'memo.agent_dispatch','memo.knowledge_health','memo.judgment_history','memo.feedback_revise','memo.interests','memo.interest_remove',
     'memo.weight_settings','memo.weight_save','memo.weight_preview','memo.vectors','memo.material_metadata','memo.material_metadata_save',
     'memo.feedback_review','memo.feedback_retract','memo.handoff','memo.export_handoff','memo.library_list','memo.library_add',
     'memo.memory_folder','memo.memory_folder_open','memo.rebuild_index'})
@@ -453,9 +453,14 @@ class ResearchWorkspace:
         from memorive.research.workspace.knowledge_health import health
         return health(self, project)
 
-    def feedback_revise(self, identity, expected_revision, changes, evidence_ids=None):
+    def judgment_history(self, project, entry_id=None, cursor=0, limit=20):
+        """Why the knowledge entries of a project say what they say, as the window reads it (judgment_history.py)."""
+        from memorive.research.workspace.judgment_history import history
+        return history(self, project, entry_id, cursor, limit)
+
+    def feedback_revise(self, identity, expected_revision, changes, evidence_ids=None, reason=None):
         from memorive.research.workspace.knowledge_health import revise
-        return revise(self, identity, expected_revision, changes, evidence_ids)
+        return revise(self, identity, expected_revision, changes, evidence_ids, reason=reason)
 
     def agent_dispatch(self, thread_id, question, request_id, profile_ref=None, artifact_ids=None, agent=None, withheld=()):
         """Ask a command-line agent instead of the chat model (memo.agent_dispatch). agent: the id of an agent's access
@@ -628,8 +633,8 @@ class ResearchWorkspace:
             (root / 'transport.json').write_text(packed(transport(self)), encoding='utf-8')
         return {'status': 'EXPORTED', 'path': str(root / 'START_HERE.md'), 'external_transmission': False}
 
-    def submit_draft(self, project, title, claim, scope, limitations, evidence_ids, handoff_id=None, handoff_hash=None, request_id=None,
-                     answer=None):
+    def submit_draft(self, project, title, claim, scope, limitations, evidence_ids, handoff_id=None, handoff_hash=None,
+                     request_id=None, answer=None, *, reason=None, proposer=None):
         """A knowledge draft from an agent; one that answers a hand-off must name it completely. answer: the version of an
         answer it was taken from, as companion.answer_of checked it."""
         fields = dict(project=project, title=title, claim=claim, scope=scope, limitations=limitations, evidence_ids=evidence_ids,
@@ -637,8 +642,9 @@ class ResearchWorkspace:
         if any(v is not None for v in (handoff_id, handoff_hash, request_id)):
             if not all(v is not None for v in (handoff_id, handoff_hash, request_id)):
                 raise ValueError('HANDOFF_BINDING_REQUIRED')
-            return self.handoffs.submit(fields, handoff_id=handoff_id, handoff_hash=handoff_hash, request_id=request_id)
-        return self.feedback.propose(**fields, origin='external_agent')
+            return self.handoffs.submit(fields, handoff_id=handoff_id, handoff_hash=handoff_hash, request_id=request_id,
+                                        reason=reason, proposer=proposer)
+        return self.feedback.propose(**fields, origin='external_agent', reason=reason, proposer=proposer)
 
     def call(self, method, params=None, *, desktop=False):
         if method not in (DESKTOP_METHODS if desktop else PUBLIC_METHODS):
@@ -691,7 +697,9 @@ class ResearchWorkspace:
                     'approval': 'trusted desktop only', 'agent_transmission': 'explicit handoff',
                     'projects': [{'id': r['id'], 'name': r['name']} for r in self.store.list('project')]}
         if method == 'memo.propose_feedback' and desktop:
-            return self.feedback.propose(**p, origin='desktop')
+            return self.feedback.propose(**p, origin='desktop', proposer={'as': 'user'})
+        if method in {'memo.propose_feedback', 'memo.submit_draft'}:
+            return self.submit_draft(**p, proposer={'as': 'agent'})
         routes = {
             'memo.state': self.state, 'memo.settings_save': self.settings_save, 'memo.project_save': self.project_save,
             'memo.index_refresh': self.index.refresh, 'memo.topic_change': self.topic.change,
@@ -700,7 +708,7 @@ class ResearchWorkspace:
             'memo.agent_dispatch': self.agent_dispatch, 'memo.memory_save': self.memory_save, 'memo.memory_forget': self.memory_forget,
             'memo.search': self.index.search, 'memo.read_evidence': self.index.read, 'memo.prepare_tension': self.prepare_tension,
             'memo.knowledge_health': self.knowledge_health, 'memo.feedback_revise': self.feedback_revise,
-            'memo.propose_feedback': self.submit_draft, 'memo.submit_draft': self.submit_draft,
+            'memo.judgment_history': self.judgment_history,
             'memo.feedback_review': self.feedback.review, 'memo.feedback_retract': self.feedback.retract,
             'memo.interests': self.interests, 'memo.interest_remove': self.interest_remove,
             'memo.weight_settings': self.weights.settings, 'memo.weight_save': self.weight_save, 'memo.vectors': self.vector_control,

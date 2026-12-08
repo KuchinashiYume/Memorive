@@ -27,4 +27,13 @@ Memorive.i18n.define({
   'chat.handoff.none': ['先接入 Agent', 'Connect an Agent first', '先に Agent を接続'],
   'chat.handoff.to': ['交给 {name}', 'Hand to {name}', '{name} に任せる'],
   'chat.handoff': ['交给 Agent', 'Hand to an Agent', 'Agent に任せる'],
+  // Why a knowledge version says what it says (knowledge.js): its reason, or that none was given; who proposed it when an
+  // Agent did; the person's decisions on it. The reason box goes with saving a version and with a decision.
+  'chat.knowledge.reason': ['理由', 'Reason', '理由'],
+  'chat.knowledge.reason.none': ['未记录', 'Not recorded', '未記録'],
+  'chat.knowledge.proposed_by': ['{name} 提出', 'Proposed by {name}', '{name} が提案'],
+  'chat.knowledge.accept': ['采用', 'Accepted', '採用'],
+  'chat.knowledge.reject': ['驳回', 'Rejected', '却下'],
+  'chat.knowledge.retract': ['撤回', 'Retracted', '撤回'],
+  'chat.knowledge.supersede': ['被新版替代', 'Replaced by a newer version', '新しい版に置き換え'],
 });

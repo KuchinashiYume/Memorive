@@ -1,6 +1,6 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.3.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.4.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
 
 ## When to use it
 
@@ -109,6 +109,14 @@ The receipt's `state` is `RECEIVED` until the Memorive desktop has checked the d
 - `LEAD`: kept as a lead only. Each gap says where in your draft (`at`) and why: `not_located` (the paper does not hold these words), `value_not_in_quote`, `no_quote`, `no_source` (a part with no words of the paper), `no_entries`, `expected_text` (a list where the field takes one text), `items_out_of_range`, `summary_only`, `material_missing`, `checked_missing`, `not_the_paper_text` (that material is not the paper's text). Fix them and send the card again with a new `request_id`.
 - `RECHECK`: a material you read has changed or is gone (`material_changed`). Read the paper again before you send the card again.
 - `FAILED`: Memorive could not check it now (`error`). Tell the user.
+
+## Why a knowledge entry says what it says
+
+For why a knowledge entry was accepted, changed or withdrawn, read `memo_judgment_history` with the `project`, and with an `entry_id` for one entry: the `version_id` in a work record's `knowledge`, or any version you were shown.
+
+- Each version has the reason given for it. `reason` null means none was recorded: say so (未记录), and do not supply one.
+- Say whose a reason is: `proposed_by` for a version, `by` for a decision. Only the user, in Memorive, accepts, rejects or withdraws a version; you propose one with `memo_submit_draft` and its `reason`.
+- `open` lists what is undecided: versions waiting for the user, and the version in force when what it cites has changed.
 
 ## When a call fails
 

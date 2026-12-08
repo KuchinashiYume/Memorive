@@ -1,5 +1,6 @@
 """Version-bound local handoffs and idempotent, human-reviewed returns."""
 import re
+from memorive.research.knowledge_feedback.research_ingest import normalize_reason
 from memorive.research.workspace.store import digest,now,uid
 from memorive.research.workspace.answer_versions import project as visible_thread
 
@@ -107,12 +108,16 @@ class Handoffs:
             raise ValueError('HANDOFF_LEGACY_RECREATE_REQUIRED')
         return value
 
-    def submit(self,fields,*,handoff_id,handoff_hash,request_id):
+    def submit(self,fields,*,handoff_id,handoff_hash,request_id,reason=None,proposer=None):
         if not isinstance(request_id,str) or not re.fullmatch(r'[\w-]{8,96}',request_id):
             raise ValueError('REQUEST_ID_INVALID')
         if not isinstance(handoff_id,str) or not isinstance(handoff_hash,str):
             raise ValueError('HANDOFF_BINDING_REQUIRED')
         identity='return_'+digest([handoff_id,request_id])[:32]
+        reason=normalize_reason(reason)
+        # Keep the request hash of returns that were saved before reasons were recorded.
+        if reason is not None:
+            fields=dict(fields,reason=reason)
         fingerprint=digest([handoff_hash,fields])
         with self.store.tx() as db:
             pack=self.get(handoff_id,db)
@@ -131,7 +136,8 @@ class Handoffs:
                 if self.w.index.read(eid,pack['project'],db=db)['artifact_id'] not in source_ids:
                     raise ValueError('HANDOFF_EVIDENCE_OUTSIDE_SCOPE')
             provenance={'handoff_id':handoff_id,'handoff_hash':handoff_hash,'version_binding':pack['version_binding']}
-            result=self.w.feedback.propose(**fields,origin='external_agent',handoff_binding=provenance,language_context=pack.get('language_context'),db=db)
+            result=self.w.feedback.propose(**fields,origin='external_agent',proposer=proposer,handoff_binding=provenance,
+                                           language_context=pack.get('language_context'),db=db)
             self.store.put('agent_return',identity,pack['project'],dict(thread_id=pack['thread_id'],handoff_id=handoff_id,
                 request_hash=fingerprint,feedback_id=result['id'],created_at=now()),db=db)
             return result

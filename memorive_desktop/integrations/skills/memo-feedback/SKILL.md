@@ -9,7 +9,7 @@ Prepare one knowledge draft from a result the user asked to keep. It stays pendi
 
 1. Read every passage you will cite with `memo_read_evidence`: `project`, `evidence_id` and the `expected_hash` that came with it. If the source has changed since, the read fails (`EVIDENCE_VERSION_CONFLICT` or `EVIDENCE_STALE`); read the current evidence again instead of citing the old text.
 2. Write the draft in three parts: the reusable claim, the scope in which it holds, and its limitations. Leave out anything the passages do not support.
-3. Submit it with `memo_submit_draft`: `project`, `title`, `claim`, `scope`, `limitations`, and the `evidence_ids` you read. When the work answers a Memo handoff, also pass that handoff's `handoff_id` and `handoff_hash` and a stable `request_id`: all three or none.
+3. Submit it with `memo_submit_draft`: `project`, `title`, `claim`, `scope`, `limitations`, and the `evidence_ids` you read. Use optional `reason` to explain why you are proposing this version. When the work answers a Memo handoff, also pass that handoff's `handoff_id` and `handoff_hash` and a stable `request_id`: all three or none.
 4. Tell the user the draft ID that comes back and that it is pending review. Only the user reviews and confirms it, in Memorive.
 
 Do not update citations silently, fill in missing lineage, or call a claim active. To change or retract knowledge that is already active, point the user to that item under Research Chat > Knowledge in Memorive; these tools have no method that approves or retracts.

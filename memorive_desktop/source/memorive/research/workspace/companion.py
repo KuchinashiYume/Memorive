@@ -65,7 +65,7 @@ def call(connections, method, params):
     if method == 'connector.draft':
         if 'answer' in p:
             p['answer'] = answer_of(connections, connection, p['answer'], p.get('evidence_ids'))
-        return ws.submit_draft(project=connection['project'], **p)
+        return ws.submit_draft(project=connection['project'], **p, proposer={'as': 'agent', 'name': connection['name']})
     own = {'connector.refresh': connections.refresh, 'connector.source_changed': connections.source_changed,
            'connector.outputs': connections.outputs, 'connector.writeback_prepare': connections.writeback_prepare,
            'connector.writeback_ack': connections.writeback_ack, 'connector.queue': connections.queue,
