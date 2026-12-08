@@ -186,6 +186,8 @@ A kind may add fields; it never removes or renames one (a new meaning gets a new
   that exports old records makes the backup without free pages and vacuums the database once, so text freed by
   earlier versions does not stay in free space either. A copy that cannot be opened keeps what it held and is
   reported at every start, so the user can delete it.
+  A forgotten conversation also takes the sentences that knowledge drafts copied from its answers: a draft keeps
+  which version of which answer it was taken from, and its knowledge file is written again without them.
 
 ## File records
 

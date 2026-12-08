@@ -789,8 +789,8 @@ class Connections:
         return {'document': shown, 'items': items, 'language_context': language}
 
     def _taken_from(self, connection, answer):
-        """The answer a draft was taken from (companion.answer_of), also when the conversation is gone since: its sentences then,
-        none for a client that may not see what of the reader's own notes they cite. None for one not of that form, as after a
+        """The answer a draft was taken from (companion.answer_of), also when the conversation is forgotten since: its sentences
+        then (none once it is: thread_forget), none for a client that may not see what of the reader's own notes they cite. None for one not of that form, as after a
         hand edit of the head of the draft's knowledge file: the draft is then shown without it."""
         sentences, cited = (answer.get('sentences', []), answer.get('cited', [])) if isinstance(answer, dict) else (None, None)
         texts = lambda values: isinstance(values, list) and all(isinstance(v, str) for v in values)

@@ -360,7 +360,7 @@ class ResearchWorkspace:
         """Deletes a conversation with its jobs and records; its temporary attachments become unavailable. A
         temporary one's desktop hand-off folders go too, as they hold the conversation and copies of its
         sources. Each folder is noted (handoff_removal) in the same transaction until it is gone, so one held
-        open is removed at the next start.
+        open is removed at the next start. Knowledge drafts taken from its answers lose the sentences they copied.
         """
         with self.store.tx() as db:
             # The conversation's text also leaves the database copies kept aside.
@@ -388,6 +388,13 @@ class ResearchWorkspace:
                 for record in self.store.list(kind, row['project'], db=db):
                     if record.get('thread_id') == thread_id:
                         self.store.delete(kind, record['id'], db)
+            # A knowledge draft taken from one of its answers (companion.answer_of) keeps which version of which answer,
+            # not the sentences it copied from it; its knowledge file is written again with the rest.
+            for draft in self.store.list('feedback', db=db):
+                taken = draft.get('answer')
+                if isinstance(taken, dict) and taken.get('thread_id') == thread_id and (taken.get('sentences') or taken.get('cited')):
+                    pointer = {k: taken[k] for k in ('thread_id', 'answer_id', 'answer_version') if k in taken}
+                    self.store.put('feedback', draft['id'], draft['project'], dict(draft, answer=dict(pointer, sentences=[])), db=db)
             self.store.delete('thread', thread_id, db)
             self.topic.forget_thread(thread_id, row['project'], db)
             self.store.event('THREAD_FORGOTTEN', thread_id, {}, db)
