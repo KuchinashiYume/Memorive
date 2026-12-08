@@ -1313,8 +1313,8 @@
       validate
     );
     if(service.adapter_id==='command_template') {
-      const labels={structured_output:'结构化输出',images:'图像',usage:'用量'};
-      const text=Object.entries(service.template.capabilities).map(([key,declared])=>`${labels[key]}：${!declared?'未支持':model.connection_status==='INVALID'?'已失效':model.verification?.capabilities?.includes(key)?'已验证':'待测'}`).join(' · ');
+      const labels={structured_output:'结构化输出',images:'图像'};
+      const text=Object.entries(service.template.capabilities).filter(([key])=>labels[key]).map(([key,declared])=>`${labels[key]}：${!declared?'未支持':model.connection_status==='INVALID'?'已失效':model.verification?.capabilities?.includes(key)?'已验证':'待测'}`).join(' · ');
       const states=create('small','',text);
       states.dataset.words='labelled parts';
       validationCard.append(states);

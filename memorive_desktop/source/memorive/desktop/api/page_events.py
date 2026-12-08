@@ -41,7 +41,7 @@ class PageEventsMixin:
 
     def _work_log_core_job_rows(self) -> list[dict[str, Any]]:
         rows = self._current_task.core_job_rows(include_history=True)
-        counts = self._accounting.job_call_counts()
+        counts = self._call_counts.counts()
         for row in rows:
             row.update(counts.get(row['job_id'], {'model_calls':None,
                 'external_model_calls':None, 'model_call_counts_complete':False}))

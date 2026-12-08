@@ -1,9 +1,8 @@
-"""The leaderboard preferences, and the exchange rates the usage panel converts costs with. The leaderboard
-itself was taken out in 3.00; its preferences file stays for the display currency and so that a settings
-bundle (export_bundle.py) can still be exported and imported, an earlier version's included.
+"""The leaderboard preferences. The leaderboard was taken out in 3.00, and the usage panel that showed costs in
+their currency with it; the preferences file stays so that a settings bundle (export_bundle.py) can still be
+exported and imported, an earlier version's included.
 """
 from copy import deepcopy
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -77,25 +76,3 @@ class LeaderboardService:
         value["schema_version"] = PREF_SCHEMA  # the next save writes v2, where 100 / 0 means LMArena only
         value["preferences"] = validate_preferences({**deepcopy(DEFAULTS), **preferences})
         return value
-
-
-def exchange_rates(preferences, sources, *, clock=None):
-    """The display currency and the latest saved ECB reference rates (units per US dollar) for the usage panel
-    (desktop/accounting). Reads saved files only."""
-    now = (clock or (lambda: datetime.now(timezone.utc)))()
-    user = preferences._load()
-    config = next((s for s in sources._load()["sources"] if s["format"] == "ECB_FX_XML"), None)
-    fx = None
-    try:
-        snapshot = sources._latest(config) if config else None
-    except (OSError, ValueError, TypeError, KeyError):
-        snapshot = None
-    rate = snapshot["records"][0].get("fx") if snapshot and snapshot["records"] else None
-    if rate:
-        age = (now - datetime.fromisoformat(snapshot["retrieved_at"].replace("Z", "+00:00"))).total_seconds()
-        last = (sources._last_refresh(config) or {}).get("status")
-        fx = {**deepcopy(rate), "id": snapshot["sha256"], "source": config["display_name"],
-              "fetchedAt": snapshot["retrieved_at"],
-              "refreshFailed": not 0 <= age <= config["ttl_days"] * 86400 or last not in {None, "PASS"}}
-    return {"schema_version": "DisplayExchangeRates-v1", "currency": user["preferences"]["currency"], "fx": fx,
-            "revision": canonical_sha256({"preferences": user["revision"], "fx": fx, "day": now.date().isoformat()})}

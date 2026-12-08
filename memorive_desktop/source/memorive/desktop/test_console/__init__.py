@@ -312,24 +312,6 @@ class ConsoleBridge:
             "console_access_required": True,
         }
 
-    def _exchange_rate_diagnostics(self) -> dict[str, Any]:
-        # Saved rates only: diagnostics never fetch metadata or change prefs.
-        if not self._access_enabled:
-            return {'status':'CONSOLE_ACCESS_DISABLED'}
-        call = getattr(self.product_api, 'call', None)
-        if not self._product_runtime_ready or not callable(call):
-            return {'status':'NOT_READY'}
-        try:
-            state = call('settings.exchange_rates', {})
-            fx = state.get('fx')
-            return {
-                'status':'READY', 'schema_version':state['schema_version'], 'currency':state['currency'],
-                'fx':None if not fx else {'base':'USD','rate_date':fx['rateDate'],'units_per_usd':fx['unitsPerUsd']},
-                'network_refresh_requested':False,
-            }
-        except Exception:
-            return {'status':'UNAVAILABLE','error_code':'EXCHANGE_RATE_DIAGNOSTICS_UNAVAILABLE'}
-
     def _diagnostics(self) -> dict[str, Any]:
         return {
             "schema_version": "MemoriveConsoleDiagnostics-v1",
@@ -346,7 +328,6 @@ class ConsoleBridge:
             "model_call_measurement": "NOT_INSTRUMENTED_USE_NATIVE_CALL_RECEIPTS",
             "credential_value_reads": None,
             "research_execution": {"periodic_report":"NATIVE_DESKTOP_EVENTS", "discovery":"MANUAL_SELECTED_METADATA_SOURCES", "entrypoint":"ProductApi.research", "requires_selected_literature_source":True},
-            "exchange_rates": self._exchange_rate_diagnostics(),
             "product_runtime_state": (
                 "READY" if self._product_runtime_ready else "INITIALIZING"
             ),

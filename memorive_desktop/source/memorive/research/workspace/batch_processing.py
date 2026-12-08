@@ -11,20 +11,17 @@ The preview reads; it runs and sends nothing. Each paper is one of:
 For the batch: the steps a task started now runs (the plan the settings give, the base card unless the analysis step
 is on) and where each step's model is: this computer, an API service and its host, a command-line agent, another
 company's model chosen when the step runs, or not set. For each paper that may run: the steps that send its text off
-this computer (a scan's also the model that reads its pages) and what it may cost. That is at most about, over the
-steps whose model is a priced API model, the paper's text read once (a character a token: high on purpose, as
-context_pack.py estimates) plus the step's output limit. A part is unknown when a step's price is not known, when its
-model is a command-line agent (its own plan bills it) or chosen when it runs, and when the paper's text is not known
-yet (a scan). Models on this computer cost nothing here.
+this computer (a scan's also the model that reads its pages).
 
 The commit is the person's. Of the ready papers it queues those chosen as actions of the connection
 (connections.queue kind process); the desktop's pump hands each to the inbox like a paper sent alone
 (desktop_connections.submit), and the inbox freezes the settings' plan with its task. Steps or models changed since
-the preview are refused (BATCH_PLAN_CHANGED): the person agreed to other models and costs. A paper that is no longer
+the preview are refused (BATCH_PLAN_CHANGED): the person agreed to other models. A paper that is no longer
 ready is left out and said so. The same commit given again queues nothing new: its requests are keyed by the batch and
 the paper.
 
-Records: connector_batch, one per preview. connections.processing_plan and connections.has_card are bound by
+Records: connector_batch, one per preview. Batches kept before 3.00 also carry a cost estimate and, in their plan,
+each API step's price and output limit: they are committed by their stored hash, and _agreed leaves those fields out. connections.processing_plan and connections.has_card are bound by
 desktop_connections.py; outside the window there is no plan and a preview is refused.
 """
 from urllib.parse import urlsplit
@@ -48,24 +45,23 @@ AUTO = 'AUTO_HETEROGENEOUS'  # a check by another company's model than the card'
 INGEST = '01_DOCUMENT_INGEST'
 
 
-def plan_of(snapshot, at):
+def plan_of(snapshot):
     """What a task started now runs, from the job shape the inbox's dispatch freezes (build_core_execution_snapshot):
-    the plan's kind; its steps in order, each with where its model is (None: not set) and, for an API model, its price
-    at `at` (None: not known) and output limit; the model the first step reads pages without text with (None: there is
-    none); the steps without a usable model."""
+    the plan's kind; its steps in order, each with where its model is (None: not set); the model the first step reads
+    pages without text with (None: there is none); the steps without a usable model."""
     from memorive.desktop.current_task.workflow_mapping import Core_NODES
     nodes = snapshot['workflow_config']['nodes']
-    steps = [dict(step=row['node_id'], **_model(nodes[row['node_id']], at))
+    steps = [dict(step=row['node_id'], **_model(nodes[row['node_id']]))
              for row in snapshot['workflow_definition']['nodes'] if nodes[row['node_id']].get('enabled') is not False]
     ocr = nodes[INGEST].get('fallback_profile')
     runtime = {settings_id: runtime_id for settings_id, runtime_id, *_ in Core_NODES}
     blocked = [runtime[settings_id] for settings_id in snapshot['readiness_blockers']]
     steps = [{'step': s['step'], 'where': None, 'model': None} if s['step'] in blocked else s for s in steps]
     return {'kind': snapshot['workflow_definition']['processing_plan']['kind'], 'steps': steps,
-            'ocr': dict(step=INGEST, **_model(ocr, at)) if ocr else None, 'blocked': blocked}
+            'ocr': dict(step=INGEST, **_model(ocr)) if ocr else None, 'blocked': blocked}
 
 
-def _model(node, at):
+def _model(node):
     """Where a step's model is: this computer (a local model, or Memorive's own processing), an API service (its name,
     its host when one is set), a command-line agent (its name), or another company's model chosen when it runs (auto)."""
     if node.get('profile_ref') == AUTO:
@@ -76,12 +72,9 @@ def _model(node, at):
     seen = {'where': WHERE.get(kind, 'this_computer'), 'model': node.get('model')}
     if kind in ('API', 'CLI'):
         seen['service'] = node.get('provider') or service.get('provider') or service.get('display_name')
-    if kind == 'API':
-        from memorive.models.pricing import snapshot as price_of
-        host = urlsplit(str(service.get('api_base_url') or '')).hostname
-        price = price_of(service, execution.get('model') or {}, at)
-        seen.update(**({'host': host} if host else {}), output_tokens=(node.get('capacity') or {}).get('node_requested_output_tokens') or 0,
-                    price={k: price[k] for k in ('currency', 'unit_tokens', 'input_cache_hit', 'input_cache_miss', 'output')} if price else None)
+    host = urlsplit(str(service.get('api_base_url') or '')).hostname if kind == 'API' else None
+    if host:
+        seen['host'] = host
     return seen
 
 
@@ -93,13 +86,12 @@ def preview(ws, connection_id, source_ids):
         raise ValueError('SOURCE_IDS_INVALID')
     documents = [connections.document(connection, s) for s in source_ids]
     at = now()
-    plan = _plan(connections, at)
+    plan = _plan(connections)
     asked = _asked(ws, connection)
     papers = [_paper(ws, d, plan, asked) for d in documents]
     counts = {status: sum(p['status'] == status for p in papers) for status in ('reuse', 'running', 'missing', 'ready')}
     batch = {'connection_id': connection['id'], 'project': connection['project'], 'created_at': at, 'plan': plan,
-             'papers': papers, 'counts': counts, 'cost': _total(p['cost'] for p in papers if p['status'] == 'ready'),
-             'committed': None}
+             'papers': papers, 'counts': counts, 'committed': None}
     batch['batch_hash'] = digest({'plan': _agreed(plan), 'papers': papers})
     return ws.store.put(KIND, uid('batch_'), connection['project'], batch)
 
@@ -120,7 +112,7 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
         return batch['committed']
     connections = ws.connections
     connection = connections.connection(batch['connection_id'])
-    plan = _plan(connections, now())
+    plan = _plan(connections)
     if _agreed(plan) != _agreed(batch['plan']):
         raise ValueError('BATCH_PLAN_CHANGED')
     asked = _asked(ws, connection)
@@ -138,15 +130,15 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     return committed
 
 
-def _plan(connections, at):
+def _plan(connections):
     if not connections.processing_plan:
         raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')
-    return plan_of(connections.processing_plan(), at)
+    return plan_of(connections.processing_plan())
 
 
 def _agreed(plan):
-    """What the person agrees to in a plan: its steps, their models and where they are. Prices move with the hour of
-    the day (pricing.py) and are not part of it."""
+    """What the person agrees to in a plan: its steps, their models and where they are. The price and output limit an
+    API step had in a batch kept before 3.00 are not part of it."""
     def bare(step):
         return {k: v for k, v in step.items() if k not in ('price', 'output_tokens')} if step else None
     return {'kind': plan['kind'], 'steps': [bare(s) for s in plan['steps']], 'ocr': bare(plan['ocr']), 'blocked': plan['blocked']}
@@ -189,40 +181,5 @@ def _paper(ws, document, plan, asked):
     missing += [{'code': 'MODEL_NOT_READY', 'step': step} for step in plan['blocked']]
     # Where its text goes: the steps whose model is not on this computer.
     models = [{k: s[k] for k in ('step', 'where', 'service') if k in s} for s in steps if s['where'] != 'this_computer']
-    row.update(status='missing' if missing else 'ready', models=models, cost=_cost(steps, _text_length(ws, document)))
+    row.update(status='missing' if missing else 'ready', models=models)
     return dict(row, missing=missing) if missing else row
-
-
-def _text_length(ws, document):
-    """The characters of the paper's text as it was brought in; None when it has none yet (a scan)."""
-    with ws.store.read() as db:
-        for identity in document['artifact_ids']:
-            material = ws.store.get('artifact', identity, db=db)
-            if material and material['state'] == 'active' and material['content_hash'] == document['file_hash']:
-                return db.execute('SELECT COALESCE(SUM(LENGTH(text)),0) FROM chunks WHERE artifact_id=?', (identity,)).fetchone()[0]
-    return None
-
-
-def _cost(steps, characters):
-    """What one paper may cost at most, by currency, and the steps whose cost is not known."""
-    from memorive.models.pricing import estimate
-    amounts, unknown = {}, []
-    for step in steps:
-        if step['where'] == 'this_computer':
-            continue
-        if step['where'] != 'api' or step['price'] is None or characters is None:
-            unknown.append(step['step'])
-            continue
-        value = estimate(step['price'], {'prompt_tokens': characters, 'completion_tokens': step['output_tokens']})
-        amounts[step['price']['currency']] = amounts.get(step['price']['currency'], 0) + value
-    return {'at_most': {currency: round(value, 4) for currency, value in amounts.items()}, 'unknown_steps': unknown}
-
-
-def _total(costs):
-    """The cost of the papers that are to run: amounts added by currency, and how many papers have a part not known."""
-    amounts, unknown = {}, 0
-    for cost in costs:
-        for currency, value in cost['at_most'].items():
-            amounts[currency] = round(amounts.get(currency, 0) + value, 4)
-        unknown += bool(cost['unknown_steps'])
-    return {'at_most': amounts, 'papers_unknown': unknown}

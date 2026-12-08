@@ -450,7 +450,7 @@
   & .desktop-window[data-resizing] .desktop-resizer::after {
     opacity: 1;
   }
-  /* Above the right panel (z-index 20, shared/accounting.css), which its right half overlaps. */
+  /* Above the right panel (z-index 20, shared/layout-system.css), which its right half overlaps. */
   & .desktop-right-resizer {
     z-index: 21;
     top: 0;
@@ -2363,33 +2363,33 @@
 
 #desktop-settings-preview .desktop-settings-readiness span { color:var(--text-secondary); overflow-wrap:anywhere; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-shell { position:relative; width:100%; min-width:0; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-shell { position:relative; width:100%; min-width:0; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-native-select { position:absolute !important; width:1px !important; height:1px !important; margin:-1px !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-native-select { position:absolute !important; width:1px !important; height:1px !important; margin:-1px !important; padding:0 !important; overflow:hidden !important; opacity:0 !important; pointer-events:none !important; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-trigger { display:flex; width:100%; min-width:0; min-height:40px; align-items:center; justify-content:space-between; gap:9px; padding:8px 10px; border:1px solid var(--border-control); border-radius:10px; background:var(--surface-raised); color:var(--text-primary); text-align:left; cursor:pointer; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-trigger { display:flex; width:100%; min-width:0; min-height:40px; align-items:center; justify-content:space-between; gap:9px; padding:8px 10px; border:1px solid var(--border-control); border-radius:10px; background:var(--surface-raised); color:var(--text-primary); text-align:left; cursor:pointer; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-trigger > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-trigger > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-trigger::after { content:""; width:14px; height:14px; background:currentColor; -webkit-mask:var(--desktop-chevron-down) center / contain no-repeat; mask:var(--desktop-chevron-down) center / contain no-repeat; flex:0 0 auto; color:var(--text-secondary); transition:transform 280ms cubic-bezier(.2,.8,.2,1); }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-trigger::after { content:""; width:14px; height:14px; background:currentColor; -webkit-mask:var(--desktop-chevron-down) center / contain no-repeat; mask:var(--desktop-chevron-down) center / contain no-repeat; flex:0 0 auto; color:var(--text-secondary); transition:transform 280ms cubic-bezier(.2,.8,.2,1); }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-shell[data-open="true"] .desktop-settings-select-trigger::after { transform:rotate(180deg); }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-shell[data-open="true"] .desktop-settings-select-trigger::after { transform:rotate(180deg); }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-trigger:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-trigger:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu { position:absolute; z-index:30; top:calc(100% + 5px); left:0; right:0; display:grid; max-height:220px; overflow:auto; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface-raised); box-shadow:var(--shadow-float); opacity:0; transform:translateY(-6px) scale(.99); visibility:hidden; pointer-events:none; transition:opacity 190ms ease, transform 210ms cubic-bezier(.4,0,1,1), visibility 0s linear 210ms; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu { position:absolute; z-index:30; top:calc(100% + 5px); left:0; right:0; display:grid; max-height:220px; overflow:auto; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface-raised); box-shadow:var(--shadow-float); opacity:0; transform:translateY(-6px) scale(.99); visibility:hidden; pointer-events:none; transition:opacity 190ms ease, transform 210ms cubic-bezier(.4,0,1,1), visibility 0s linear 210ms; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-shell[data-placement="top"] .desktop-settings-select-menu { top:auto; bottom:calc(100% + 5px); transform:translateY(6px) scale(.99); }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-shell[data-placement="top"] .desktop-settings-select-menu { top:auto; bottom:calc(100% + 5px); transform:translateY(6px) scale(.99); }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-shell[data-open="true"] .desktop-settings-select-menu { opacity:1; transform:translateY(0) scale(1); visibility:visible; pointer-events:auto; transition-duration:280ms, 280ms, 0s; transition-timing-function:ease, cubic-bezier(.2,.8,.2,1), linear; transition-delay:45ms, 45ms, 0s; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-shell[data-open="true"] .desktop-settings-select-menu { opacity:1; transform:translateY(0) scale(1); visibility:visible; pointer-events:auto; transition-duration:280ms, 280ms, 0s; transition-timing-function:ease, cubic-bezier(.2,.8,.2,1), linear; transition-delay:45ms, 45ms, 0s; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu button { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:10px; padding:7px 10px; border:0; border-bottom:1px solid var(--border-subtle); background:transparent; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-align:left; cursor:pointer; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu button { display:flex; min-height:38px; align-items:center; justify-content:space-between; gap:10px; padding:7px 10px; border:0; border-bottom:1px solid var(--border-subtle); background:transparent; color:var(--text-primary); font-size:var(--memo-size-small); font-weight:400; line-height:1.35; text-align:left; cursor:pointer; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu button:last-child { border-bottom:0; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu button:last-child { border-bottom:0; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu button:not(:disabled):hover, :is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu button[aria-selected="true"] { background:var(--surface-selected); font-weight:700; }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu button:not(:disabled):hover, :is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu button[aria-selected="true"] { background:var(--surface-selected); font-weight:700; }
 
-:is(#desktop-settings-preview, #desktop-sessions-preview, #desktop-bottom-panel) .desktop-settings-select-menu button[aria-selected="true"]::after { content:"✓"; color:var(--brand); }
+:is(#desktop-settings-preview, #desktop-sessions-preview) .desktop-settings-select-menu button[aria-selected="true"]::after { content:"✓"; color:var(--brand); }
 
 #desktop-settings-preview .desktop-settings-local-model-card .desktop-settings-api-summary { align-items:flex-start; }
 

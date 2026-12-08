@@ -15,7 +15,7 @@ from memorive.research.common import defaults, sealed, write, read
 
 def test_wos_contract_and_secret_never_in_receipts(tmp_path,monkeypatch):
     from memorive.research.discovery.transport import MetadataClient, _last
-    from memorive.desktop.settings.metadata_transport import MetadataResponse
+    from memorive.platform.public_http import MetadataResponse
     secret="synthetic-key-not-a-real-credential"
     monkeypatch.setenv("WOS_API_KEY",secret);_last.clear()
     class Synthetic:

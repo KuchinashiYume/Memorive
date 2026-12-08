@@ -5,10 +5,10 @@ Memorive.i18n.define({
   // Normal mode: how much an answer looks at.
   'rs.model': ['问答模型', 'Chat model', 'チャットモデル'],
   'rs.answers': ['回答时看多少', 'How much an answer looks at', '回答で参照する量'],
-  'rs.answers.saving': ['省用量', 'Save usage', '使用量を節約'],
+  'rs.answers.saving': ['精简', 'Concise', '簡潔'],
   'rs.answers.balanced': ['均衡', 'Balanced', '標準'],
   'rs.answers.thorough': ['详尽', 'Thorough', '詳細'],
-  'rs.answers.saving.about': ['看得少，花得少', 'Looks at less, costs less', '参照は少なめ、費用も少なめ'],
+  'rs.answers.saving.about': ['读取较少资料', 'Reads fewer sources', '参照する資料を減らす'],
   'rs.answers.balanced.about': ['默认', 'Default', '既定'],
   'rs.answers.thorough.about': ['看得多，答得全', 'Looks at more, answers more fully', '広く参照し、詳しく回答'],
   'rs.answers.numbers': ['{chars} 字符 · 最近 {messages} 条', '{chars} characters · last {messages} messages', '{chars} 文字・直近 {messages} 件'],

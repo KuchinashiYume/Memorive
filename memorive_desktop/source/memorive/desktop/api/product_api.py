@@ -18,7 +18,6 @@ from memorive.documents.library.card_versions import FOLDER as CARD_VERSIONS, Ca
 from memorive.platform.json_files import lenient_sha256 as _sha256_json, write_json_indented
 from memorive.platform.windows_paths import windows_io_path
 from memorive.desktop.api.common import (
-    ACCOUNTING_METHODS,
     ALLOWED_EVENTS,
     ASSISTANT_PREFERENCE_METHODS,
     CURRENT_TASK_METHODS,
@@ -171,11 +170,10 @@ class ProductApi(
             self._local_models = local_models_module.LocalModelProductController(
                 self._state_dir / "local_models"
             )
-            accounting_module = importlib.import_module("memorive.desktop.accounting")
-            self._accounting = accounting_module.AccountingProductController(
+            call_counts_module = importlib.import_module("memorive.desktop.work_log.call_counts")
+            self._call_counts = call_counts_module.JobCallCounts(
                 settings_provider=lambda: self._service.call("settings.get_state", {}),
                 local_model_registry=self._local_models,
-                rates_provider=lambda: self._service.call("settings.exchange_rates", {}),
                 exam_root=self._profile_path("MODEL_VALIDATION"),
                 core_root=MaterialPlaces(self._profile_path).jobs,
             )
@@ -497,7 +495,7 @@ class ProductApi(
                     else research_routes.current_task(research,method,dict(params or {}),self._current_task.call))
             if answer is not None:
                 return answer
-        if method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | ACCOUNTING_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
+        if method not in REVIEW_METHODS | STORAGE_METHODS | SETTINGS_METHODS | INBOX_METHODS | CURRENT_TASK_METHODS | MESSAGES_METHODS | SESSIONS_METHODS | LOCAL_MODEL_METHODS | ASSISTANT_PREFERENCE_METHODS | LIBRARY_METHODS | WORK_LOG_METHODS:
             raise ValueError("product method is not allowlisted")
         accepted = deepcopy(dict(params or {}))
         if any(str(key).startswith("_") for key in accepted):
@@ -508,9 +506,8 @@ class ProductApi(
             accepted["papers"] = self._library.papers_of(accepted.pop("artifact_ids", ())) + [
                 self._service.call("inbox.item_detail", {"item_id": item_id})["content_sha256"]
                 for item_id in accepted.pop("item_ids", ())]
-        if method == "settings.exchange_rates" or method in STORAGE_METHODS:
-            # The exchange rates are a read-only, thread-safe projection, and a sleeping drive takes seconds: neither
-            # side must queue behind the other on the product-wide lock.
+        if method in STORAGE_METHODS:
+            # A sleeping drive takes seconds: it must not queue behind the product-wide lock, nor the lock behind it.
             return self._service.call(method, accepted)
         with self._product_call_lock:
             if method in REVIEW_METHODS:
@@ -571,8 +568,6 @@ class ProductApi(
                 return self._sessions.call(method, accepted)
             if method in LOCAL_MODEL_METHODS:
                 return self._local_models.call(method, accepted)
-            if method in ACCOUNTING_METHODS:
-                return self._accounting.call(method, accepted)
             if method == "assistant.preference_get":
                 if accepted:
                     raise ValueError("ASSISTANT_PREFERENCES_GET_PARAMS_INVALID")

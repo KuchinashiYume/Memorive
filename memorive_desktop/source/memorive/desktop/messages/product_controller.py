@@ -500,9 +500,7 @@ class MessagesProductController:
                     and context_pack.get("truncated") is True
                 ):
                     body = (
-                        "文献处理产物已生成；整理分析材料 按 Analysis 容量保留了 "
-                        f"{int(context_pack.get('retained_estimated_tokens') or 0)} / "
-                        f"{int(context_pack.get('original_estimated_tokens') or 0)} 估算 tokens，"
+                        "文献处理产物已生成；整理分析材料 按 Analysis 容量取舍，"
                         f"丢弃 {int(context_pack.get('dropped_evidence_block_count') or 0)} 个证据块。"
                         "可在资料库查看 整理分析材料；如需更多证据，可更换更大上下文模型后从该节点重新执行。"
                     )

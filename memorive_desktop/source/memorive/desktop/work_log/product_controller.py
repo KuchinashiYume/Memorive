@@ -538,8 +538,6 @@ class WorkLogProductController:
                         "title": "部分材料未纳入分析",
                         "time": event_time_raw,
                         "fields": [
-                            ["原始规模", f"{int(context_pack.get('original_estimated_tokens') or 0)} 估算 tokens"],
-                            ["保留规模", f"{int(context_pack.get('retained_estimated_tokens') or 0)} 估算 tokens"],
                             ["丢弃证据块", f"{int(context_pack.get('dropped_evidence_block_count') or 0)} 个"],
                             ["恢复建议", "选择更大上下文的 Analysis 模型后，从 整理分析材料 重新执行"],
                         ],

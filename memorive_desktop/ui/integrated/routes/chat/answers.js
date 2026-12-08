@@ -403,17 +403,12 @@ const collapsed=new Set();
         row.append(links);
       }
       if(m.role==='assistant'){
-        // Under an answer, one line: its actions first, then what it was made from and what it took.
+        // Under an answer, one line: its actions first, then what it was made from and how long it took.
         const foot=create('div',null,'memo-message-footer'),meta=create('span',null,'memo-message-meta');
         foot.append(answerActions(m),copy,...versionActions(m));
         if(m.needs_agent)foot.append(button('继续深入 → 交给 Agent',()=>chat.handoff(),'memo-quiet-button'));
         if(m.engine)meta.append(create('span',m.engine==='evidence_only'?'资料摘录':m.engine));
         if(Number.isFinite(m.elapsed_ms)&&m.elapsed_ms>=0)meta.append(create('span',(m.elapsed_ms/1000).toFixed(1)+' s'));
-        const usage=m.usage?.token_usage;
-        if(usage)meta.append(create('span','Tokens · '+(usage.prompt_tokens??usage.input_tokens??'?')+' / '+(usage.completion_tokens??usage.output_tokens??'?')));
-        const cached=usage?.cached_input_tokens??usage?.cache_read_input_tokens;
-        if(cached>0)meta.append(create('span',t('缓存命中')+' · '+cached.toLocaleString()));
-        if(m.usage&&Object.keys(m.usage).length)meta.append(create('span',t('费用')+' · '+(m.usage.actual_cost==null?t('未知'):String(m.usage.actual_cost))));
         if(edited(m))meta.append(create('span',t('已修改')));
         if(m.context)row.append(chat.contextDetails(m));
         if(meta.childElementCount)foot.append(meta);

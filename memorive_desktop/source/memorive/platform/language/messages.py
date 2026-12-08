@@ -60,9 +60,9 @@ def render(value, language):
         elif p['state']=='SUCCEEDED':
             body=t('产物已生成，可在资料库查看。','The output is ready in the library.','生成結果をライブラリで確認できます。')
             if p['original']:
-                body+=t('分析上下文保留 {retained} / {original} 个估算 tokens，丢弃 {dropped} 个证据块。可更换更大上下文模型后从整理分析材料节点重试。',
-                        ' The analysis context retained {retained} / {original} estimated tokens and omitted {dropped} evidence blocks. To include more evidence, select a model with a larger context and retry from context preparation.',
-                        '分析用コンテキストには推定 {original} トークンのうち {retained} トークンを保持し、証拠ブロック {dropped} 件を除外しました。より大きなコンテキストのモデルを選び、分析資料の準備から再実行できます。').format(**p)
+                body+=t('分析材料已截断，丢弃 {dropped} 个证据块。可更换更大上下文模型后从整理分析材料节点重试。',
+                        ' The analysis material was truncated and {dropped} evidence blocks were omitted. To include more evidence, select a model with a larger context and retry from context preparation.',
+                        '分析資料を短縮し、証拠ブロック {dropped} 件を除外しました。より大きなコンテキストのモデルを選び、分析資料の準備から再実行できます。').format(**p)
         elif p['state']=='CANCELLED':
             body=t('任务已由用户取消。','The user canceled this task.','ユーザーがタスクをキャンセルしました。')
         else:

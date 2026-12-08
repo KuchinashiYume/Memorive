@@ -346,7 +346,7 @@
 #desktop-chat-preview .memo-material-row{cursor:pointer}
 @media(prefers-reduced-motion:reduce){:is(#memo-chat-page,#memo-evidence-panel) summary::before { transition:none!important; }}
 
-/* Contain the chat's floating controls (accounting.css leaves room for the open bottom panel). */
+/* Contain the chat's floating controls (shared/layout-system.css leaves room for the open bottom panel). */
 #desktop-chat-preview .desktop-central {
   isolation:isolate;
 }

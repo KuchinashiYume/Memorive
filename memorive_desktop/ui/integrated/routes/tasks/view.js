@@ -595,15 +595,6 @@
         node.dataset.optional = String(definition.optional === true);
         node.dataset.human = String(definition.node_id === '09_HUMAN_FINAL');
         node.dataset.errorCode = String(definition.error_code || binding.error_code || '');
-        const capacity = definition.capacity || {};
-        const effectiveCapacity = capacity.effective_capacity || {};
-        node.dataset.capacityProvider = String(capacity.provider_input_capacity_tokens || '');
-        node.dataset.capacityProviderOutput = String(capacity.provider_output_capacity_tokens || '');
-        node.dataset.capacityNodeOutput = String(capacity.node_requested_output_tokens || '');
-        node.dataset.capacityMachine = String(capacity.machine_safe_input_tokens || '');
-        node.dataset.effectiveCapacity = String(effectiveCapacity.input_tokens || '');
-        node.dataset.effectiveOutputCapacity = String(effectiveCapacity.output_tokens || '');
-        node.dataset.capacitySource = String(capacity.capacity_source || capacity.effective_capacity_source || '');
         node.dataset.status = state.label;
         node.dataset.tone = state.tone;
         step.classList.remove('state-green', 'state-blue', 'state-yellow', 'state-red', 'state-neutral', 'state-disabled', 'link-green', 'link-blue', 'link-yellow', 'link-red');
@@ -747,7 +738,6 @@
         q('#tasks-node-status').className = 'badge' + (['green', 'blue', 'yellow', 'red'].includes(tone) ? ' ' + tone : '');
         q('#tasks-node-status').innerHTML = statusIcon(tone) + (node?.dataset.status || '未开始');
         q('#tasks-human').hidden = true;
-        q('#tasks-capacity').hidden = true;
         q('#tasks-adjust').hidden = !modelAllowed;
         q('#tasks-enable-row').hidden = true;
         q('#tasks-model-row').hidden = !modelAllowed;
@@ -789,18 +779,6 @@
           : '收件箱派发时冻结的运行快照';
         if(currentTask.dataset.workflowKind.startsWith('RESEARCH_'))q('#tasks-state-config').textContent=['RESEARCH_DISCOVERY','RESEARCH_REPORT'].includes(currentTask.dataset.workflowKind)?'任务创建时冻结的研究方向与来源':'创建时设置';
         if (node.dataset.contextConfig) q('#tasks-state-config').textContent = node.dataset.contextConfig;
-        const hasCapacity = Boolean(node?.dataset.capacitySource);
-        q('#tasks-capacity').hidden = !hasCapacity;
-        if (hasCapacity) {
-          const tokens = (value, fallback) => value ? `${Number(value).toLocaleString()} tokens` : fallback;
-          q('#tasks-capacity-provider').textContent = `输入 ${tokens(node.dataset.capacityProvider, '未公开')} / 输出 ${tokens(node.dataset.capacityProviderOutput, '未公开')}`;
-          q('#tasks-capacity-node').textContent = tokens(node.dataset.capacityNodeOutput, '节点不添加独立输出硬上限');
-          q('#tasks-capacity-machine').textContent = tokens(node.dataset.capacityMachine, '未设置独立本机硬上限');
-          q('#tasks-capacity-effective').textContent = `输入 ${tokens(node.dataset.effectiveCapacity, '运行时管理')} / 输出 ${tokens(node.dataset.effectiveOutputCapacity, '运行时管理')}`;
-          const source = node.dataset.capacitySource;
-          q('#tasks-capacity-source').textContent = source === 'PROVIDER_OR_RUNTIME_MANAGED_CAPACITY_UNKNOWN' ? flowMessage('runtime')
-            : source === 'SAVED_EXECUTION_PROFILE' ? flowMessage('saved') : source;
-        }
         q('#tasks-node-status').className = 'badge' + (['green', 'blue', 'yellow', 'red'].includes(tone) ? ' ' + tone : '');
         q('#tasks-node-status').innerHTML = statusIcon(tone) + (node?.dataset.status || '未开始');
         const rollbackAllowed = node?.dataset.rollbackEligible === 'true';
@@ -905,7 +883,6 @@
         return;
       }
       const snapshot = getCurrentSnapshot();
-      q('#tasks-capacity').hidden = true;
       if (!snapshot || !node) return;
       const step = node.dataset.step;
       const enableOverridden = snapshot.overrides.has(step);
@@ -1283,7 +1260,6 @@
         taskList.querySelectorAll('.desktop-tasks-task:not([data-workflow-kind])').forEach((task) => task.remove());
         if (currentTask && !currentTask.isConnected) {
           currentTask = null;
-          Memorive.accounting?.selectJob(null);
           void returnToTaskList();
         }
       }
@@ -1540,7 +1516,6 @@
         item.setAttribute('aria-expanded', 'false');
       });
       currentTask = null;
-      Memorive.accounting?.selectJob(null);
       currentPre = false;
       path.draw(false);
       await wait(motionMs(220));
@@ -1563,7 +1538,6 @@
         item.setAttribute('aria-expanded', String(selected));
       });
       currentTask = task;
-      Memorive.accounting?.selectJob(task.dataset.jobId ? { job_id:task.dataset.jobId, title:task.dataset.task } : null);
       currentPre = task.dataset.pre === 'true';
       if (task.dataset.workflowKind === 'CONSOLE_SIMULATION' || task.dataset.workflowKind !== 'SESSION_REFINEMENT' && !isProductionKind(task.dataset.workflowKind)) getTaskSnapshot(task);
       q('#tasks-flow-title').textContent = task.dataset.task;

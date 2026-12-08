@@ -472,14 +472,6 @@
         const below = boundaryRect.bottom - triggerRect.bottom;
         const above = triggerRect.top - boundaryRect.top;
         entry.shell.dataset.placement = below < menuHeight + 8 && above > below ? 'top' : 'bottom';
-        if(entry.select.closest('[id="desktop-bottom-panel"]')){
-          const height=Math.min(260,entry.menu.scrollHeight||220,innerHeight-24);
-          const width=Math.min(innerWidth-24,entry.select.id==='desktop-accounting-model'?Math.max(triggerRect.width,560):Math.max(triggerRect.width,180));
-          entry.menu.style.width=width+'px';
-          entry.menu.style.maxHeight=height+'px';
-          entry.menu.style.left=Math.max(12,Math.min(triggerRect.left,innerWidth-width-12))+'px';
-          entry.menu.style.top=Math.max(12,triggerRect.top>height+12?triggerRect.top-height-6:Math.min(triggerRect.bottom+6,innerHeight-height-12))+'px';
-        }
       }
       entry.shell.dataset.open = String(next);
       entry.trigger.setAttribute('aria-expanded', String(next));
@@ -540,13 +532,6 @@
           button.setAttribute('role', 'option');
           button.setAttribute('aria-selected', String(optionIndex === select.selectedIndex));
           button.disabled = option.disabled || Boolean(option.parentElement?.disabled);
-          const group=option.parentElement;
-          if(select.closest('[id="desktop-bottom-panel"]')&&group?.tagName==='OPTGROUP'&&option===group.firstElementChild){
-            const label=document.createElement('div');
-            label.className='memo-select-group';
-            label.textContent=group.label;
-            menu.append(label);
-          }
           button.dataset.index = String(optionIndex);
           button.textContent = option.dataset.memoLabel || option.textContent;
           if(preserveOptionText)button.setAttribute('data-desktop-no-translate','');
@@ -613,9 +598,7 @@
     };
 
     qa('select.select').forEach(enhanceSelect);
-    document.querySelectorAll('.desktop-accounting-filter select').forEach((select,index)=>enhanceSelect(select,1000+index));
     document.querySelectorAll('#desktop-sessions-preview .desktop-sessions-tools select.select').forEach((select,index)=>enhanceSelect(select,2000+index));
-    window.addEventListener('resize',()=>enhancedSelects.filter(e=>e.select.closest('[id="desktop-bottom-panel"]')).forEach(e=>setSelectOpen(e,false)));
 
     const setApiSummaryState = (summary, open) => {
       summary.setAttribute('aria-expanded', String(open));
@@ -1536,7 +1519,7 @@
         return;
       }
       if (value <= 1 || value > 5) {
-        q('#settings-retry-risk-copy').textContent = value <= 1 ? '不重试或低重试可能使任务在首次失败后终止。' : '多次重试可能增加模型调用费用和时间。';
+        q('#settings-retry-risk-copy').textContent = value <= 1 ? '不重试或低重试可能使任务在首次失败后终止。' : '多次重试可能增加模型调用次数和时间。';
         q('#settings-retry-risk').hidden = false;
         startCountdown('retry', () => stopRetryRisk(true));
       } else {

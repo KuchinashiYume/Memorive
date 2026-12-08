@@ -54,7 +54,8 @@ function receipt() {
     dropped_evidence_block_count:4, truncated:true, retained_estimated_tokens:350, original_estimated_tokens:807};
   const result = contextInfo(context,runtime);
   assert.match(result.config,/02.*Selected/);
-  assert.match(result.summary,/索引读取失败.*448.*3.*4.*截断.*350.*807/);
+  assert.match(result.summary,/索引读取失败.*保留 3 块.*舍弃 4 个证据块.*截断/);
+  assert.ok(!/448|350|807|tokens/.test(result.summary));  // no token counts
   assert.equal(contextInfo({...context,context_pack_runtime:{retrieval:'VECTOR'}},runtime).model,'向量检索');
   assert.equal(contextInfo(context,{retrieval:null}).model,'未记录');
   assert.equal(contextInfo({state:'COMPLETED'}).model,'未记录');

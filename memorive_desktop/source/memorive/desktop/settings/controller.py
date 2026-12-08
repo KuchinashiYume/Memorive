@@ -240,7 +240,7 @@ class SettingsController:
         except (ValueError, OSError, TypeError, KeyError):
             # A third-party reference failure must not block local settings or exams.
             external_state = {"status":"UNAVAILABLE", "reason":"EXTERNAL_SOURCE_CONFIG_INVALID",
-                              "sources":[], "external_model_calls":0, "auto_refresh":False}
+                              "sources":[], "external_model_calls":0}
         return {
             "schema_version": "SettingsStateProjection-v1",
             "revision": envelope["revision"],
@@ -260,16 +260,6 @@ class SettingsController:
             from memorive.desktop.settings.leaderboard import LeaderboardService
             self._leaderboard_instance = LeaderboardService(self.store.profile_root)
         return self._leaderboard_instance
-
-    def exchange_rates(self):
-        from memorive.desktop.settings.leaderboard import exchange_rates
-        return exchange_rates(self._leaderboard_service(), self.external_data_sources)
-
-    def refresh_exchange_rates(self, should_stop=None):
-        """The weekly ECB reference-rate refresh (service_main): the usage panel converts prices with them."""
-        self.external_data_sources.enable_weekly_updates()
-        return self.external_data_sources.refresh_due(
-            preferences=self.store.load(recover_corruption=False)["settings"]["preferences"], should_stop=should_stop)
 
     def external_sources_get(self) -> dict[str, Any]:
         return self.external_data_sources.get_state()

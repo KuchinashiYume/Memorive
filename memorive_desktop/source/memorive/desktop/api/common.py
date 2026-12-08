@@ -29,7 +29,7 @@ QUERY_METHODS = frozenset({
 
 SETTINGS_METHODS = frozenset({
     "settings.research_get", "settings.research_save", "settings.user_get", "settings.user_save",
-    "settings.exchange_rates", "settings.external_sources_get", "settings.external_sources_save",
+    "settings.external_sources_get", "settings.external_sources_save",
     "settings.get_contract", "settings.get_state", "settings.register_directory", "settings.preview", "settings.save",
     "settings.cli_template_prepare",
     "settings.save_cli_services",
@@ -43,13 +43,6 @@ SETTINGS_METHODS = frozenset({
     "settings.start_cli_verification", "settings.cli_verification_status",
     "settings.cancel_cli_verification",
     "settings.support_bundle", "settings.effect_metrics",
-})
-
-
-ACCOUNTING_METHODS = frozenset({
-    "accounting.get_projection_v3",
-    "accounting.refresh_projection_v3",
-    "models.get_commerce_context_v1",
 })
 
 

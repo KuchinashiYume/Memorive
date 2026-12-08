@@ -7,7 +7,6 @@
   current_task/      the current-task page: jobs, refinement tasks and their controls
   messages/          the message center
   work_log/          the work log
-  accounting/        model cost records shown to the user
   test_console/      the bridge the test console uses to drive the app
   harness/           an integration harness run by hand
   release_links.py   links to the release pages

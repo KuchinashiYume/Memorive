@@ -1,6 +1,5 @@
-"""Helpers for fetching public metadata over HTTPS without credentials, used by the settings' metadata
-transport and research discovery's (memorive/desktop/settings/metadata_transport.py,
-memorive/research/discovery/transport.py).
+"""Helpers for fetching public metadata over HTTPS without credentials, used by research discovery's transport
+(memorive/research/discovery/transport.py).
 """
 from dataclasses import dataclass
 import ctypes
@@ -13,16 +12,8 @@ from urllib.parse import urlsplit
 from urllib.request import getproxies, proxy_bypass
 
 
-class MetadataRateLimitError(ValueError):
-    def __init__(self, retry_after):
-        super().__init__('EXTERNAL_METADATA_RATE_LIMITED')
-        self.retry_after = retry_after
-
-
 def metadata_error_code(error):
     cause = getattr(error, "reason", error)
-    if isinstance(error, MetadataRateLimitError):
-        return "EXTERNAL_METADATA_RATE_LIMITED"
     if isinstance(cause, ssl.SSLCertVerificationError):
         return "EXTERNAL_METADATA_TLS_CERTIFICATE"
     if isinstance(cause, (TimeoutError, subprocess.TimeoutExpired)):
@@ -36,13 +27,6 @@ def metadata_error_code(error):
     if isinstance(error, ValueError) and re.fullmatch(r"[A-Z0-9_]+", str(error)):
         return str(error)
     return "EXTERNAL_METADATA_FETCH_FAILED"
-
-
-def transient_metadata_error(reason):
-    return reason in {'EXTERNAL_METADATA_TIMEOUT', 'EXTERNAL_METADATA_DNS_FAILED',
-        'EXTERNAL_METADATA_CONNECTION_FAILED', 'EXTERNAL_METADATA_TLS_CONNECTION',
-        'EXTERNAL_METADATA_FETCH_FAILED'} or bool(
-        re.fullmatch(r'EXTERNAL_METADATA_HTTP_(408|425|429|5[0-9]{2})', reason))
 
 
 @dataclass(frozen=True)
