@@ -439,7 +439,7 @@
     pickerSay();
     const search = panel.querySelector('input[type="search"]');
     search.value = '';
-    Memorive.frames.chat.setInspector(true, { targetRatio: 0.32 });
+    Memorive.frames.chat.setInspector(true, { targetRatio: 0.4 });
     search.focus();
     await loadPapers('');
   }

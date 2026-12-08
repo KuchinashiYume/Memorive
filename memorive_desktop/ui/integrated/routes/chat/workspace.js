@@ -245,11 +245,14 @@
     panel.replaceChildren(evidence);
     panel.setAttribute('aria-label',t('研究资料与知识'));
     panel.classList.add('memo-shared-inspector');
+    let wasOpen=shell.app.dataset.right==='true';
     const sync=()=>{
       const open=shell.app.dataset.right==='true';
       q('#memo-layout').dataset.evidence=String(open);
       q('#memo-evidence-toggle').setAttribute('aria-expanded',String(open));
-      chat.onePanelWhenNarrow();
+      if(open&&!wasOpen)chat.foldProjects();
+      else chat.onePanelWhenNarrow();
+      wasOpen=open;
     };
     new MutationObserver(sync).observe(shell.app,{attributes:true,attributeFilter:['data-right']});
     matchMedia(`(max-width:${chat.NARROW_WIDTH}px)`).addEventListener('change',chat.onePanelWhenNarrow);

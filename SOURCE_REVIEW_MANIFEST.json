@@ -1056,8 +1056,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "1bd91667f20f1503dcb5859625ad659c8d1bf2b014dad968f231ecbfb7ba50f9",
-      "bytes": 3153498
+      "sha256": "0fdcaf0cdedcf09654aa38b627d206f2c558ea3fef177e18e295cd333d28e567",
+      "bytes": 3154044
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2401,12 +2401,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "769d1a9bd7e3344db74e70bc2359d248ffb892406f6d63428a13a3f5706e642f",
+      "sha256": "ddf36579db3746642f35b2081657312e13be4b2a2ca3f57e8089affbdfa59b5a",
       "bytes": 72383
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d9b2b6e6896f08b88052b96d997c02891dcc4997e08a3345ba1d3457d4330dcb",
+      "sha256": "8aafae1980f2ebafc780ed18ff4639a18f97e91d5ad774969e7532547fd84062",
       "bytes": 275583
     },
     {
@@ -2981,8 +2981,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/workspace.js",
-      "sha256": "075fbc31e47de6ecec9592f8afb93ebd106350ba6aa3b1509678cc3d9660128f",
-      "bytes": 15155
+      "sha256": "a00dcbb34a776a01c4b95dcf8a4e8e785c89950cbf341b785a27148967e10a23",
+      "bytes": 15278
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/messages.js",
@@ -3011,8 +3011,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/evidence.js",
-      "sha256": "cccba84a60f4c577b0d7333c9efcca20260ee939993bcb44e50e8dbd5590e128",
-      "bytes": 9275
+      "sha256": "15fdd4d5e1a26362f1326619932f84a8fd4c27148c8a3115060147200c352ace",
+      "bytes": 9699
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/knowledge.js",
@@ -8706,8 +8706,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/opportunities.js",
-      "sha256": "c95292811bc3aaef213d1c72f83bf9d878fa659eb258d2976123050e90a3ef2a",
-      "bytes": 46449
+      "sha256": "f8bf0bb9de3f4f532eb875133d4de7a030d7c70370df69687c4d1c710ea5fc0c",
+      "bytes": 46448
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/refinement-status.js",
