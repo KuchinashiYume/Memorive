@@ -192,7 +192,10 @@ class Topic:
                 return self.snapshot(thread,selected,db=conn,held=held)
         thread=visible_thread(thread)
         if thread['temporary']:
-            return {'schema_version':SCHEMA,'project':thread['project'],'revision':None,'temporary':True,'entries':self._user_entries(thread,thread['messages']),'changes':[],'binding':digest(['temporary',thread['id']])}
+            value={'schema_version':SCHEMA,'project':thread['project'],'revision':None,'temporary':True,'entries':self._user_entries(thread,thread['messages']),'changes':[],'binding':digest(['temporary',thread['id']])}
+            if held:  # no topic entries: only the answers made with held material, and those given them
+                value['withheld_message_ids']=sorted(mid for _,mid in self._withheld([],thread,db,{thread['id']:thread},held))
+            return value
         row=self._load(thread['project'],db)
         entries=copy.deepcopy(row['entries'])
         known={r['id'] for r in entries}

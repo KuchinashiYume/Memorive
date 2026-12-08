@@ -147,12 +147,15 @@ def withheld(connection):
     return view is not None and connection['provider'] == 'zotero' and not view.readable(connection)
 
 
-def unsendable(ws, client, project):
-    """The materials of the project Memorive may not send to a model for this client."""
-    view = View(ws.store, client, sending=True)
-    with ws.store.read() as db:
-        return {a['id'] for a in ws.store.list('artifact', project, db=db)
-                if (connection_of(a) or a.get('kind') == 'derived') and view.refusal(a, db)}
+def unsendable(ws, client, project, sending=True, db=None):
+    """The materials of the project Memorive may not send to a model for this client; sending=False: those it may not
+    read, which a folder handed to it leaves out (handoffs.py)."""
+    if db is None:
+        with ws.store.read() as conn:
+            return unsendable(ws, client, project, sending, conn)
+    view = View(ws.store, client, sending=sending)
+    return {a['id'] for a in ws.store.list('artifact', project, db=db)
+            if (connection_of(a) or a.get('kind') == 'derived') and view.refusal(a, db)}
 
 
 def kept_from_models(ws, client, project):

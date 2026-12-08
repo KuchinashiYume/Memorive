@@ -459,12 +459,18 @@ class EvidenceIndex:
 
     def unavailable_derived(self,project,artifact_ids=None,*,db=None):
         """Report unusable knowledge without changing its human review state."""
+        return self.unavailable(project,artifact_ids,db=db,kinds={'derived'})
+
+    def unavailable(self,project,artifact_ids=None,*,db=None,kinds=None):
+        """The active materials (of kinds; None: of every kind) that cannot be read now as they were indexed, with why:
+        changed since, or a file that is not there (SOURCE_UNAVAILABLE; SOURCE_ROOT_UNAVAILABLE for a connected folder
+        that is not, as on a drive taken away)."""
         if db is None:
             with self.store.tx() as conn:
-                return self.unavailable_derived(project,artifact_ids,db=conn)
+                return self.unavailable(project,artifact_ids,db=conn,kinds=kinds)
         unavailable={}
         for artifact in self.store.list('artifact',project,db=db):
-            if artifact['kind']!='derived' or artifact['state']!='active':
+            if kinds is not None and artifact['kind'] not in kinds or artifact['state']!='active':
                 continue
             if artifact_ids is not None and artifact['id'] not in artifact_ids:
                 continue
@@ -477,7 +483,7 @@ class EvidenceIndex:
                 if str(error) not in {'EVIDENCE_NOT_FOUND','EVIDENCE_INACTIVE','EVIDENCE_STALE','EVIDENCE_VERSION_CONFLICT','SOURCE_ROOT_UNAVAILABLE'}:
                     raise
                 unavailable[artifact['id']]={'content_hash':artifact['content_hash'],'reason':str(error)}
-            except FileNotFoundError:
+            except OSError:
                 unavailable[artifact['id']]={'content_hash':artifact['content_hash'],'reason':'SOURCE_UNAVAILABLE'}
         return unavailable
 

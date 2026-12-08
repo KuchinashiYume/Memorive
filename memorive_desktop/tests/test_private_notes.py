@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -69,8 +70,8 @@ class Desk:
             return db.execute("SELECT id FROM chunks WHERE artifact_id=? ORDER BY line_start",
                               (library_artifact(project, self.document(project, part == ":note")["id"] + part),)).fetchone()[0]
 
-    def client(self, grants=(), scopes=("read",), connections=()):
-        return self.ws.developer.save({"name": "Agent", "enabled": True, "agent": "", "projects": ["*"], "connection_ids": list(connections),
+    def client(self, grants=(), scopes=("read",), connections=(), agent=""):
+        return self.ws.developer.save({"name": "Agent", "enabled": True, "agent": agent, "projects": ["*"], "connection_ids": list(connections),
                                        "scopes": list(scopes), "private_notes": [dict(g) for g in grants]})
 
     def grant(self, project, read=True, model=False):
@@ -331,13 +332,13 @@ def stand_in(write):
     return model
 
 
-def conversation(desk, model):
-    """A conversation of the default project answered by the model; clients may queue questions."""
+def conversation(desk, model, temporary=False):
+    """A conversation of the default project answered by the model (the chat's and the agent's); clients may queue questions."""
     desk.ws.catalog = lambda: [dict(CHAT), dict(AGENT)]
     desk.ws.model = desk.ws.agent_model = model
     desk.ws.settings_save({"profile_ref": "api:chat"}, desk.ws.settings()["revision"])
     desk.ws.developer.save_automation({"enabled": True, "max_queued": 20}, 0)
-    return desk.ws.thread_create("default")["id"]
+    return desk.ws.thread_create("default", temporary=temporary)["id"]
 
 
 def answered(desk, job_id):
@@ -358,10 +359,10 @@ def asked_in(desk, thread, question, request, grants=()):
     return desk.call(client, "memo.job_status", job_id=action["id"])
 
 
-def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes(desk):
-    """Asked in a conversation of the desktop's: an answer that was given the notes (citing only the paper), and the one
-    that repeats it, are not told to the model for a client that may not send the notes; with the grant they are."""
-    private, prompts = notes_of(desk, "default"), {}
+def noting(desk, prompts, temporary=False):
+    """A conversation of the desktop's with two answers: one given the notes (it says the comment, citing only the paper),
+    and one asked of the paper alone that repeats it. prompts: {job id: what the model was sent}."""
+    private = notes_of(desk, "default")
 
     def write(job_id, seen):
         prompts[job_id] = json.dumps(seen, ensure_ascii=False)
@@ -371,10 +372,18 @@ def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes
         else:
             text = "The flux was 42 LMH [1]."
         return text, [e["id"] for e in seen["evidence"] if e["artifact_id"] not in private][:1]
-    thread = conversation(desk, stand_in(write))
+    thread = conversation(desk, stand_in(write), temporary)
     answered(desk, desk.ws.ask(thread, "What did I note about the flux?", "request-desk-1")["id"])
     paper = [a for a in desk.document("default")["artifact_ids"] if a not in private]
     answered(desk, desk.ws.ask(thread, "And the flux, again?", "request-desk-2", artifact_ids=paper)["id"])
+    return thread
+
+
+def test_a_question_in_a_conversation_leaves_out_the_answers_made_with_the_notes(desk):
+    """Asked in a conversation of the desktop's: an answer that was given the notes (citing only the paper), and the one
+    that repeats it, are not told to the model for a client that may not send the notes; with the grant they are."""
+    private, prompts = notes_of(desk, "default"), {}
+    thread = noting(desk, prompts)
     given, repeated = [m for m in desk.ws.thread_get(thread)["messages"] if m["role"] == "assistant"]
     assert COMMENT in given["text"] and COMMENT in repeated["text"]
     assert not private & {c["artifact_id"] for m in (given, repeated) for c in m["citations"]}
@@ -407,6 +416,35 @@ def test_a_follow_up_on_the_previous_answer_shows_nothing_of_the_notes(desk):
     check = desk.ws.answer_evidence.check(thread, noted["id"])
     found = lambda held: {r["artifact_id"] for r in desk.ws.answer_evidence.probe(thread, noted["id"], check["binding"], "methods", held=held)["results"]}
     assert private & found(()) and not private & found(private)
+
+
+@pytest.mark.parametrize("temporary", [False, True])
+def test_a_folder_handed_to_an_agent_leaves_out_the_notes_it_may_not_read(desk, tmp_path, temporary):
+    """A conversation handed to an Agent's access from the desktop, a temporary one too: without a grant to read the notes,
+    its folder has neither them, nor their ids, nor the answers that were given them, and stays valid; with the grant it
+    has all of them."""
+    from memorive.research.workspace.agents import desktop_handoff
+    private, thread = notes_of(desk, "default"), noting(desk, {}, temporary)
+    for n, (grants, told) in enumerate((((), False), ((desk.grant("default"),), True))):
+        made = desktop_handoff(desk.ws, thread, "Check the flux.", tmp_path / f"handoff-{n}", agent=desk.client(grants)["id"])
+        text = "".join(p.read_bytes().decode("utf8", "replace") for p in Path(made["path"]).rglob("*") if p.is_file())
+        assert ("I noted: " in text) is told and ("As noted before, " in text) is told
+        assert (COMMENT in text) is told and ("读后记" in text) is told
+        assert any(i in text for i in private) is told
+        assert "at 1 bar" in text
+        assert desk.ws.handoffs.validate_desktop(desk.ws.store.get("desktop_handoff", made["id"]))["status"] == "READY"
+
+
+def test_a_conversation_handed_to_a_command_line_agent_leaves_out_the_notes_it_may_not_read(desk):
+    """The same button for a Codex access, which is asked on this computer: without a grant to read the notes, what it is
+    sent has neither them nor the answers that were given them; with the grant it has both."""
+    prompts = {}
+    thread = noting(desk, prompts)
+    for n, (grants, told) in enumerate((((), False), ((desk.grant("default"),), True))):
+        job = desk.ws.call("memo.agent_dispatch", {"thread_id": thread, "question": "Check the flux.", "request_id": f"request-agent-{n}",
+                                                   "agent": desk.client(grants, agent="codex")["id"]}, desktop=True)
+        assert answered(desk, job["id"])["kind"] == "agent"
+        assert ("I noted: " in prompts[job["id"]]) is told and (COMMENT in prompts[job["id"]]) is told
 
 
 # what the reader's own is: where it came from
