@@ -175,7 +175,7 @@ class ProductApi(
             self._accounting = accounting_module.AccountingProductController(
                 settings_provider=lambda: self._service.call("settings.get_state", {}),
                 local_model_registry=self._local_models,
-                leaderboard_provider=lambda: self._service.call("settings.leaderboard_get", {}),
+                rates_provider=lambda: self._service.call("settings.exchange_rates", {}),
                 exam_root=self._profile_path("MODEL_VALIDATION"),
                 core_root=MaterialPlaces(self._profile_path).jobs,
             )
@@ -474,9 +474,6 @@ class ProductApi(
         from memorive.research.briefing.jobs import METHODS as AI_METHODS
         if method in AI_METHODS:
             return self._research.ai.call(method,dict(params or {}))
-        from memorive.research.opportunities.runs import METHODS as OPPORTUNITY_METHODS
-        if method in OPPORTUNITY_METHODS:
-            return self._research.opportunities.call(method,dict(params or {}))
         from memorive.research.workspace.service import DESKTOP_METHODS
         if method in DESKTOP_METHODS:
             with self._lock:
@@ -511,8 +508,8 @@ class ProductApi(
             accepted["papers"] = self._library.papers_of(accepted.pop("artifact_ids", ())) + [
                 self._service.call("inbox.item_detail", {"item_id": item_id})["content_sha256"]
                 for item_id in accepted.pop("item_ids", ())]
-        if method == "settings.leaderboard_get" or method in STORAGE_METHODS:
-            # The leaderboard is a read-only, thread-safe projection, and a sleeping drive takes seconds: neither
+        if method == "settings.exchange_rates" or method in STORAGE_METHODS:
+            # The exchange rates are a read-only, thread-safe projection, and a sleeping drive takes seconds: neither
             # side must queue behind the other on the product-wide lock.
             return self._service.call(method, accepted)
         with self._product_call_lock:

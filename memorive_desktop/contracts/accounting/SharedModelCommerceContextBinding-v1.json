@@ -23,15 +23,13 @@
       "purpose": "local profile identity and availability"
     },
     {
-      "method": "settings.leaderboard_get",
-      "availability": "CONCURRENT_SANDBOX_INTEGRATION_PREP_NOT_PRODUCT",
+      "method": "settings.exchange_rates",
       "paths": [
-        "rows",
-        "source_revision",
+        "currency",
         "revision",
         "fx"
       ],
-      "purpose": "exact leaderboard identity link and the single dated display FX snapshot"
+      "purpose": "the display currency and the single dated display FX snapshot (the weekly ECB refresh)"
     }
   ],
   "profile_mapping": {
@@ -63,9 +61,9 @@
     ]
   },
   "currency_mapping": {
-    "source": "settings.leaderboard_get.fx.unitsPerUsd",
-    "source_date": "settings.leaderboard_get.fx.rateDate",
-    "source_snapshot_id": "settings.leaderboard_get.fx.id",
+    "source": "settings.exchange_rates.fx.unitsPerUsd",
+    "source_date": "settings.exchange_rates.fx.rateDate",
+    "source_snapshot_id": "settings.exchange_rates.fx.id",
     "wire_cycle": [
       "USD",
       "CNY",
@@ -83,7 +81,7 @@
   },
   "event_flow": {
     "settings_or_local_models_changed": "emit desktop:model-commerce-context-changed after a fresh normalized snapshot is available",
-    "leaderboard_cache_or_fx_changed": "emit desktop:model-commerce-context-changed after settings.leaderboard_get observes the successor snapshot",
+    "fx_changed": "emit desktop:model-commerce-context-changed after settings.exchange_rates observes the successor snapshot",
     "currency_changed_in_either_view": "emit desktop:display-currency-changed with USD CNY or JPY wire code",
     "loop_prevention": "event source identifier and context revision"
   },

@@ -1,6 +1,4 @@
 from copy import deepcopy
-from page_sources import settings_scripts
-import json
 from pathlib import Path
 
 import pytest
@@ -10,8 +8,6 @@ from memorive.desktop.settings.controller import SettingsController
 from memorive.desktop.settings.credentials import CredentialReferenceManager
 from memorive.desktop.settings.directory_policy import DirectoryPolicy
 from memorive.desktop.settings.external_sources import ExternalDataSources
-from memorive.models.validation.transport import HttpResponse
-from memorive.models.validation.runner import LiveModelValidationRunner
 from memorive.desktop.settings.service_adapter import SettingsServiceAdapter, SETTINGS_METHODS
 from memorive.desktop.settings.store import SettingsStore
 
@@ -25,42 +21,23 @@ def controller(root, transport=None):
         external_data_sources=sources)
 
 
-class MetadataTransport:
-    def __init__(self): self.calls = []
-    def request(self, **kw):
-        self.calls.append(kw)
-        return HttpResponse(200, json.dumps({"data":[{"id":"test-model", "name":"Test model",
-            "context_length":32000,"pricing":{"prompt":"0.000001"},"architecture":{"input_modalities":["text"]},
-            "benchmarks":{"artificial_analysis":{"intelligence_index":82}}}]}).encode())
-
-
 def test_real_controller_bridge_roundtrip_without_legacy_settings_mutation(tmp_path):
-    transport = MetadataTransport()
-    c = controller(tmp_path, transport)
+    c = controller(tmp_path)
     adapter = SettingsServiceAdapter(c)
-    before = c.store.path.read_bytes() if c.store.path.exists() else None
     original = c.get_state()
     before = c.store.path.read_bytes()
     state = adapter.call("settings.external_sources_get", {})
     row = deepcopy(state["sources"][2]["config"])
     row["display_name"] = "My OpenRouter"
     saved = adapter.call("settings.external_sources_save", {"source":row,"expected_revision":state["revision"]})
-    receipt = adapter.call("settings.external_sources_refresh", {"source_id":"openrouter", "expected_revision":saved["revision"]})
-    assert receipt["status"] == "PASS", receipt
-    assert transport.calls[0]["method"] == "GET" and transport.calls[0]["body"] is None
-    assert not transport.calls[0]["headers"].get("Authorization")
+    assert saved["sources"][2]["config"]["display_name"] == "My OpenRouter"
     assert c.store.path.read_bytes() == before
-    reference = c.external_data_sources.references("ANALYSIS_PRIMARY", {"model_name":"test-model"})
-    assert reference["reference_only"] and reference["internal_exam_score"] is None
-    assert any(r["metrics"].get("artificial_analysis_intelligence_index") == 82 for r in reference["references"])
     assert original["workflow_exam_score_catalog"] == c.get_state()["workflow_exam_score_catalog"]
     assert c.metrics["external_model_calls"] == 0
-    assert c.metrics["external_network_calls"] == 1
-    with pytest.raises(ValueError): adapter.call("settings.external_sources_refresh", {"source_id":"openrouter", "expected_revision":0})
 
 
 def test_endpoint_replacement_does_not_inherit_old_credentials_or_cache(tmp_path):
-    c = controller(tmp_path, MetadataTransport())
+    c = controller(tmp_path)
     s = c.external_sources_get()
     row = s["sources"][0]["config"]
     row["endpoint"] = "https://example.org/reference"
@@ -75,9 +52,8 @@ def test_endpoint_replacement_does_not_inherit_old_credentials_or_cache(tmp_path
 
 def test_new_methods_are_in_all_packaged_bridge_allowlists():
     root = Path(__file__).resolve().parents[1]
-    for method in ("settings.external_sources_get", "settings.external_sources_save", "settings.external_sources_refresh", "settings.external_model_reference"):
+    for method in ("settings.external_sources_get", "settings.external_sources_save", "settings.exchange_rates"):
         assert method in SETTINGS_METHODS
-        assert method in settings_scripts()
         assert method in (root / "source/memorive/desktop/api/common.py").read_text(encoding="utf-8")
 
 
@@ -113,13 +89,6 @@ def test_partial_observation_cannot_overwrite_existing_full_node_score(tmp_path)
     assert not result["persistent_mutation"] and c.store.path.read_bytes() == before
 
 
-def test_metadata_only_call_cannot_be_dispatched_to_model_executor(tmp_path):
-    c = controller(tmp_path, MetadataTransport())
-    c.external_sources_refresh(source_id="openrouter", expected_revision=0)
-    assert c.metrics["model_validation_requests"] == 0
-    assert c.metrics["provider_calls"] == 0 and c.metrics["external_model_calls"] == 0
-
-
 def test_unscored_tier_keeps_coverage_without_presenting_old_score_as_new(tmp_path):
     from memorive.exams.tiers import tier_manifest
     c = controller(tmp_path)
@@ -149,12 +118,10 @@ def test_corrupt_external_configuration_does_not_block_internal_settings(tmp_pat
     assert state["external_data_sources"]["status"] == "UNAVAILABLE"
 
 
-def test_corrupt_cache_is_not_used_as_score_and_can_be_refreshed(tmp_path):
-    c = controller(tmp_path, MetadataTransport())
-    c.external_sources_refresh(source_id="openrouter", expected_revision=0)
-    cache = next(c.external_data_sources.root.glob('snapshots/openrouter/*.json'))
-    cache.write_text('{}', encoding="utf-8")
-    assert c.external_sources_get()["sources"][2]["status"] == "CACHE_INVALID"
-    reference = c.external_data_sources.references("ANALYSIS_PRIMARY", {"model_name":"test-model"})
-    assert not reference["references"] and reference["unavailable_sources"] == ["openrouter"]
-    assert c.external_sources_refresh(source_id="openrouter", expected_revision=0)["status"] == "PASS"
+def test_a_corrupt_rate_file_is_not_used(tmp_path):
+    c = controller(tmp_path)
+    folder = c.external_data_sources.root / "snapshots/exchange-rates"
+    folder.mkdir(parents=True)
+    (folder / "20260101T000000000000Z-0.json").write_text('{}', encoding="utf-8")
+    assert c.external_sources_get()["sources"][3]["status"] == "CACHE_INVALID"
+    assert c.exchange_rates()["fx"] is None

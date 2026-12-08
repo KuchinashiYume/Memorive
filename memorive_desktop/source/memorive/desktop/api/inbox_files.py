@@ -76,30 +76,6 @@ class InboxFilesMixin(SystemOpenMixin):
             }
         return self.stage_inbox_paths([str(path) for path in selected])
 
-    def pick_opportunity_files(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Comparison group papers from the file dialog, opened in options["directory"] when it is a folder,
-        else the workspace. Chosen files are copied to inbox staging; the page passes the copies to
-        opportunities.group_add_files.
-        """
-        if self._window is None:
-            raise RuntimeError("PRODUCT_WINDOW_NOT_ATTACHED")
-        from webview import FileDialog
-        directory = (options or {}).get("directory")
-        start = (Path(directory) if isinstance(directory, str) and directory and Path(directory).is_dir()
-                 else self._effective_directory("workspace_root"))
-        selected = self._window.create_file_dialog(
-            FileDialog.OPEN,
-            directory=str(start),
-            allow_multiple=True,
-            file_types=file_dialogs.file_types(
-                self._current_preferences()["language"],
-                ("pdf", "*.pdf"), ("supported", "*.pdf;*.md;*.txt;*.docx"), ("all", "*.*"),
-            ),
-        )
-        if not selected:
-            return {"paths": [], "path_count": 0, "status": "CANCELLED"}
-        return self.stage_inbox_paths([str(path) for path in selected])
-
     def pick_research_files(self) -> dict[str, Any]:
         """Keep source bundles together; research attachments own durable copying."""
         if self._window is None:

@@ -1,5 +1,4 @@
-/* The window's colours, defined once. The routes' short names (--surface, --text-primary, --brand, ...)
-   and the leaderboard's --lb-* names point to these. */
+/* The window's colours, defined once. The routes' short names (--surface, --text-primary, --brand, ...) point to these. */
 :root {
   --desktop-canvas: #F5F2EC;
   --desktop-surface: #FFFDF9;

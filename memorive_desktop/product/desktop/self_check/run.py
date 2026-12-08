@@ -74,7 +74,7 @@ STEPS = (
     steps_work_log.work_log,
     steps_pages.routes_and_bridges,
     steps_desk_assistant.desk_assistant_hides_and_returns,
-    steps_pages.pictures_and_dashboard,
+    steps_pages.pictures,
 )
 
 

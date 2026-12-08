@@ -15,7 +15,7 @@
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
-      "sha256": "76ccc9eacc761fc5deee2f2381209d076b8144cf31ab985ddb8f1fae9079f6cf"
+      "sha256": "bbf45e63daa4674e623930e9cd330b3a5129c2846dc2e7eef331f75b481038df"
     },
     {
       "source": "memorive_desktop/product/desktop/PDFJS-LICENSE.txt",
@@ -25,7 +25,7 @@
     {
       "source": "memorive_desktop/product/desktop/self_check/main_window.js",
       "destination": "self_check/main_window.js",
-      "sha256": "7c5280d1a500cdeb34f99dca2c871f455b880925d3bac882c616ca460e79b9e1"
+      "sha256": "df88c150f905b210ef0c3766e68efadeab10148f43609447af6c0f22a5912535"
     },
     {
       "source": "memorive_desktop/product/desktop/pdf_runtime.js",
@@ -53,46 +53,6 @@
       "sha256": "5fc7ff79dfd87a9fb10d6e52517f17b030b5a5697bff7917d3b25cf2983565fc"
     },
     {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProductMethods-v1.json",
-      "destination": "contracts/ModelLeaderboardProductMethods-v1.json",
-      "sha256": "315ed854b00ac155692121cc86cbc80e52d2870fcefcebe2c0832c2bb0c62e8b"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProductMethods-v2.json",
-      "destination": "contracts/ModelLeaderboardProductMethods-v2.json",
-      "sha256": "2dd9e7b890193195e5a51aa326ffe67e57b0bc8904a3dbce88d048837918ebc0"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProductMethods-v3.json",
-      "destination": "contracts/ModelLeaderboardProductMethods-v3.json",
-      "sha256": "8d9eff4262035d073463662b50adcf78268d77e4d255b0bb1b3babaa3ee4c548"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProductMethods-v4.json",
-      "destination": "contracts/ModelLeaderboardProductMethods-v4.json",
-      "sha256": "46af0cb21e60a2b81fd60c1d0551620dbcdecc75ae8a2a1a9c0edc990653f6ec"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProjection-v1.schema.json",
-      "destination": "contracts/ModelLeaderboardProjection-v1.schema.json",
-      "sha256": "1725d6e66e034fe01504df04195113b7bb8b1266ac9ac718e1a4d3dd6ac4f23f"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProjection-v2.schema.json",
-      "destination": "contracts/ModelLeaderboardProjection-v2.schema.json",
-      "sha256": "4df717e453df0af56f9c653b6c46017ad299e271413b200d9a4d296b11ce2052"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProjection-v3.schema.json",
-      "destination": "contracts/ModelLeaderboardProjection-v3.schema.json",
-      "sha256": "a66b42c75525f785164985dff92d763f1db87f0eb5f04083735c28f81fb5ad50"
-    },
-    {
-      "source": "memorive_desktop/contracts/ModelLeaderboardProjection-v4.schema.json",
-      "destination": "contracts/ModelLeaderboardProjection-v4.schema.json",
-      "sha256": "0e6ff07f57741162bee627b21ba6c168cb3dbca6201cc6a90551d1fd9598fe2c"
-    },
-    {
       "source": "memorive_desktop/contracts/WorkflowOcrExamScoreSuccessor.json",
       "destination": "contracts/WorkflowOcrExamScoreSuccessor.json",
       "sha256": "b2c195e0941ab5a128d5f4a438d6b411e2175d272d52f81692cc4fd032cac24a"
@@ -100,7 +60,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/en-US/design.md",
       "destination": "help/en-US/design.md",
-      "sha256": "978e97cef3805eef978dfa26e2a1317381578cb7727baeb744d4a5385d260feb"
+      "sha256": "e9a92344a40910082172b7b239cb8f582e4c5b0836ac57ec7d32eb758f011cca"
     },
     {
       "source": "memorive_desktop/product/desktop/help/en-US/design.pdf",
@@ -125,7 +85,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/design.md",
       "destination": "help/ja-JP/design.md",
-      "sha256": "35b19c6fe12723bc7e7b121ac960412e4a5315e3ba4c89dea455b3254eba2a84"
+      "sha256": "27c42f3c46c314ff9313417fd9302bc7e468ff0c7a8452c7030480ec73137444"
     },
     {
       "source": "memorive_desktop/product/desktop/help/ja-JP/design.pdf",
@@ -150,7 +110,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.md",
       "destination": "help/zh-CN/design.md",
-      "sha256": "98227e32443ed9dc8f4e26225180c9b4ffd64d259d25bf9f48058f7c4483aa6b"
+      "sha256": "ddb21f57b983175288d302c30f301f1ea906be74fd95d24f0c0afde47c955205"
     },
     {
       "source": "memorive_desktop/product/desktop/help/zh-CN/design.pdf",
@@ -175,7 +135,7 @@
     {
       "source": "memorive_desktop/contracts/accounting/AccountingPanelProductMethod-v3.json",
       "destination": "contracts/accounting/AccountingPanelProductMethod-v3.json",
-      "sha256": "1af5b65dd2a036d63ab0f7f57706f885801edb50b6ad9f6581b54581e38c9a9e"
+      "sha256": "59fd542279e8603e7d9bfd4f2dc7802123846e1edd0c0074e4d2268efd7edae4"
     },
     {
       "source": "memorive_desktop/contracts/accounting/AccountingPanelProjection-v3.schema.json",
@@ -190,7 +150,7 @@
     {
       "source": "memorive_desktop/contracts/accounting/SharedModelCommerceContextBinding-v1.json",
       "destination": "contracts/accounting/SharedModelCommerceContextBinding-v1.json",
-      "sha256": "ee9ed9fbf67b85288405b4b2f04cd14df45049cab506121097504d271bf3ea90"
+      "sha256": "700ca0d6e7b2b808c18f295cf5409218271e3e517099d80e11f3f6193988f998"
     },
     {
       "source": "memorive_desktop/contracts/verification/CurrentTaskStateContract.json",

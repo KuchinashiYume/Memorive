@@ -436,16 +436,14 @@ def _parent_process_alive(parent_pid: int) -> bool:
     return True
 
 
-async def weekly_external_refresh(controller, stop) -> None:
-    """Application-owned catch-up loop; no standalone scheduler or inference."""
+async def weekly_exchange_rate_refresh(controller, stop) -> None:
+    """Application-owned catch-up loop for the ECB reference rates the usage panel converts prices with;
+    no standalone scheduler or inference. The rates are fetched once a week; the loop only checks every minute."""
     while not stop.is_set():
         try:
-            def update():
-                controller.external_data_sources.enable_weekly_updates()
-                return controller._leaderboard_service().refresh(automatic=True, should_stop=stop.is_set)
-            await asyncio.to_thread(update)
+            await asyncio.to_thread(controller.refresh_exchange_rates, stop.is_set)
         except (ValueError, OSError, TypeError, KeyError):
-            # Source failures show in metadata receipts and UI state; they never take down the app or exam service.
+            # Failures show in the metadata receipts; they never take down the app or the exam service.
             pass
         try:
             await asyncio.wait_for(stop.wait(), timeout=60)
@@ -628,9 +626,9 @@ async def run(
     moving_stopped = threading.Event()
     if core_worker_task is not None:
         threading.Thread(target=mover.run, args=(moving_stopped,), name="MemoStorage", daemon=True).start()
-    reference_worker_task = (
+    rates_task = (
         None if os.environ.get("MEMORIVE_Desktop_TEST_FIXTURE_MODE") == "1" or os.environ.get("MEMORIVE_TEST_CONSOLE_AUTO_EXECUTION") == "DISABLED"
-        else asyncio.create_task(weekly_external_refresh(settings_controller, stop))
+        else asyncio.create_task(weekly_exchange_rate_refresh(settings_controller, stop))
     )
 
     async def keep_logs_and_cache_within_settings() -> None:
@@ -679,9 +677,9 @@ async def run(
         await asyncio.gather(retention_task, return_exceptions=True)
         if core_worker_task is not None:
             core_worker_task.cancel()
-        if reference_worker_task is not None:
-            reference_worker_task.cancel()
-            await asyncio.gather(reference_worker_task, return_exceptions=True)
+        if rates_task is not None:
+            rates_task.cancel()
+            await asyncio.gather(rates_task, return_exceptions=True)
         await asyncio.gather(
             *(
                 [parent_monitor, core_worker_task]

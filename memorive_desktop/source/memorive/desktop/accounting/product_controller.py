@@ -73,14 +73,14 @@ class AccountingProductController:
         *,
         settings_provider: Callable[[], Mapping[str, Any]],
         local_model_registry: Any,
-        leaderboard_provider: Callable[[], Mapping[str, Any]],
+        rates_provider: Callable[[], Mapping[str, Any]],
         exam_root: Path,
         core_root: Path,
         settings_root: Path | None = None,
     ) -> None:
         self.settings_provider = settings_provider
         self.local_model_registry = local_model_registry
-        self.leaderboard_provider = leaderboard_provider
+        self.rates_provider = rates_provider
         self.exam_root = Path(exam_root).resolve(strict=False)
         self.core_root = Path(core_root).resolve(strict=False)
         self.settings_root = Path(settings_root or self.exam_root.parent / 'settings').resolve(strict=False)
@@ -155,8 +155,8 @@ class AccountingProductController:
         return rows
 
     @staticmethod
-    def _fx(leaderboard: Mapping[str, Any]) -> dict[str, Any]:
-        raw = leaderboard.get("fx")
+    def _fx(rates: Mapping[str, Any]) -> dict[str, Any]:
+        raw = rates.get("fx")
         if not isinstance(raw, Mapping):
             return {
                 "id": None, "source": None, "rate_date": None, "fetched_at": None,
@@ -185,7 +185,7 @@ class AccountingProductController:
     def commerce_context(self) -> dict[str, Any]:
         settings_state = deepcopy(dict(self.settings_provider()))
         local_state = deepcopy(dict(self.local_model_registry.call("local_models.bootstrap", {})))
-        leaderboard = deepcopy(dict(self.leaderboard_provider()))
+        rates = deepcopy(dict(self.rates_provider()))
         profiles = self._profiles(settings_state, local_state)
         known = {row['profile_ref'] for row in profiles}
         for _priority, path, root, _kind, _job in self._candidate_files():
@@ -201,22 +201,22 @@ class AccountingProductController:
                     known.add(ref)
             except (OSError,ValueError,TypeError,KeyError):
                 pass
-        currency = str((leaderboard.get("preferences") or {}).get("currency") or "USD").upper()
+        currency = str(rates.get("currency") or "USD").upper()
         if currency == "RMB":
             currency = "CNY"
         revision_input = {
             "settings_revision": settings_state.get("revision"),
             "local_models": local_state.get("recognized_models") or [],
-            "leaderboard_revision": leaderboard.get("projection_key") or leaderboard.get("revision"),
+            "rates_revision": rates.get("revision"),
             "profiles": profiles,
         }
         return build_shared_context(
             profiles,
             preferred_currency=currency,
-            fx_snapshot=self._fx(leaderboard),
+            fx_snapshot=self._fx(rates),
             settings_revision=settings_state.get("revision", 0),
             local_models_revision=_hash(local_state.get("recognized_models") or []),
-            leaderboard_catalog_revision=leaderboard.get("projection_key") or leaderboard.get("source_revision") or leaderboard.get("revision"),
+            leaderboard_catalog_revision=rates.get("revision"),
             revision=f"commerce:{_hash(revision_input)[:24]}",
         )
 

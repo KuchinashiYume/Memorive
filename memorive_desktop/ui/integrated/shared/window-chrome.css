@@ -29,26 +29,6 @@
 #desktop-settings-preview .desktop-settings-panel:not([data-panel="workflow"]) .desktop-settings-api-card > .desktop-settings-refinement-section {border:0;background:none;}
 #desktop-settings-preview .desktop-user-form {padding:15px;}
 #desktop-settings-preview .desktop-user-avatar-row {padding:16px;border:1px solid var(--border-subtle);border-radius:var(--radius-panel);background:var(--surface);}
-#desktop-settings-preview .desktop-research-preferences {font-family:inherit;}
-#desktop-settings-preview .desktop-research-preferences > .switch-row {padding:12px 16px;margin:0 0 16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);}
-#desktop-settings-preview .desktop-research-preference-fields {gap:16px;}
-#desktop-settings-preview .desktop-research-preference-fields > .desktop-research-grid,
-#desktop-settings-preview .desktop-research-direction-list,
-#desktop-settings-preview .desktop-research-preferences .desktop-research-advanced {
-  box-sizing:border-box;min-width:0;margin:0;padding:14px 16px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);
-}
-#desktop-settings-preview .desktop-research-preferences .desktop-research-advanced > summary {font:inherit;line-height:1.5;}
-#desktop-settings-preview .desktop-research-preferences .desktop-research-advanced[open] > summary {margin-bottom:16px;}
-#desktop-settings-preview .desktop-research-preferences .field-label {padding:0;border:0;}
-#desktop-settings-preview .desktop-research-preferences .desktop-research-advanced .desktop-research-advanced {margin:14px 0 0;padding:14px 0 0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:transparent;}
-#desktop-settings-preview .desktop-research-direction .desktop-research-advanced {padding:12px 0 0;border:0;border-top:1px solid var(--border-subtle);border-radius:0;background:transparent;}
-#desktop-settings-preview .desktop-research-preferences .desktop-research-check {padding:10px 0;}
-#desktop-settings-preview .desktop-research-section-head {margin:0 0 12px;}
-#desktop-settings-preview .desktop-research-section-head h4 {margin:0;font:inherit;}
-#desktop-settings-preview .desktop-research-direction {margin:10px 0 0;background:var(--surface-raised);}
-#desktop-settings-preview .desktop-research-direction > summary {padding:12px 14px;}
-#desktop-settings-preview .desktop-research-direction > .desktop-research-preference-fields {padding:0 14px 14px;}
-#desktop-settings-preview .desktop-research-direction[open] > summary {margin-bottom:14px;}
 /* User identity stays separate from the project/assistant logo. */
 .desktop-reminder-scope-row > span {flex:1;min-width:0;}
 #desktop-settings-preview .desktop-reminder-scope-row > .desktop-settings-select-shell {width:250px;max-width:48%;flex:0 0 250px;}

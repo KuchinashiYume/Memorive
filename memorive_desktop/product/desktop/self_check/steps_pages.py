@@ -141,16 +141,9 @@ def routes_and_bridges(run: Run) -> None:
     run.bridge_inspect = run.window.evaluate_js("(() => { const names=['settingsBridge','inboxBridge','currentTaskBridge','messagesBridge','sessionsBridge','libraryBridge','workLogBridge']; return names.map((name) => { const bridge=window.Memorive?.[name]; const detail=bridge && typeof bridge.inspect==='function' ? bridge.inspect() : {}; return {name,present:Boolean(bridge),method_count:Number(detail.method_count||0),native_transport:detail.native_transport===true,binding_count:Number(detail.binding_count||0),bootstrapped:detail.bootstrapped===undefined ? null : Boolean(detail.bootstrapped)}; }); })()")
 
 
-def pictures_and_dashboard(run: Run) -> None:
-    """Pictures of the pages, and the model dashboard."""
+def pictures(run: Run) -> None:
+    """Pictures of the pages."""
     run.packaged_visual_qa = capture_packaged_visual_qa(run.window, run.evidence_dir, run.phase)
     run.window.evaluate_js("window.Memorive?.app.activate('work-log')")
     screenshot_path = run.evidence_dir / f"pywebview_product_{run.phase}.png"
     run.screenshot = capture_window(run.window, screenshot_path)
-    run.dashboard_native = evaluate_promise(run.window, """(async () => {
-          const ranking = await window.pywebview.api.model_dashboard({view:'ranking'});
-          const billing = await window.pywebview.api.model_dashboard({view:'billing'});
-          return {ranking_status:ranking.status, billing_status:billing.status,
-            ranking_calls:ranking.data?.external_model_calls, billing_calls:billing.data?.external_model_calls,
-            account_invoice:billing.data?.complete_account_invoice};
-        })()""", timeout=60.0)

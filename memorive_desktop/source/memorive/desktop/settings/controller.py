@@ -12,9 +12,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from memorive.desktop.settings.capability import CapabilityProjection
 from memorive.desktop.settings.contracts import (
-    BUILTIN_PROFILE_REFS,
     DEFAULT_PROFILE_BY_NODE,
-    EXCLUSIVE_BUILTIN_PROFILE_OWNERS,
     immutable,
     risk_ids,
     settings_field_contract,
@@ -203,8 +201,6 @@ class SettingsController:
             "route_or_profile_enablements": 0,
             "model_validation_requests": 0,
         }
-        # One refresh coordinator shared by the background worker and all views.
-        self._leaderboard_service()
         try:
             adopt_saved_verifications(store)
         except Exception:
@@ -259,21 +255,21 @@ class SettingsController:
 
 
     def _leaderboard_service(self):
+        """COMPATIBILITY (兼容): the leaderboard preferences file, which settings bundles carry (export_bundle.py)."""
         if not hasattr(self, "_leaderboard_instance"):
             from memorive.desktop.settings.leaderboard import LeaderboardService
-            self._leaderboard_instance = LeaderboardService(
-                self.external_data_sources, self.store.profile_root,
-                network_preferences=lambda: self.store.load(recover_corruption=False)["settings"]["preferences"])
+            self._leaderboard_instance = LeaderboardService(self.store.profile_root)
         return self._leaderboard_instance
 
-    def leaderboard_get(self):
-        return self._leaderboard_service().get()
+    def exchange_rates(self):
+        from memorive.desktop.settings.leaderboard import exchange_rates
+        return exchange_rates(self._leaderboard_service(), self.external_data_sources)
 
-    def leaderboard_save(self, *, expected_revision, changes):
-        return self._leaderboard_service().save(expected_revision=expected_revision, changes=changes)
-
-    def leaderboard_refresh(self):
-        return self._leaderboard_service().refresh()
+    def refresh_exchange_rates(self, should_stop=None):
+        """The weekly ECB reference-rate refresh (service_main): the usage panel converts prices with them."""
+        self.external_data_sources.enable_weekly_updates()
+        return self.external_data_sources.refresh_due(
+            preferences=self.store.load(recover_corruption=False)["settings"]["preferences"], should_stop=should_stop)
 
     def external_sources_get(self) -> dict[str, Any]:
         return self.external_data_sources.get_state()
@@ -314,46 +310,6 @@ class SettingsController:
 
     def external_sources_save(self, *, source: Mapping[str, Any], expected_revision: int) -> dict[str, Any]:
         return self.external_data_sources.save(source, expected_revision=expected_revision)
-
-    def external_sources_refresh(self, *, source_id: str, expected_revision: int) -> dict[str, Any]:
-        settings = self.store.load(recover_corruption=False)["settings"]
-        result = self.external_data_sources.refresh(
-            source_id, expected_revision=expected_revision, preferences=settings["preferences"]
-        )
-        self.metrics["external_network_calls"] += int(result.get("external_network_calls") or 0)
-        return result
-
-    def external_model_reference(self, *, node_id: str, expected_profile_ref: str | None = None,
-                                 preview_profile_ref: str | None = None) -> dict[str, Any]:
-        from memorive.exams.tiers import ROLE_BY_NODE
-        settings = self.store.load(recover_corruption=False)["settings"]
-        node = next((r for r in settings["workflow"]["nodes"] if r["node_id"] == node_id), None)
-        if node is None or node_id not in ROLE_BY_NODE:
-            raise ValueError("WORKFLOW_NODE_MODEL_TEST_NOT_APPLICABLE")
-        if expected_profile_ref is not None and expected_profile_ref != node["profile_ref"]:
-            raise ValueError("EXTERNAL_REFERENCE_REQUIRES_SAVED_MODEL_MAPPING")
-        profile_ref = preview_profile_ref if preview_profile_ref is not None else node["profile_ref"]
-        target = self._workflow_model_target(settings, profile_ref)
-        if (preview_profile_ref is not None and target["kind"] == "BUILTIN_PROFILE"
-                and (profile_ref not in BUILTIN_PROFILE_REFS
-                     or EXCLUSIVE_BUILTIN_PROFILE_OWNERS.get(profile_ref, node_id) != node_id)):
-            raise ValueError("EXTERNAL_REFERENCE_PROFILE_NOT_CONFIGURED")
-        lookup = getattr(self.workflow_exams, "cached_workflow_node_score", None)
-        cached = lookup(immutable({**node, "profile_ref":profile_ref}), immutable(target)) if callable(lookup) else None
-        score = cached.get("score") if isinstance(cached, Mapping) else None
-        if type(score) is not int or not 0 <= score <= 100:
-            score = None
-        # Taken from the same frozen exam history and executor binding; never copy another selection's score or
-        # send inference.
-        try:
-            result = self.external_data_sources.references(ROLE_BY_NODE[node_id], target, internal_exam_score=score)
-        except (ValueError, OSError, TypeError, KeyError):
-            from memorive.desktop.settings.external_sources import role_references
-            result = role_references(ROLE_BY_NODE[node_id], target, [], internal_exam_score=score)
-            result['unavailable_sources'] = ['EXTERNAL_SOURCE_CONFIG_INVALID']
-        result.update(node_id=node_id, profile_ref=profile_ref, cached_exam_score_resolved=True,
-                      persistent_mutation=False, external_model_calls=0)
-        return result
 
     def _workflow_model_target(
         self, settings: Mapping[str, Any], profile_ref: str

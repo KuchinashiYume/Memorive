@@ -29,8 +29,6 @@ class ResearchRuntime:
         self.root.mkdir(parents=True,exist_ok=True)
         from memorive.research.briefing.jobs import AIBriefing
         self.ai=AIBriefing(self)
-        from memorive.research.opportunities.runs import Opportunities
-        self.opportunities=Opportunities(self)
         from memorive.research.recommendations.feedback_store import FeedbackStore
         self.feedback=FeedbackStore(self.root)
         self.lock=threading.RLock()

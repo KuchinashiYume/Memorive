@@ -12,13 +12,13 @@ if TYPE_CHECKING:
 
 EXPECTED_DESKTOP_ROUTES = (
     "settings", "inbox", "current-task", "messages", "sessions",
-    "library", "work-log", "leaderboard", "chat",
+    "library", "work-log", "chat",
 )
 
 
 def all_checks(run: Run) -> dict[str, bool]:
     return {
-        **dashboard_and_renderer(run),
+        **renderer(run),
         **dropped_files(run),
         **routes(run),
         **desk_assistant(run),
@@ -31,12 +31,9 @@ def all_checks(run: Run) -> dict[str, bool]:
     }
 
 
-def dashboard_and_renderer(run: Run) -> dict[str, bool]:
-    """The model dashboard, the renderer and the pictures."""
+def renderer(run: Run) -> dict[str, bool]:
+    """The renderer and the pictures."""
     return {
-        "model_dashboard_native_ranking_bridge": run.dashboard_native.get("ranking_status") == "PASS",
-        "model_dashboard_native_billing_bridge": run.dashboard_native.get("billing_status") == "PASS" and run.dashboard_native.get("account_invoice") is False,
-        "model_dashboard_all_routes_read_only": run.dashboard_native.get("ranking_calls") == 0 and run.dashboard_native.get("billing_calls") == 0,
         "renderer_edgechromium": webview.renderer == "edgechromium",
         "packaged_visual_qa_pass_or_not_requested": run.packaged_visual_qa["status"] in {
             "PASS", "NOT_RUN_NO_ISOLATED_IMPORT_DIR"
@@ -601,7 +598,7 @@ def pages(run: Run) -> dict[str, bool]:
             and run.ui_regression["appearance"]["restored_document_setting_absent"] is True
         ),
         "ui_workspace_responsive_headers_and_shared_typography": (
-            # every page but the leaderboard, which has a header of its own
+            # every page but the research chat, which has a header of its own
             len(run.ui_regression["appearance"]["headers"]["chinese"]) == len(EXPECTED_DESKTOP_ROUTES) - 1
             and len(run.ui_regression["appearance"]["headers"]["english"]) == len(EXPECTED_DESKTOP_ROUTES) - 1
             and run.ui_regression["appearance"]["headers"]["responsive_headers_fit"] is True

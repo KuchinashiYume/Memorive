@@ -312,28 +312,23 @@ class ConsoleBridge:
             "console_access_required": True,
         }
 
-    def _leaderboard_diagnostics(self) -> dict[str, Any]:
-        # Local projection only: diagnostics never fetch metadata or change prefs.
+    def _exchange_rate_diagnostics(self) -> dict[str, Any]:
+        # Saved rates only: diagnostics never fetch metadata or change prefs.
         if not self._access_enabled:
             return {'status':'CONSOLE_ACCESS_DISABLED'}
         call = getattr(self.product_api, 'call', None)
         if not self._product_runtime_ready or not callable(call):
             return {'status':'NOT_READY'}
         try:
-            state = call('settings.leaderboard_get', {})
+            state = call('settings.exchange_rates', {})
             fx = state.get('fx')
             return {
-                'status':'READY', 'schema_version':state['schema_version'],
-                'currency':state['preferences']['currency'],
-                'catalog_count':state['catalog_policy']['default_count'],
-                'ranked_count':sum(m['catalog_eligible'] and m['ability'] is not None for m in state['rows']),
-                'algorithm':state['algorithm']['id'],
-                'sources':[{'id':s['id'],'status':s['status'],'scored_count':s['scored_count']} for s in state['sources']],
+                'status':'READY', 'schema_version':state['schema_version'], 'currency':state['currency'],
                 'fx':None if not fx else {'base':'USD','rate_date':fx['rateDate'],'units_per_usd':fx['unitsPerUsd']},
                 'network_refresh_requested':False,
             }
         except Exception:
-            return {'status':'UNAVAILABLE','error_code':'LEADERBOARD_DIAGNOSTICS_UNAVAILABLE'}
+            return {'status':'UNAVAILABLE','error_code':'EXCHANGE_RATE_DIAGNOSTICS_UNAVAILABLE'}
 
     def _diagnostics(self) -> dict[str, Any]:
         return {
@@ -351,7 +346,7 @@ class ConsoleBridge:
             "model_call_measurement": "NOT_INSTRUMENTED_USE_NATIVE_CALL_RECEIPTS",
             "credential_value_reads": None,
             "research_execution": {"periodic_report":"NATIVE_DESKTOP_EVENTS", "discovery":"MANUAL_SELECTED_METADATA_SOURCES", "entrypoint":"ProductApi.research", "requires_selected_literature_source":True},
-            "leaderboard": self._leaderboard_diagnostics(),
+            "exchange_rates": self._exchange_rate_diagnostics(),
             "product_runtime_state": (
                 "READY" if self._product_runtime_ready else "INITIALIZING"
             ),

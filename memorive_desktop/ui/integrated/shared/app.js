@@ -196,15 +196,15 @@ Memorive.productName="Memorive";
     if(element.matches('.memo-answer-editor textarea'))return 'body';
     // Running text (typography.css gives it the reading face) is body text throughout, its lists and tables too; its
     // buttons and fields stay interface text.
-    if(element.closest('.memo-message-body,#messages-summary,.desktop-markdown,.desktop-research-paper,.paper-review-report-section,.paper-review-source-body,.desktop-research-opportunity-part > p,.desktop-research-opportunity-fact > :is(p,blockquote)')&&!element.closest('button,input,select,textarea,[role="button"]'))return 'body';
+    if(element.closest('.memo-message-body,#messages-summary,.desktop-markdown,.desktop-research-paper,.paper-review-report-section,.paper-review-source-body')&&!element.closest('button,input,select,textarea,[role="button"]'))return 'body';
     // Detail navigation titles and sortable table headers are regular UI text.
-    if(element.closest('.desktop-settings-panel-title h3,.memo-settings-section-heading h3,.memo-rs-part h4,.desktop-settings-source-group h4,#desktop-leaderboard-preview thead'))return 'control';
+    if(element.closest('.desktop-settings-panel-title h3,.memo-settings-section-heading h3,.memo-rs-part h4'))return 'control';
     if(element.closest('.desktop-research-muted,.desktop-research-status,.memo-answer-counter,.paper-review-pause-hint,.paper-review-report-risk,.memo-research-source-time'))return 'small';
     if(element.closest('small,time,.meta,.muted,.hint,.field-hint,.memo-status,.desktop-settings-field-help,[role="tooltip"],.count-badge,[class*="-badge"],[class*="-caption"],[class*="-helper"],[class*="-subtitle"],[class*="-metadata"],[class*="-timestamp"],[class*="-note"],.memo-select-group,.switch-copy > span:not(.desktop-refinement-label),.desktop-settings-category-copy > span,.memo-weight-preset > span,.desktop-settings-status-card > span,.inspector-kicker'))return 'small';
     if(element.closest('.empty-state,.memo-empty-state,.desktop-library-empty-copy,.desktop-worklog-empty-copy,.desktop-home-speech'))return 'empty';
     if(element.closest('.desktop-settings-category'))return 'control';
     if(element.closest('input,textarea,select,option,td,dd,[role="option"],.desktop-settings-select-trigger,.desktop-report-month-picker,.desktop-report-calendar'))return 'value';
-    if(element.closest('.page-heading h1,.page-heading h2,[id="desktop-page-title"],.lb-heading h1,.lb-heading h2'))return 'page';
+    if(element.closest('.page-heading h1,.page-heading h2,[id="desktop-page-title"]'))return 'page';
     if(element.matches('#inbox-detail-title'))return 'control';
     if(element.closest('.desktop-settings-panel-title h3,.memo-settings-section-heading h3,.inspector-section h4,.inspector-head h3'))return 'section';
     if(element.matches('h3,h4,h5,h6,legend')&&!element.closest('.desktop-research-head,.desktop-settings-panel-title,.memo-settings-section-heading'))return 'section';

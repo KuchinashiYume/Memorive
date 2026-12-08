@@ -71,7 +71,6 @@ def test_texts_with_parts_and_titles_of_the_user(tmp_path):
         ("行数 7 · 126 B", ""): "Lines 7 · 126 B",
         ("今天 09:05", ""): "Today 09:05",
         ("正在定位 a.pdf", "toast"): "Showing a.pdf",
-        ("更新 arXiv · 请先配置凭据", "source"): "Update arXiv · set up the credential first",
         ("文献处理 · 从 03 继续 · 3/9 节点 · 2 份产物", "parts"): "Document processing · continues from 03 · 3/9 steps · 2 outputs",
         ("精炼模型  m\n异常原因  X", "inbox lines"): "Refinement model  m\nReason  X",
         ("将在分析前暂停", "node"): "Will pause before Analysis",

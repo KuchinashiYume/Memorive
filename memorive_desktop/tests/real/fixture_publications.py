@@ -1,4 +1,4 @@
-"""Prepare a real comparison group and a report from the library's completed events."""
+"""Prepare a report from the library's completed events."""
 from datetime import datetime, timedelta
 import time
 
@@ -25,24 +25,6 @@ def prepare_publications(api, work, papers, anchors, research, refs):
     model = refs["claude-code"]
     if settings.get("profile_ref") != model:
         api.call("memo.settings_save", {"config": {"profile_ref": model}, "expected_revision": settings["revision"]})
-    pair = (anchors.get("comparison") or {}).get("source_sha256", [p["sha256"] for p in papers[:2]])
-    chosen = [p for p in papers if p["sha256"] in pair]
-    jobs = {p["job"] for p in chosen}
-    if len(jobs) >= 2:
-        groups = api.call("opportunities.groups", {})
-        group = next((g for g in groups["groups"] if {p["job_id"] for p in g["papers"]} == jobs), None)
-        if not group:
-            groups = api.call("opportunities.group_save", {"job_ids": sorted(jobs), "expected_revision": groups["revision"]})
-            group = next(g for g in groups["groups"] if {p["job_id"] for p in g["papers"]} == jobs)
-        run = api.call("opportunities.find", {"group_id": group["group_id"], "request_id": "fixture-" + group["group_id"],
-                       "focus": "Compare the measurement conditions supported by these papers."})
-        complete = await_result(api, run["run_id"])
-        result = complete["result"]
-        assert result["paper_count"] == len(jobs) and set(result["group"]["job_ids"]) == jobs
-        assert {h.casefold() for h in result["card_sha256s"]} == {p["card_hash"] for p in chosen}
-        record["comparison"] = {"group": group["group_id"], "job_ids": sorted(jobs), "run": run["run_id"],
-                                "status": complete["status"], "candidates": len(result["opportunities"])}
-        save_json(journal, record)
     model_config = api.call("research.workflow_get", {})
     if model_config["config"]["daily"] != model:
         api.call("research.workflow_save", {"config": dict(model_config["config"], daily=model),

@@ -1,13 +1,10 @@
 """Research opportunities: divergences, differences in conditions and gaps across the processed papers,
 and the questions an answer proposes from cited evidence.
 
-Finding opportunities across papers (the opportunities page, opportunities.* methods):
-  facts.py     a fact sheet per processed paper, from its card and chunks in the library
-  finder.py    papers grouped, one model request per group, each opportunity checked against the facts
-  runs.py      the run (research runtime), the ledger of opportunities found and what the user did
-               with them, and the tensions the weekly report lists
-  groups.py    comparison groups: the papers the user chose to search among, and files picked from
-               disk on their way through the inbox
+  facts.py     a fact sheet per processed paper, from its card and chunks in the library (paper reading and
+               research fields use its parts)
+  runs.py      the ledger of the opportunities found before 3.00, which took out finding them across papers,
+               and the tensions the weekly report lists from it
 
 Research Q&A uses research_opportunities.py and imports core.py for CONCEPT_ORDER, which lives in
 canonical.py together with the hashing shared with the verifier

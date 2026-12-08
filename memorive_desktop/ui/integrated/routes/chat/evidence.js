@@ -1,10 +1,10 @@
 /* The research Q&A page's evidence panel, shown in the window frame's right panel: an answer's evidence and
-   where it sits in its source, the context sent with a question, the tension check, and opening and closing the
+   where it sits in its source, the context sent with a question, and opening and closing the
    panel. Part of Memorive.chatPage (base.js). */
 (() => {
   'use strict';
   const chat=Memorive.chatPage,
-    {q,t,create,call,selected,citedTitle,fail,button,dialog,chatShell}=chat;
+    {q,t,create,call,selected,citedTitle,fail,button,chatShell}=chat;
   function renderEvidence(){
     const target=q('#memo-evidence-list');
     target.replaceChildren();
@@ -79,18 +79,6 @@
   }
   // The ticked evidence; with none ticked, all evidence of the last answer.
   const chosenEvidence=()=>selected.size?[...selected]:chat.lastEvidence.map(r=>r.id);
-  async function tension(){
-    const ids=chosenEvidence();
-    const pack=await call('memo.prepare_tension',{project:chat.project,evidence_ids:ids});
-    const view=dialog('张力分析准备');
-    view.body.append(create('p','先核对研究对象、方法、指标和边界条件，再判断结论是否存在真实矛盾。'),create('pre',pack.comparison_facets.join(' · ')));
-    for(const r of pack.evidence)view.body.append(create('h4',r.title),create('pre',r.text));
-    view.footer.append(button('交给 Agent 分析',()=>{
-      q('#memo-question').value='比较这些研究的张力与可比性，引用证据，说明条件差异及局限。';
-      view.d.close();
-      return chat.handoff();
-    },'primary-button'));
-  }
   // At NARROW_WIDTH or less the conversation list and the evidence panel do not fit side by side (the frame
   // narrows its panels at the same width, @media(max-width:1180px) in shared/route-base.css): with both open,
   // the list closes. Run when the evidence panel opens, by the button or by the window frame, and when the
@@ -129,5 +117,5 @@
     if(tab==='versions')void chat.renderVersions().catch(err=>fail(err,'#memo-evidence-status'));
   }
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.32});};
-  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,contextDetails,chosenEvidence,tension,NARROW_WIDTH,onePanelWhenNarrow,closeEvidence,showEvidencePanel,setEvidenceOpen});
+  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,contextDetails,chosenEvidence,NARROW_WIDTH,onePanelWhenNarrow,closeEvidence,showEvidencePanel,setEvidenceOpen});
 })();

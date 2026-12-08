@@ -1,30 +1,19 @@
-"""PublicMetadataHttpTransport: HTTPS GETs without credentials or redirects to the built-in public
-sources (OpenRouter, LMArena, LiveBench, Epoch AI, ECB), with rate-limit back-off; apart from the
-model and API transports. Shared HTTP helpers are in platform/public_http.py.
+"""PublicMetadataHttpTransport: HTTPS GETs without credentials or redirects to the ECB reference-rate
+file (external_sources.py), with rate-limit back-off; apart from the model and API transports. Shared
+HTTP helpers are in platform/public_http.py. On Windows the request goes through curl and Schannel so
+the operating system's certificate store applies.
 """
 from datetime import datetime, timezone
 import os
 import ipaddress
 import socket
-import re
 import subprocess
 import time
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
-from memorive.models.validation.transport import UrllibHttpTransport, _NoRedirect
-from memorive.platform.tls import PUBLIC_ROOTS_SHA256, public_metadata_context
+from memorive.models.validation.transport import UrllibHttpTransport
 from memorive.platform.public_http import MetadataResponse, curl_path
+from memorive.desktop.settings.ecb_rates import ECB_ENDPOINT
 
-ECB_ENDPOINT = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
-# LiveBench publishes its tables in the repository of its site. The former data repository
-# (LiveBench/new-livebench, release list in src/lib/constants.js) was removed in November 2026;
-# the site repository has the same public/ files and lists the releases in src/App.js.
-LIVEBENCH_REPOSITORY = 'LiveBench/livebench.github.io'
-LIVEBENCH_RELEASE_FILE = 'src/App.js'
-_LIVEBENCH_BASE = 'https://raw.githubusercontent.com/' + LIVEBENCH_REPOSITORY + '/main/'
-LIVEBENCH_GITHUB_API = 'https://api.github.com/repos/' + LIVEBENCH_REPOSITORY
-GITHUB_API_VERSION = '2026-03-10'
 
 
 def metadata_rate_limit(response, *, now=None):
@@ -51,30 +40,10 @@ def metadata_rate_limit(response, *, now=None):
     }
 
 
-def is_livebench_github_metadata(url):
-    return url == LIVEBENCH_GITHUB_API + '/commits/main' or bool(re.fullmatch(
-        re.escape(LIVEBENCH_GITHUB_API) + r'/contents/(?:' + re.escape(LIVEBENCH_RELEASE_FILE) + r'|public/categories_\d{4}_\d{2}_\d{2}\.json|public/table_\d{4}_\d{2}_\d{2}\.csv)\?ref=[0-9a-f]{40}', url))
-
-def is_builtin_public_metadata(url):
-    from memorive.desktop.settings.reference_pricing import is_endpoint_url
-    if is_endpoint_url(url):
-        return True
-    if is_livebench_github_metadata(url):
-        return True
-    from memorive.desktop.settings.lmarena_reference import is_page_url as is_lmarena_page
-    if is_lmarena_page(url):
-        return True
-    if url in {'https://epoch.ai/data/benchmark_data.zip', 'https://openrouter.ai/api/v1/models',
-               _LIVEBENCH_BASE + LIVEBENCH_RELEASE_FILE}:
-        return True
-    return bool(re.fullmatch(re.escape(_LIVEBENCH_BASE) +
-        r'public/(?:categories_\d{4}_\d{2}_\d{2}\.json|table_\d{4}_\d{2}_\d{2}\.csv)', url))
-
-
 class PublicMetadataHttpTransport(UrllibHttpTransport):
     @staticmethod
     def owns_public_route(url):
-        return is_builtin_public_metadata(url) or url == ECB_ENDPOINT
+        return url == ECB_ENDPOINT
 
     def _public_route(self, url, mode, address):
         if not self.owns_public_route(url):
@@ -100,59 +69,7 @@ class PublicMetadataHttpTransport(UrllibHttpTransport):
             return '', 'PINNED_HTTPS_TUN_FAKE_IP'
         return '', 'PUBLIC_DNS_DIRECT'
 
-    def _public_request(self, **kwargs):
-        if kwargs['method'] != 'GET' or kwargs.get('body') is not None:
-            raise ValueError('EXTERNAL_METADATA_PUBLIC_GET_REQUIRED')
-        headers = kwargs.get('headers', {})
-        for name, value in headers.items():
-            if name.lower() == 'x-github-api-version' and is_livebench_github_metadata(kwargs['url']):
-                if value != GITHUB_API_VERSION:
-                    raise ValueError('EXTERNAL_METADATA_API_VERSION_INVALID')
-                continue
-            if name.lower() not in {'accept', 'user-agent'}:
-                raise ValueError('EXTERNAL_METADATA_PUBLIC_CREDENTIAL_FORBIDDEN')
-            if not isinstance(value, str) or '\r' in value or '\n' in value:
-                raise ValueError('EXTERNAL_METADATA_HEADER_INVALID')
-        limit = kwargs.get('max_response_bytes')
-        if limit is not None and (type(limit) is not int or limit <= 0):
-            raise ValueError('API_RESPONSE_LIMIT_INVALID')
-        mode = kwargs['proxy_mode']
-        address, route = self._public_route(kwargs['url'], mode, kwargs['proxy_address'])
-        # Resolve the route once: no second SYSTEM lookup / bypass decision may
-        # silently convert the validated CONNECT request into a direct request.
-        opener = build_opener(ProxyHandler({}), _NoRedirect(), HTTPSHandler(context=public_metadata_context()))
-        request = Request(kwargs['url'], headers=dict(headers), method='GET')
-        if address:
-            parts = urlsplit(address)
-            request.add_unredirected_header('Host', urlsplit(kwargs['url']).netloc)
-            request.set_proxy(parts.netloc, parts.scheme)
-        evidence = {'id': 'OPENSSL_OS_AND_MOZILLA_PUBLIC_ROOTS', 'tls_verified': True,
-            'hostname_verified': True, 'redirects_followed': False, 'proxy_mode': mode,
-            'destination_policy': route, 'proxy_used': bool(address),
-            'public_roots_sha256': PUBLIC_ROOTS_SHA256, 'public_roots_version': 'certifi 2026.6.17'}
-        def response_value(response, status):
-            payload = response.read() if limit is None else response.read(limit + 1)
-            if limit is not None and len(payload) > limit:
-                raise ValueError('EXTERNAL_RESPONSE_ENVELOPE_EXCEEDED')
-            details = dict(evidence)
-            if is_livebench_github_metadata(kwargs['url']):
-                safe_headers = {}
-                for key in ('X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', 'Retry-After', 'X-GitHub-Api-Version-Selected'):
-                    value = getattr(response, 'headers', {}).get(key)
-                    if isinstance(value, str) and re.fullmatch(r'[0-9-]+', value):
-                        safe_headers[key.lower()] = value
-                details.update(api_version=GITHUB_API_VERSION, response_headers=safe_headers)
-            return MetadataResponse(status, payload, details)
-        try:
-            with opener.open(request, timeout=kwargs['timeout_seconds']) as response:
-                return response_value(response, int(response.status))
-        except HTTPError as error:
-            with error:
-                return response_value(error, int(error.code))
-
     def request(self, **kwargs):
-        if is_builtin_public_metadata(kwargs['url']):
-            return self._public_request(**kwargs)
         if os.name != "nt" or kwargs["url"] != ECB_ENDPOINT:
             return super().request(**kwargs)
         if kwargs["method"] != "GET" or kwargs.get("body") is not None:

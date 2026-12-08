@@ -317,7 +317,7 @@ Memorive-PDFは別のプログラムである（AGPL、PyMuPDF）。本体はそ
 
 ## 5 新しい資料と知見の発見
 
-3.00プレビュー版から、画面には研究の機会、文献の発見、AIの最新動向の入口がない。定期レポートはそのまま使える。コードと既存の結果は残っており、以下はコードに沿って書く。
+3.00プレビュー版から、画面には研究の機会、文献の発見、AIの最新動向の入口がない。定期レポートはそのまま使える。文献の発見とAIの最新動向のコード、既存の結果は残っており、以下はコードに沿って書く。研究の機会を探すコードは3.00で削除した。5.1は以前のバージョンの方法を記す。
 
 研究ランタイム（`memorive/research/runtime.py`）は4種類の実行を1件ずつ処理する。実行ごとに`research/runs/<id>/`を作り、`request.json`、`state.json`、`result.json`、`result.md`を保存する。完了後に資料ライブラリに登録して通知を送る。段階は`QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。配信に失敗したときは配信だけを修復し、検索とモデル呼び出しはやり直さない。
 
@@ -330,6 +330,8 @@ Memorive-PDFは別のプログラムである（AGPL、PyMuPDF）。本体はそ
 | 一部失敗 | 他のグループは続行、`PARTIAL` | 受信済みのものは残す | 逃した期間は次回補う | リンク確認に失敗したら公開しない |
 
 ### 5.1 研究の機会
+
+3.00から研究の機会は探さない。以前のバージョンが書いた台帳`research/opportunities.json`は引き続き読み込み、週報がその中のソース間の食い違いを挙げる（`opportunities/runs.py`）。以下は以前のバージョンの方法である。
 
 1. 各論文のCardとチャンクから事実表（`facts.py`）を作る。研究課題、対象、方法、比較条件、数値（指標、値、単位、標本、統計量）、結果、結論、適用範囲、限界、今後の展望を含む。事実IDの`P{論文}.{項目}`にはCardの項目、`chunk_id`、ページ番号、引用をひも付ける。Cardの記載だけを使い、推論で補わない。
 2. 課題、対象、方法、`key_data`の語の重複で最大12本ずつにまとめる。または人が選んだ比較グループだけを使う（受け入れ済みが2本以上）。
@@ -444,13 +446,11 @@ API中継サービスはインターフェース形式とHTTPSアドレスで指
 
 `task_scheduler/categories.sqlite3`に先着順の待機列を一つ持つ。ウィンドウ、サービス、Agentの各プロセスで共用する。文献処理、質問応答、精製、研究の機会、レポート、近況、試験、検証をそれぞれ1種とし、同時に動くのは1種だけである。文献処理に限り、複数の処理列がその枠を共用できる。各行にはプロセスIDと起動時刻を持たせ、終了やIDの再利用時に消す。入れ子の呼び出しは再度並ばない。CLIには別の実行制限があり、実行ファイルのハッシュと任意のアカウントグループで排他する。同じツールは同時に1つ、全体で9つまでである。このため、文献処理中の質問は待機する。
 
-### 7.7 モデルランキング
+### 7.7 為替レート
 
-3.00プレビュー版から、画面にモデルランキングのページはない。コードは残っており、以下はコードに沿って書く。
+3.00からモデルランキングはなく、モデルの評価と価格カタログも取得しない。週に一度、欧州中央銀行の参照レートだけを固定アドレスからキーなしで取得する（`external_sources.py`、`ecb_rates.py`）。下部の使用量パネルはこれで米ドルの価格を人民元と日本円に換算する。使えるレートがないときは元の通貨で表示し、換算できないことを示す。設定にある残り三つの外部ソースの枠は残り、読み込み、検証、書き出し、取り込みもこれまでどおりだが、取得はしない。
 
-評価はEpoch AIとLMArena、価格はOpenRouter、models.dev、LiteLLM、為替は欧州中央銀行から取得する。固定アドレスを使い、キーは付けない。モデル名を提供元、基礎モデル、推論レベルに分け、ソース間で同一モデルを対応付ける。各ソース内で百分位に換算して重み付けする。欠けたソースは0点とせず、取得できたものだけで再正規化する。LMArenaに同一モデルの複数段階がある場合は最高値を使う。Epochだけに掲載され、価格のないモデルはランキングに入れない。
-
-**コードとテスト。** `memorive/models/`、`memorive/desktop/settings/`。`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_lmarena.py`、`tests/test_leaderboard_*.py`。
+**コードとテスト。** `memorive/models/`、`memorive/desktop/settings/`。`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_exchange_rates.py`。
 
 ## 8 モデル試験
 
@@ -874,7 +874,6 @@ APIの版は`1.0.0`。スキーマは`integrations/developer/api-v1.schema.json`
 
 | 内容 | 出典 |
 |---|---|
-| モデルスコア | Epoch AI、LMArena |
 | モデル価格 | OpenRouter、models.dev、LiteLLMの公開カタログ |
 | 為替 | 欧州中央銀行 |
 | 書誌とメタデータ | arXiv、Crossrefの公開API。Web of Scienceは各自の認証情報が必要。「設定」→「外部データソース」に掲載 |

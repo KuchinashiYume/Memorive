@@ -1,5 +1,6 @@
-/* AI updates: the pane that shows an update with its sources, its settings and the actions on its tasks. Publishes
-   Memorive.researchHome (named after the home page that once shared this file), used by shared/research.js. */
+/* AI updates made before 3.00, which no longer starts new ones: an update's result with its sources, and the
+   actions on its task. Publishes Memorive.researchHome (named after the home page that once shared this file), used
+   by shared/research.js. */
 (()=>{
  'use strict';
  if(Memorive.researchHome)return;
@@ -58,41 +59,6 @@
    if(actionIcons[text])setIcon(n,text,actionIcons[text]);
    return n;
  };
- const app=()=>Memorive.app,route=()=>app()?.inspect().active_route;
- const active=s=>['QUEUED','RUNNING'].includes(s?.status);
- const labels={QUEUED:'等待中',RUNNING:'进行中',SUCCEEDED:'已完成',PARTIAL:'部分完成',FAILED:'未完成',CANCELLED:'已取消',INTERRUPTED:'已中断'};
- const errors={AI_MODEL_REQUIRED:'请先选择可用的问答或 AI 近况模型',AI_MODEL_UNAVAILABLE:'所选模型当前不可用',AI_SOURCE_REQUIRED:'请先在外部数据来源中选择资讯来源',AI_RANGE_INVALID:'请选择有效的起止日期，结束日期不能晚于今天',AI_ALL_SOURCES_FAILED:'资讯来源读取失败，请检查网络后重试',AI_NO_DATED_MATERIALS:'所选范围没有足够的带日期材料；未调用模型',AI_REPORT_CITATION_INVALID:'引用未通过核对，本次内容未发布',AI_REPORT_MODEL_URL_FORBIDDEN:'来源链接未通过核对，本次内容未发布',CHAT_MODEL_EXECUTION_FAILED:'模型执行未完成，原有报告仍可阅读',RESEARCH_ALREADY_RUNNING:'已有研究任务正在运行',AI_SETTINGS_REVISION_CONFLICT:'设置已变化，请重新载入',RESEARCH_DIRECTION_NOT_FOUND:'研究方向已变化，请重新选择',RESEARCH_SOURCE_REQUIRED:'请先设置文献来源'};
- const message=e=>errors[e?.message]||errors[e?.error_code]||'操作未完成，请查看任务记录后重试';
- let pane=null,paneOrigin=null,paneTimer=null,paneEpoch=0,paneState=null,paneRun=null;
- function closeAI(restore=true){
-  clearTimeout(paneTimer);
-  paneEpoch++;
-  const previous=pane;
-  pane=null;
-  previous?.remove();
-  Memorive.leaderboard?.closeAI();
-  if(restore&&paneOrigin?.isConnected)paneOrigin.focus();
- }
- function openShell(origin){
-  Memorive.research?.close();
-  closeAI(false);
-  paneOrigin=origin||document.activeElement;
-  pane=el('section',null,'memo-research-ai-pane');
-  attr(pane,'aria-label','AI 近况');
-  const head=el('header',null,'desktop-research-head'),back=btn('‹',()=>closeAI(),'icon-button memo-research-back');
-  attr(back,'aria-label','返回');
-  attr(back,'title','返回');
-  head.append(back,el('h3','AI 近况'));
-  const body=el('div',null,'desktop-research-body');
-  pane.append(head,body);
-  Memorive.leaderboard.openAI(pane,()=>closeAI(false));
-  back.focus();
-  pane.addEventListener('keydown',e=>{if(e.key==='Escape'){
-    e.stopPropagation();
-    closeAI();
-  }});
-  return body;
- }
  // A source that could not be opened: said beside its link.
  function notOpened(link){
   if(link.nextElementSibling?.matches('[data-not-opened]'))return;
@@ -138,215 +104,6 @@
   statement(result.trend);
   if(result.source_failures?.length)body.append(el('p','部分来源读取失败，本次仅依据已取得的材料。','desktop-research-muted'));
  }
- function renderAI(body){
-  if(!paneState||!body.isConnected)return;
-  body.replaceChildren();
-  const state=paneState;
-  const controls=el('div',null,'memo-research-ai-controls'),rangeWindow=state.effective_window||state.default_window;
-  const range=el('p',rangeWindow.start+' — '+rangeWindow.end,'desktop-research-muted');
-  const run=paneRun||state.active_run||state.runs[0],
-    running=active(run),
-    actions=el('div',null,'desktop-research-actions');
-  const generate=btn(state.latest?'更新':'生成',async()=>{
-    generate.disabled=true;
-    try{
-      paneRun=await api('ai.generate',{request_id:'ai-ui-'+crypto.randomUUID(),refresh:!!state.latest});
-      await refreshAI(body);
-    }catch(e){paint(status,message(e));}finally{generate.disabled=running;}
-  } ,'primary-button');
-  generate.disabled=running||!state.effective_model||!state.config.sources.length;
-  actions.append(generate);
-  const unavailable=!state.effective_model?'请在研究问答与连接的模型设置中选择可用模型':!state.config.sources.length?'请在外部数据来源中选择 AI 近况来源':'';
-  const status=el('p',run?(labels[run.status]||run.status)+(run.error_code?' · '+(errors[run.error_code]||'请查看任务记录'):''):unavailable,'desktop-research-status');
-  status.setAttribute('role','status');
-  status.hidden=!status.textContent;
-  if(run){
-    actions.append(btn('查看任务',()=>{
-      closeAI(false);
-      return Memorive.research.openTask(run.run_id);
-    }));
-   if(running)actions.append(btn('取消',async()=>{
-     await api('ai.cancel',{run_id:run.run_id});
-     status.hidden=false;
-     paint(status,'正在取消');
-   }));
-   else if(['FAILED','INTERRUPTED','PARTIAL'].includes(run.status))actions.append(btn('重试未完成步骤',async e=>{
-     e.currentTarget.disabled=true;
-     try{
-       paneRun=await api('ai.retry',{run_id:run.run_id,request_id:'ai-retry-'+crypto.randomUUID()});
-       await refreshAI(body);
-     }catch(err){
-       status.hidden=false;
-       paint(status,message(err));
-       e.currentTarget.disabled=false;
-     }
-   }));
-  }
-  controls.append(range,actions,status);
-  body.append(controls);
-  const latest=run?.result?run:state.latest;
-  if(latest?.result){
-    body.append(el('h4',latest.title));
-    showSources(body,latest.result,latest.reused_run_id||latest.run_id);
-    body.append(btn('在资料库查看',()=>{
-      closeAI(false);
-      return Memorive.research.openResult(latest.reused_run_id||latest.run_id);
-    }));
-  }
- }
- async function refreshAI(body){
-  clearTimeout(paneTimer);
-  const epoch=paneEpoch;
-  const fresh=await api('ai.state');
-  if(epoch!==paneEpoch||!body.isConnected)return;
-  paneState=fresh;
-  if(paneRun)paneRun=await api('ai.get',{run_id:paneRun.run_id});
-  if(epoch!==paneEpoch||!body.isConnected)return;
-  renderAI(body);
-  if(active(paneRun||fresh.active_run))paneTimer=setTimeout(()=>refreshAI(body).catch(()=>{}),1500);
- }
- async function openAI(origin){
-   if(route()!=='leaderboard'){
-     app().activate('leaderboard');
-     origin=document.getElementById('memo-ai-leaderboard');
-   }
-   const body=openShell(origin);
-   body.append(el('p','正在读取…'));
-   try{await refreshAI(body);}catch(e){if(body.isConnected)body.replaceChildren(el('p',message(e)));}
- }
- let saved=null,draft=null,settingsLoading=null,picker=null;
- const dirty=()=>!!saved&&JSON.stringify(saved.config)!==JSON.stringify(draft);
- const sync=()=>Memorive.settingsBridge?.syncSaveState();
- function renderSettings(){
-  if(!saved)return;
-  const options=[{profileRef:'',model:t('继承问答模型'),state:saved.effective_model?'green':'yellow',note:saved.effective_model?.display_name||''},...saved.model_options.map(o=>Memorive.words.modelOption(o,t))];
-  picker?.render(options,draft.profile_ref||'');
-  const mode=document.getElementById('memo-ai-range-mode');
-  if(mode){
-    mode.value=draft.range_mode;
-    const custom=draft.range_mode==='custom';
-    document.getElementById('memo-ai-date-fields').hidden=!custom;
-    for(const key of ['start','end']){
-      const input=document.getElementById('memo-ai-range-'+key);
-      input.value=draft['range_'+key]||saved.default_window[key];
-      input.max=saved.default_window.end;
-    }
-    document.getElementById('memo-ai-focus').value=draft.focus||'';
-  }
-  const list=document.getElementById('memo-ai-sources');
-  list.replaceChildren();
-  for(const source of saved.sources){
-    const row=el('label',null,'switch-row'),copy=el('span',null,'switch-copy'),check=el('input',null,'switch memo-settings-toggle');
-    check.type='checkbox';
-    check.setAttribute('role','switch');
-    check.checked=draft.sources.includes(source.id);
-    copy.append(el('strong',source.label));
-    check.onchange=()=>{
-      draft.sources=check.checked?[...draft.sources,source.id]:draft.sources.filter(id=>id!==source.id);
-      sync();
-    };
-    row.append(copy,check);
-    list.append(row);
-  }
- }
- async function loadSettings(force=false){
-   if(settingsLoading)return settingsLoading;
-   if(dirty()&&!force)return;
-   settingsLoading=(async()=>{
-     try{
-       saved=await api('ai.config_get');
-       draft=structuredClone(saved.config);
-       renderSettings();
-       sync();
-     }finally{settingsLoading=null;}
-   })();
-   return settingsLoading;
- }
- function initSettings(){
-  const host=document.querySelector('#memo-settings-models .desktop-settings-form-stack');
-  if(!host)return;
-  const box=el('div',null,'desktop-settings-model-setting'),
-    heading=el('span','AI 近况模型','desktop-settings-model-heading');
-  heading.id='memo-ai-model-heading';
-  heading.tabIndex=-1;
-  const choice=el('div',null,'desktop-settings-model-choice'),
-    dot=el('span',null,'status-dot yellow'),
-    name=el('strong','—'),
-    adjust=btn('调整',()=>{},'soft-button'),
-    menu=el('div',null,'desktop-settings-model-menu');
-  menu.id='memo-ai-model-menu';
-  menu.setAttribute('role','menu');
-  menu.dataset.open='false';
-  attr(adjust,'aria-label','调整 AI 近况模型');
-  attr(adjust,'data-desktop-tip','调整');
-  adjust.setAttribute('aria-haspopup','menu');
-  adjust.setAttribute('aria-controls',menu.id);
-  choice.append(dot,name,adjust);
-  box.append(heading,choice,menu);
-  host.children[0].after(box);
-  picker=Memorive.modelPicker.bind({button:adjust,menu,label:name,dot,onSelect:o=>{
-    draft.profile_ref=o.profileRef||null;
-    renderSettings();
-    sync();
-  }});
-  const detail=el('div',null,'desktop-settings-form-group');
-  detail.id='memo-ai-range-settings';
-  const modeLabel=el('label','日期范围','field-label'),mode=el('select',null,'select');
-  mode.id='memo-ai-range-mode';
-  for(const [value,name] of [['7','过去 7 天'],['30','过去 30 天'],['custom','自定义日期']]){
-    const option=el('option',name);
-    option.value=value;
-    mode.append(option);
-  }
-  modeLabel.append(mode);
-  const dateFields=el('div',null,'memo-research-ai-dates');
-  dateFields.id='memo-ai-date-fields';
-  for(const [key,name] of [['start','开始日期'],['end','结束日期']]){
-    const label=el('label',name,'field-label'),input=el('input',null,'field');
-    input.type='date';
-    input.id='memo-ai-range-'+key;
-    input.onchange=()=>{
-      if(!draft)return;
-      draft['range_'+key]=input.value;
-      sync();
-    };
-    label.append(input);
-    dateFields.append(label);
-  }
-  mode.onchange=()=>{
-    if(!draft)return;
-    draft.range_mode=mode.value;
-    draft.range_start=mode.value==='custom'?(draft.range_start||saved.default_window.start):null;
-    draft.range_end=mode.value==='custom'?(draft.range_end||saved.default_window.end):null;
-    renderSettings();
-    sync();
-  };
-  const focusLabel=el('label','关注点（可选）','field-label'),focus=el('input',null,'field');
-  focus.id='memo-ai-focus';
-  focus.maxLength=500;
-  focus.oninput=()=>{if(draft){
-    draft.focus=focus.value;
-    sync();
-  }};
-  focusLabel.append(focus);
-  detail.append(el('span','AI 近况范围','field-label'),modeLabel,dateFields,focusLabel);
-  box.after(detail);
-  const panel=document.querySelector('#desktop-settings-preview [data-panel="external-data"]'),
-    sourceBox=el('div',null,'desktop-settings-form-stack memo-ai-source-box'),
-    group=el('section',null,'desktop-settings-source-group'),list=el('div');
-  list.id='memo-ai-sources';
-  group.append(el('h4','AI 近况'),list);
-  sourceBox.append(group);
-  panel.append(sourceBox);
-  Memorive.settingsBridge.registerSaveParticipant('ai-briefing',{isDirty:dirty,validate:()=>!dirty()||((draft.profile_ref===null||saved.model_options.some(o=>o.profile_ref===draft.profile_ref&&o.eligible))&&(draft.range_mode!=='custom'||!!draft.range_start&&!!draft.range_end&&draft.range_start<=draft.range_end&&draft.range_end<=saved.default_window.end)),save:async()=>{
-    saved=await api('ai.config_save',{config:draft,expected_revision:saved.revision});
-    draft=structuredClone(saved.config);
-    renderSettings();
-    sync();
-  },discard:()=>loadSettings(true),afterUnlock:renderSettings});
-  window.addEventListener('desktop:settings-category-changed',e=>{if(['research-workspace','external-data'].includes(e.detail.category))loadSettings().catch(()=>{});});
-  window.addEventListener('desktop:external-sources-changed',()=>loadSettings().catch(()=>{}));
- }
  function taskActions(run,binding,container){
   if(binding.result_locator)container.append(btn('查看结果',()=>Memorive.research.openResult(run)));
   if(['QUEUED','RUNNING'].includes(binding.source_status))container.append(btn('取消生成',async e=>{
@@ -354,18 +111,12 @@
     await api('ai.cancel',{run_id:run});
   }));
  }
- window.addEventListener('desktop-integrated-route',()=>closeAI(false));
- window.addEventListener('desktop:research-published',()=>{
-   if(pane)refreshAI(pane.querySelector('.desktop-research-body')).catch(()=>{});
- });
- Memorive.researchHome=Object.freeze({openAI,closeAI,taskActions,renderAIResult:showSources,loadSettings,inspect:()=>({ai_open:!!pane,ai_run_id:paneRun?.run_id,settings_dirty:dirty()})});
+ Memorive.researchHome=Object.freeze({taskActions,renderAIResult:showSources});
  new MutationObserver(()=>{
    for(const [n,s] of localized){if(n.isConnected)paint(n,s);else localized.delete(n);}
    for(const [n,values] of localizedAttrs){
      if(n.isConnected){for(const [key,s] of Object.entries(values))n.setAttribute(key,t(s));}else localizedAttrs.delete(n);
    }
-   if(saved)renderSettings();
-   if(paneState&&pane)renderAI(pane.querySelector('.desktop-research-body'));
  }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 })();
 

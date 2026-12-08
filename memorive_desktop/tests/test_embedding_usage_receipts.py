@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from memorive.desktop.accounting.product_controller import AccountingProductController
 from memorive.models.validation import embeddings
 from memorive.models.validation.runner import LiveModelValidationRunner
-from tests.test_accounting_integration import LocalModels, _leaderboard, _settings, _write
+from tests.test_accounting_integration import LocalModels, _rates, _settings, _write
 
 
 def test_local_embedding_receipt_counts_input_without_generated_tokens(tmp_path, monkeypatch):
@@ -53,7 +53,7 @@ def test_accounting_recovers_missing_embedding_usage_without_adding_requests(tmp
     _write(ledger / "transport/unreadable-usage.post.json", {"execution_id": "older", "http_method": "POST",
            "token_usage": "unknown"})
     controller = AccountingProductController(settings_provider=_settings, local_model_registry=LocalModels(),
-        leaderboard_provider=_leaderboard, exam_root=exam, core_root=tmp_path / "core")
+        rates_provider=_rates, exam_root=exam, core_root=tmp_path / "core")
     projection = controller.call("accounting.get_projection_v3", {
         "scope": "ALL", "current_job_id": None, "time_range": "7D", "model_profile_ref": "ALL",
         "preferred_currency": "USD", "group_by": "MODEL_PROFILE"})
