@@ -25,19 +25,29 @@
     host.append(f.wrap);
     return f.input;
   }
+  // Three levels of type: the title, then the conclusion in body text, then its scope and limits and, quieter still,
+  // why it says so and who decided (small text, the three sizes of typography.css).
   function proposalBody(p){
-    return [create('h4',p.title),create('p',p.claim),...KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>create('p',t(label)+' · '+p[key])),
-      ...whyBody(p)];
+    const notes=KNOWLEDGE_FIELDS.slice(2).map(([key,label])=>{
+      const line=create('p',null,'memo-knowledge-note');
+      line.append(create('span',t(label),'memo-knowledge-label'),' · '+p[key]);
+      return line;
+    });
+    return [create('h4',p.title),create('p',p.claim,'memo-knowledge-claim'),...notes,...whyBody(p)];
   }
   // The reason given for a version, or that none was; the Agent that proposed it; the person's decisions on it, each
   // with its time and reason.
   function whyBody(p){
-    const reason=create('p');
+    const reason=create('p',null,'memo-knowledge-caption');
     reason.append(said('span','chat.knowledge.reason'),' · ',p.reason?p.reason:said('span','chat.knowledge.reason.none'));
     const lines=[reason];
-    if(p.proposer?.as==='agent')lines.push(said('p','chat.knowledge.proposed_by',{name:p.proposer.name||'Agent'}));
+    if(p.proposer?.as==='agent'){
+      const by=said('p','chat.knowledge.proposed_by',{name:p.proposer.name||'Agent'});
+      by.className='memo-knowledge-caption';
+      lines.push(by);
+    }
     for(const d of p.judgments||[]){
-      const line=create('p');
+      const line=create('p',null,'memo-knowledge-caption');
       line.append(said('span','chat.knowledge.'+d.decision),' · '+Memorive.i18n.dateTime(d.at)+(d.reason?' · '+d.reason:''));
       lines.push(line);
     }

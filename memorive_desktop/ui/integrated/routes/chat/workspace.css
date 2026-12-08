@@ -45,6 +45,13 @@
 .memo-dialog textarea{width:100%;min-height:80px;box-sizing:border-box}.memo-dialog .field-label{display:flex;flex-direction:column;gap:6px}
 .memo-dialog footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .memo-review{padding:14px;border:1px solid var(--desktop-selection-border);border-radius:9px}.memo-review h4{margin:0 0 8px}.memo-review p{white-space:pre-wrap}
+/* A knowledge entry in three levels (knowledge.js proposalBody): title, conclusion, then scope and limits (label in grey) and, all in
+   grey, the reason, the proposer and the decisions. */
+:is(.memo-review,.memo-knowledge-result) .memo-knowledge-claim{margin:0 0 10px}
+:is(.memo-review,.memo-knowledge-result) .memo-knowledge-note{margin:4px 0}
+:is(.memo-review,.memo-knowledge-result) .memo-knowledge-label{color:var(--desktop-text-secondary,#6E675E)}
+:is(.memo-review,.memo-knowledge-result) .memo-knowledge-caption{margin:2px 0;color:var(--desktop-text-secondary,#6E675E)}
+:is(.memo-review,.memo-knowledge-result) .memo-knowledge-note+.memo-knowledge-caption{margin-top:10px}
 .memo-quiet-button{border:0;background:transparent;color:#95603E;font:inherit;font-size:var(--memo-size-small);cursor:pointer;padding:3px}
 .memo-knowledge-editor{display:flex;flex-direction:column;gap:18px;margin-top:16px;min-width:0}
 .memo-knowledge-editor .field-label{display:flex;flex-direction:column;gap:8px;line-height:1.5;margin:0}
