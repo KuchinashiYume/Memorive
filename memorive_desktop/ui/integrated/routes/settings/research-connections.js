@@ -36,14 +36,14 @@
    e.dataset.error=String(bad);
  }
  function error(e){
-   const code=String(e.message||e),errors={CONNECTION_NAME_REQUIRED:'请填写连接名称',CONNECTION_ROOT_INVALID:'请选择资料文件夹',CONNECTOR_SELECTION_REQUIRED:'请选择需要导入的资料',REVISION_CONFLICT:'连接已变化，请重新打开编辑',CONNECTION_CHANGED_REPREVIEW:'连接已变化，请重新预览资料',PREVIEW_CONFLICT:'这批资料已经处理过，请刷新',PREVIEW_SELECTION_INVALID:'请至少勾选一份',VAULT_NOT_OPENED:'这个文件夹还没有用 Obsidian 打开过',COMPANION_FILE_MISSING:'没有找到插件安装文件'};
+   const code=String(e.message||e),errors={CONNECTION_NAME_REQUIRED:'请填写连接名称',CONNECTION_ROOT_INVALID:'请选择资料文件夹',CONNECTOR_SELECTION_REQUIRED:'请选择需要导入的资料',REVISION_CONFLICT:'连接已变化，请重新打开编辑',CONNECTION_CHANGED_REPREVIEW:'连接已变化，请重新预览资料',PREVIEW_CONFLICT:'这批资料已经处理过，请刷新',PREVIEW_SELECTION_INVALID:'请至少勾选一份',BATCH_PLAN_CHANGED:'处理设置变了，请重新预览',BATCH_CONFLICT:'这批资料已经变了，请重新预览',BATCH_ALREADY_COMMITTED:'这批已经提交过',BATCH_SELECTION_INVALID:'请勾选可以处理的资料',SOURCE_IDS_INVALID:'一次最多选 200 篇',VAULT_NOT_OPENED:'这个文件夹还没有用 Obsidian 打开过',COMPANION_FILE_MISSING:'没有找到插件安装文件'};
    const known=Object.keys(errors).find(k=>code.includes(k));
    notice(known?errors[known]:problem(code),true);
  }
  // Why one paper could not be brought in.
  const problems={ATTACHMENT_MISSING:'文件不在本机，请先下载',SOURCE_TOO_LARGE:'文件超过 24 MB',CONNECTOR_FILE_FORMAT_UNSUPPORTED:'不支持这种文件（可用 PDF、Markdown、TXT）',SOURCE_OUTSIDE_VAULT:'文件不在允许的文件夹里，可在编辑连接里添加附件文件夹',SOURCE_ROOT_UNAVAILABLE:'资料文件夹现在打不开',SOURCE_PRIVATE_DIRECTORY:'这个文件在隐藏的文件夹里',SOURCE_LINK_REJECTED:'不读取指向别处的链接',SOURCE_PDF_UNREADABLE:'PDF 损坏，读不出来',PDF_PASSWORD_REQUIRED:'PDF 有密码',PREVIEW_SOURCE_CHANGED:'文件在预览以后变了，请重新加入',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新'};
  const problem=code=>{const key=Object.keys(problems).find(k=>String(code).includes(k));return key?t(problems[key]):String(code);};
- const icons={'选择材料并预览':'import','插件接入':'code','关闭':'close','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
+ const icons={'选择材料并预览':'import','插件接入':'code','关闭':'close','保存连接':'save','选择文件夹':'folder-open','编辑连接':'edit','查看与导出结果':'preview','以标题提问':'message','查看主线任务':'current-task','交给主线处理':'workflow','处理多篇资料':'workflow','预览处理':'preview','重试未完成资料':'refresh','重试此请求':'refresh','关联本地附件':'file-plus','导入所选资料':'import','导出所选结果':'export','复制配置':'copy','查看并确认':'preview','不加入':'trash','移出项目':'trash','安装到仓库':'import','更新插件':'import','显示安装文件':'folder-open','添加附件文件夹':'file-plus','移除这个文件夹':'cancel'};
  function button(text,fn,cls='soft-button'){
    const kind=icons[text],
      e=make('button',kind?null:t(text),kind?`icon-button desktop-toolbar-icon desktop-toolbar-${kind==='close'?'ghost':'soft'} desktop-action-${kind}`:cls);  // closing is ghost everywhere (ui/LAYOUT.md)
@@ -163,7 +163,7 @@
   }
   detail.append(make('h3',connection.name),make('p',connection.root,'memo-connection-path'));
   const controls=make('div',null,'memo-actions');
-  controls.append(make('span',t(connection.writeback?'允许结果回写':'结果回写未启用'),'memo-connection-badge'),button('编辑连接',()=>edit(connection,()=>q('#memo-connection-detail .memo-actions'))),make('span',t(data.desktop_online?'Memo 已连接':'等待 Memo 处理服务'),'memo-connection-badge'));
+  controls.append(make('span',t(connection.writeback?'允许结果回写':'结果回写未启用'),'memo-connection-badge'),button('编辑连接',()=>edit(connection,()=>q('#memo-connection-detail .memo-actions'))),...connection.enabled&&data.documents.some(d=>d.connection_id===connection.id&&d.state==='active'&&d.path)?[button('处理多篇资料',several)]:[],make('span',t(data.desktop_online?'Memo 已连接':'等待 Memo 处理服务'),'memo-connection-badge'));
   detail.append(controls);
   for(const p of data.previews.filter(p=>p.connection_id===connection.id)){
     const row=make('article',null,'memo-connection-row'),actions=make('div',null,'memo-actions');
@@ -337,11 +337,12 @@
   },'primary-button'));
  }
  const countsText=c=>[['新资料',c.new],['更新',c.updated],['未变化',c.unchanged],['不能加入',c.blocked]].filter(([,n])=>n).map(([k,n])=>t(k)+' '+n).join(' · ');
- /* The papers of a preview: what bringing each in changes, why one cannot be, and a tick for each. more(item): parts added to its row. */
+ /* The papers of a preview: what bringing each in changes, why one cannot be, and a tick for each. more(item): parts added to its
+    row; preview.said, when given, is said beside the tick for all in place of the counts. */
  function review(preview,m,more=()=>[]){
   const checks=new Map(),all=make('label',null,'memo-check'),every=make('input'),list=make('div',null,'memo-connection-preview-list');
   every.type='checkbox';
-  all.append(every,make('span',countsText(preview.counts)));
+  all.append(every,make('span',preview.said||countsText(preview.counts)));
   m.body.replaceChildren(all,list);
   const said=()=>{
     const on=[...checks.values()].filter(c=>!c.disabled);
@@ -390,6 +391,63 @@
      m.d.close();
      await refresh();
    }));
+ }
+ /* Several papers of the connection given to the main line at once: tick them, see what each would take
+    (memo.connection_batch_preview: a card kept as it is, a run under way, what is missing, where its models are and what it may
+    cost at most), then queue the papers ticked that can run (memo.connection_batch_commit), with the plan the main line has now. */
+ const batchStates={reuse:['green','已有卡片，沿用'],running:['blue running','已在处理'],missing:['yellow','缺少条件']},
+   stepNames={'01_DOCUMENT_INGEST':'文献导入','02_CHUNK_EMBEDDING':'生成 chunk 向量嵌入','03_CARD_DISTILL':'卡片提炼','04_CARD_CROSS_CHECK':'卡片交叉检查','07_ANALYSIS':'生成分析结果','08_JUDGMENT_CROSS_CHECK':'判断交叉检查'},
+   lacks={ORIGINAL_OFFLINE:'原文件现在不在本机',ORIGINAL_CHANGED:'来源已变化，请先检查来源更新',DOCUMENT_SOURCE_CHANGED:'来源已变化，请先检查来源更新',ATTACHMENT_REQUIRED:'仅书目信息，请先关联全文',OCR_MODEL_REQUIRED:'扫描页需要文字识别模型',MODEL_NOT_READY:'还没有可用的模型',TASK_FAILED:'上次处理没有完成，可在任务页重试',TASK_CANCELLED:'上次处理已取消，可在任务页重新开始'};
+ const step=id=>t(stepNames[id]||id),
+   money=at=>Object.entries(at).map(([code,n])=>n+' '+(code==='CNY'?'RMB':code)).join(' + '),
+   costText=c=>Object.keys(c.at_most).length?t('最多约')+' '+money(c.at_most)+(c.unknown_steps.length?' · '+t('其余费用未知'):''):t(c.unknown_steps.length?'费用未知':'不产生 API 费用');
+ async function several(){
+   const owner=connection,docs=data.documents.filter(d=>d.connection_id===owner.id&&d.state==='active'&&d.path),
+     m=inlinePanel('处理多篇资料',()=>q('#memo-connection-detail .memo-actions')),
+     chosen=review({said:t('已导入的资料')+' '+docs.length,items:docs.map(d=>({source_id:d.id,title:d.title,path:d.path,change:d.processing?'kept':'new'}))},m);
+   m.foot.append(button('预览处理',async()=>{
+     const ids=chosen();
+     if(!ids.length)throw Error('PREVIEW_SELECTION_INVALID');
+     batchShown(await call('memo.connection_batch_preview',{connection_id:owner.id,source_ids:ids}),m);
+   }));
+ }
+ function batchShown(batch,m){
+   const checks=new Map(),list=make('div',null,'memo-connection-preview-list'),title=id=>data.documents.find(d=>d.id===id)?.title||'';
+   for(const p of batch.papers){
+     const row=make('div',null,'memo-connection-preview-item'),body=make('div');
+     let lead;
+     if(p.status==='ready'){
+       lead=make('input');
+       lead.type='checkbox';
+       lead.checked=true;
+       lead.setAttribute('aria-label',title(p.source_id));
+       checks.set(p.source_id,lead);
+     }else{
+       const [tone,word]=batchStates[p.status];
+       lead=make('span',null,'status-dot '+tone);
+       lead.setAttribute('role','img');
+       lead.setAttribute('aria-label',t(word));
+       lead.dataset.desktopTip=t(word);
+     }
+     body.append(make('strong',title(p.source_id)));
+     for(const x of p.missing||[])body.append(make('small',t(lacks[x.code]||x.code)+(x.step?Memorive.i18n.marks().colon+step(x.step):''),'memo-connection-warning'));
+     if(p.status==='ready')body.append(make('small',[p.models.length?p.models.map(x=>step(x.step)+' → '+(x.where==='auto'?t('另一家的模型，运行时选定'):x.service)).join(' · '):t('全部在本机运行'),costText(p.cost)].join(' · ')));
+     row.append(lead,body);
+     list.append(row);
+   }
+   const c=batch.counts,line=[['可以处理',c.ready],['沿用',c.reuse],['处理中',c.running],['缺少条件',c.missing]].filter(([,n])=>n).map(([k,n])=>t(k)+' '+n);
+   if(Object.keys(batch.cost.at_most).length)line.push(t('合计最多约')+' '+money(batch.cost.at_most));
+   if(batch.cost.papers_unknown)line.push(t('费用未知')+' '+batch.cost.papers_unknown);
+   m.body.replaceChildren(make('p',line.join(' · ')),list);
+   m.foot.replaceChildren(c.ready?button('处理所选资料',async()=>{
+     const ids=[...checks].filter(([,x])=>x.checked).map(([id])=>id);
+     if(!ids.length)throw Error('PREVIEW_SELECTION_INVALID');
+     const r=await call('memo.connection_batch_commit',{batch_id:batch.id,batch_hash:batch.batch_hash,source_ids:ids});
+     m.d.close();
+     selectTab('jobs');
+     await refresh();
+     notice(t('已排队')+' '+r.queued.length+(r.skipped.length?' · '+t('未排队')+' '+r.skipped.length:''));
+   },'primary-button'):make('p',t('没有可以处理的资料'),'memo-status'));
  }
  /* What a companion sent a moment ago is shown at once: the reader has just asked for it there. */
  async function showSent(){

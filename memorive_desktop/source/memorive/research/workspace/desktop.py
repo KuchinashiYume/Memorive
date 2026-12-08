@@ -70,7 +70,8 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     from memorive.research.workspace.library_bridge import bind
     bind(workspace,library)
     from memorive.research.workspace.desktop_connections import bind as bind_connections
-    bind_connections(workspace,library=library,service=service,desktop_call=desktop_call,stage_inbox_paths=stage_inbox_paths)
+    bind_connections(workspace,library=library,service=service,desktop_call=desktop_call,stage_inbox_paths=stage_inbox_paths,
+        local_models=local_models)
     from memorive.research.workspace.library_intake import LibraryIntake
     def job_state(job_id):
         job=service.call('get_job',{'job_id':job_id})

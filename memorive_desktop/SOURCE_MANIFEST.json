@@ -362,8 +362,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "afd7bd0bd2698d7371cc46d6d4c06455b0d1cf6a42da590ce139eac687398265",
-      "bytes": 3164520
+      "sha256": "91b79e7e7c85260b5a26cfd4712a5002cc6b677882a4f6e0c0ee93829780114a",
+      "bytes": 3173098
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -6576,6 +6576,11 @@
       "bytes": 21597
     },
     {
+      "path": "source/memorive/research/workspace/batch_processing.py",
+      "sha256": "1a50a26695cd3fbda77309288377ceccd9a977fef2a21f009bc5fe24811e1559",
+      "bytes": 14409
+    },
+    {
       "path": "source/memorive/research/workspace/bibliography.py",
       "sha256": "8aaec06a63e76ce490d3830b0fdee25259d3c32bd704d62dbfd50a4a37fb3f58",
       "bytes": 7168
@@ -6612,8 +6617,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "06b5fcd08662188067cc69de4a6ca19f47ef9d3d278bb462e9b34cb6a2bf377b",
-      "bytes": 80430
+      "sha256": "62984ef5795281bd4556ae8473297a2855ef244ed7f719b93a47a428f2c8a8f8",
+      "bytes": 81118
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
@@ -6647,13 +6652,13 @@
     },
     {
       "path": "source/memorive/research/workspace/desktop.py",
-      "sha256": "ea644af79d175cb50905cc12ba3ed7088e04175c74944ab2ac96ba793661b681",
-      "bytes": 6617
+      "sha256": "73d66ce320abfb8666f14edd445f905aed694c30d09c2180df5c183f0bae3f37",
+      "bytes": 6653
     },
     {
       "path": "source/memorive/research/workspace/desktop_connections.py",
-      "sha256": "7abf298b79822e8475426f06216bf46e5ea74adf6fd14a3a6538b5c7eeb13429",
-      "bytes": 17898
+      "sha256": "7f8e4391bad9113774904801a43196743e1b82532d6ad90e69e7c772345da94a",
+      "bytes": 19232
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",

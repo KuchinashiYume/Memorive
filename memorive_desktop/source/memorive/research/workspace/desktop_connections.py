@@ -119,10 +119,11 @@ def zotero_version_to_process(workspace, record):
     return None
 
 
-def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
+def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_models=None):
     """Connects the workspace's connections to the desktop: a connected app's document is staged, imported
     and dispatched through the inbox methods; job state comes from the service and results from the
-    library.
+    library. A batch's preview (batch_processing.py) reads the settings and local_models (the local model
+    registry, or None) and the library's card lists.
     """
     from memorive.documents.library import LibraryProductError
     from memorive.documents.storage import external
@@ -252,6 +253,26 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths):
     workspace.connections.processing_retry = retry
     workspace.connections.analysis_submit = analysis_submit
     workspace.connections.processing_bibliography = bibliography
+
+    def plan():
+        """The job shape a task started now freezes, as the service makes it for the inbox (service_main.py
+        workflow_snapshot): configuration only, nothing is read of credentials or sent."""
+        from memorive.desktop.current_task.workflow_mapping import build_core_execution_snapshot
+        state = service.call('settings.get_state', {})
+        recognized = local_models.call('local_models.list', {}).get('recognized_models', []) if local_models else []
+        return build_core_execution_snapshot(state['settings'], settings_revision=state['revision'],
+                                             local_model_profiles=recognized)
+
+    def has_card(sha256):
+        """The library lists a card of this file. A list it cannot read was written for one: the library shows it."""
+        from memorive.documents.library.card_versions import CardVersionDamaged
+        try:
+            return library.card_versions.list_versions(str(sha256)) is not None
+        except (CardVersionDamaged, OSError):
+            return True
+
+    workspace.connections.processing_plan = plan
+    workspace.connections.has_card = has_card
 
     # Actions still running when the desktop stopped did not finish; the user checks before retrying.
     with workspace.store.tx() as db:
