@@ -24,7 +24,7 @@ def start_packaged_listener(workspace):
     from memorive.platform.program_entry import program_file
 
     prefix = event_prefix(workspace)
-    ready = _winapi.CreateEventW(None, True, False, prefix + '.listening')
+    ready = _winapi.CreateEventW(0, True, False, prefix + '.listening')
     try:
         if _winapi.WaitForSingleObject(ready, 0) == _winapi.WAIT_OBJECT_0:
             return

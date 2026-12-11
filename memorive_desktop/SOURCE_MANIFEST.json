@@ -1597,8 +1597,8 @@
     },
     {
       "path": "product/desktop/main_window.py",
-      "sha256": "0b41de7ade4b06e04d41ae18421b9dea75f1b7f1c2666d29ace7269059f2da7a",
-      "bytes": 16467
+      "sha256": "7c178e49e3fef7e60884164e95b20e8f9f02b860ba0bdd0794e4f90f90b90d89",
+      "bytes": 16464
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",
@@ -6632,8 +6632,8 @@
     },
     {
       "path": "source/memorive/research/workspace/evidence_links.py",
-      "sha256": "8cb4ce105336abfab9056ff4ad120ff09c240a73887dfdfeddf79a8b6b7a9174",
-      "bytes": 1647
+      "sha256": "94d9d0751c11816354469315f0fcdf9068aa68a7705e93474ab2692b9916a8d7",
+      "bytes": 1644
     },
     {
       "path": "source/memorive/research/workspace/excerpt_counts.py",

@@ -91,7 +91,7 @@ def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.
 
     if packaged:
         import _winapi
-        ready = _winapi.CreateEventW(None, True, False, event_prefix(workspace) + '.window')
+        ready = _winapi.CreateEventW(0, True, False, event_prefix(workspace) + '.window')
 
         def close_window_endpoint():
             _winapi.ResetEvent(ready)
