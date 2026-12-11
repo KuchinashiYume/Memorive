@@ -29,7 +29,7 @@
     {
       "path": "installation_cross_setup.cs",
       "baseline_sha256": "7fcc9a96793b650cc9b6cd356b82f9e7da7ddf746a9b3c42e0c31bffe136f04f",
-      "candidate_sha256": "fc189d15019115879441b6cd39bf10b532e07f604bce84a079d0c8e02bb8ecd4"
+      "candidate_sha256": "9fd6d7d05d2d9f78f5f44a027a1a4f44f84d57d8283c25985fa547afb1ed7b24"
     },
     {
       "path": "release_metadata.cs",
@@ -65,7 +65,7 @@
     },
     {
       "path": "update_entry.cs",
-      "candidate_sha256": "8bb6b3651c174cca99f0ad15ff8de1b0af3422d248a3d9195e06d2e0682d2e8c"
+      "candidate_sha256": "d91841cb26306100fe9ba4b8421f3c82ce349d0c1df2595cbc9d211554017ebf"
     },
     {
       "path": "installer_locale.cs",

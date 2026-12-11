@@ -1,5 +1,6 @@
 """Inherited stdio for the windowed Memorive executable; never allocates a console."""
 import os,sys,io
+from pathlib import Path
 
 def attach_stdio():
     if os.name!='nt':
@@ -58,6 +59,14 @@ def _run():
     attach_stdio()
     from memorive.research.workspace.agent_entry import main as run
     sys.argv=[sys.argv[0]]+_with_workspace([v for v in sys.argv[1:] if v!='--memo-agent'])
+    if '--mcp' in sys.argv or ('--call' in sys.argv and 'memo.read_evidence' in sys.argv):
+        from memorive.research.workspace.evidence_links import start_packaged_listener
+        from argparse import ArgumentParser
+        workspace_arg = ArgumentParser(add_help=False)
+        workspace_arg.add_argument('--workspace', type=Path)
+        named, _ = workspace_arg.parse_known_args(sys.argv[1:])
+        if named.workspace.resolve() == own_workspace().resolve():
+            start_packaged_listener(named.workspace)
     return run()
 
 def main():

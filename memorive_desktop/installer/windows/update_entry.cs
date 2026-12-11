@@ -11,6 +11,67 @@ using System.Windows.Forms;
 using File=LongFile;
 using Directory=LongDirectory;
 
+// The Agent's public loopback link belongs to the launcher. The window keeps the versioned read.
+static class EvidenceLinks {
+    static int FreePort() {
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        try { return ((System.Net.IPEndPoint)probe.LocalEndpoint).Port; }
+        finally { probe.Stop(); }
+    }
+
+    public static int Run(string workspace, string program, string prefix) {
+        bool first;
+        using (var owner = new Mutex(true, prefix + ".owner", out first)) {
+            if (!first) return 0;
+            using (var server = new System.Net.HttpListener())
+            using (var listening = new EventWaitHandle(false, EventResetMode.ManualReset, prefix + ".listening")) {
+                string portFile = Path.Combine(workspace, "desktop-evidence.port");
+                int port = File.Exists(portFile) ? Int32.Parse(File.ReadAllText(portFile, Encoding.ASCII)) : FreePort();
+                server.Prefixes.Add("http://127.0.0.1:" + port + "/");
+                server.Start();
+                System.IO.File.WriteAllText(LongFile.N(portFile), port.ToString(), Encoding.ASCII);
+                listening.Set();
+                while (true) {
+                    var click = server.GetContext();
+                    var request = click.Request;
+                    var response = click.Response;
+                    response.Headers["Cache-Control"] = "no-store";
+                    if (request.Url.AbsolutePath != "/evidence" || request.HttpMethod != "GET" ||
+                        request.Headers["Sec-Fetch-Dest"] != "document" || request.Headers["Sec-Purpose"] != null) {
+                        response.StatusCode = 204;
+                        response.Close();
+                        continue;
+                    }
+                    var query = request.QueryString;
+                    if (String.IsNullOrEmpty(query["project"]) || String.IsNullOrEmpty(query["evidence_id"]) ||
+                        String.IsNullOrEmpty(query["expected_hash"])) {
+                        response.StatusCode = 400;
+                        response.Close();
+                        continue;
+                    }
+                    // DSH opened a disposable browser tab. Return only its close instruction.
+                    response.ContentType = "text/html; charset=utf-8";
+                    response.Close(Encoding.UTF8.GetBytes("<script>window.close()</script>"), true);
+                    using (var window = new EventWaitHandle(false, EventResetMode.ManualReset, prefix + ".window")) {
+                        if (!window.WaitOne(0)) {
+                            Process.Start(new ProcessStartInfo(program) { UseShellExecute = false });
+                            if (!window.WaitOne(TimeSpan.FromSeconds(60))) continue;
+                        }
+                        string windowPort = File.ReadAllText(Path.Combine(workspace, "desktop-window.port"), Encoding.ASCII);
+                        var read = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(
+                            "http://127.0.0.1:" + Int32.Parse(windowPort) + "/evidence" + request.Url.Query);
+                        read.Proxy = null;
+                        read.AllowAutoRedirect = false;
+                        read.Headers["Sec-Fetch-Dest"] = "document";
+                        using (read.GetResponse()) { }
+                    }
+                }
+            }
+        }
+    }
+}
+
 static class StableLaunch {
     [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] struct Startup {
         public uint cb;public string reserved,desktop,title;public uint x,y,xsize,ysize,xchars,ychars,fill,flags;public ushort show,reserved2;public IntPtr reservedPtr,input,output,error;

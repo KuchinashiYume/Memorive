@@ -362,6 +362,8 @@ static class Trust {
 static class Program {
     [STAThread] static int Main(string[] args){AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);string result=Get(args,"--result");try{
         string executableName=Path.GetFileName(Engine.Self);
+        if(executableName.Equals("Memorive.Launcher.exe",StringComparison.OrdinalIgnoreCase) && args.Length==4 && args[0]=="--memo-evidence-links")
+            return EvidenceLinks.Run(args[1], args[2], args[3]);
         if(executableName.Equals("Memorive.exe",StringComparison.OrdinalIgnoreCase))return StableLaunch.Run(args);
         bool update=executableName.Equals("Memorive.Update.exe",StringComparison.OrdinalIgnoreCase)||args.Contains("--update");
         bool noninteractive=args.Contains("--json")||args.Contains("--install")||args.Contains("--inspect")||args.Contains("--signature")||args.Contains("--rollback")||args.Contains("--remove")||args.Contains("--launch");

@@ -4,6 +4,7 @@ what closing does, and files that must not replace the page.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -28,11 +29,12 @@ def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.
     from socketserver import ThreadingMixIn
     from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
     from bottle import Bottle, HTTPResponse, request, static_file
-    from memorive.research.workspace.evidence_links import PORT_FILE
+    from memorive.research.workspace.evidence_links import PORT_FILE, WINDOW_PORT, event_prefix
 
     workspace = api._profile_path("WORKSPACE") / "research_workspace"
     workspace.mkdir(parents=True, exist_ok=True)
-    port_file = workspace / PORT_FILE
+    packaged = getattr(sys, 'frozen', False)
+    port_file = workspace / (WINDOW_PORT if packaged else PORT_FILE)
     app = Bottle()
 
     @app.get("/")
@@ -84,7 +86,18 @@ def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.
         pending = port_file.with_suffix(".tmp")
         pending.write_text(str(port), encoding="ascii")
         pending.replace(port_file)
+        if packaged:
+            _winapi.SetEvent(ready)
 
+    if packaged:
+        import _winapi
+        ready = _winapi.CreateEventW(None, True, False, event_prefix(workspace) + '.window')
+
+        def close_window_endpoint():
+            _winapi.ResetEvent(ready)
+            _winapi.CloseHandle(ready)
+
+        window.events.closed += close_window_endpoint
     window.events.closed += close_server
     window.events.loaded += publish_port
     api.attach_window(window)
