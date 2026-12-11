@@ -278,7 +278,8 @@ class PaperReading:
             next_calls.append(_call('memo.read_evidence', project=project, evidence_id=first['id'], expected_hash=next(
                 a['content_hash'] for a in materials if a['id'] == first['artifact_id'])))
         return {'paper_id': paper_id, 'source_sha256': source, 'title': record.get('title') or materials[0]['title'],
-                'card': {'card_version_id': version_id, 'label': LABEL, 'current_state': held['current_state']}
+                'card': {'card_version_id': version_id, 'label': LABEL, 'current_state': held['current_state'],
+                         'completion_status': record.get('card', {}).get('completion_status')}
                 if version_id else None,
                 'hit_layers': [layer for layer in LAYERS if layer in hit_layers],
                 'reasons': reasons, 'excerpts': excerpts,

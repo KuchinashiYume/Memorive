@@ -187,6 +187,25 @@ def test_each_state_of_a_question_or_task_has_its_stage(kind, status, online, st
     assert (placed["stage"], placed["waits_for"], [n["method"] for n in placed["next"]]) == (stage, waits, after)
 
 
+def test_agent_process_finishes_when_its_card_can_be_read_in_the_project():
+    ws = SimpleNamespace(connections=SimpleNamespace(desktop_online=lambda: True))
+    action = {"id": "job", "kind": "process", "status": "DISPATCHED", "connection_id": "c",
+              "source_id": "s", "project": "p"}
+    processing = {"control_state": "SUCCEEDED", "card_analysis_refs": {"card_ref": {}},
+                  "include_card_in_project": True}
+    def status():
+        return task_progress.place(ws, action, {"status": "COMPLETE", "processing": processing})
+
+    waiting = status()
+    assert (waiting["status"], waiting["stage"]) == ("RUNNING", "card_saved_registration_pending")
+    assert waiting["next"][-1] == {"method": "memo.job_status", "arguments": {"job_id": "job"}}
+    del processing["include_card_in_project"]
+    processing["project_card"] = {"paper_id": "paper", "card_version_id": "version"}
+    done = status()
+    assert done["stage"] == "done"
+    assert done["next"][-1] == {"method": "memo.card_entries", "arguments": {"project": "p", **processing["project_card"]}}
+
+
 def test_a_desktop_that_stopped_while_handing_on_reads_back_what_it_did(desk):
     first, second = desk.submit(desk.agent, "new", "paper-new-0001"), desk.submit(desk.agent, "also", "paper-also-0001")
     # The desktop took the first paper, the inbox imported and started it, and the desktop stopped before it kept that.

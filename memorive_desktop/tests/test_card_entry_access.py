@@ -111,7 +111,8 @@ def test_an_agent_finds_the_entry_by_paper_and_its_place_in_the_table(desk):
     call = unpack(desk.agent('read'))
     paper, listed, entry, evidence = walk(call)
     assert (paper['source_sha256'], paper['title']) == (SOURCE, TASK['paper']['title'])
-    assert paper['card'] == {'card_version_id': VERSION_ID, 'label': 'project_included', 'current_state': 'available'}
+    assert paper['card'] == {'card_version_id': VERSION_ID, 'label': 'project_included',
+                             'current_state': 'available', 'completion_status': 'complete'}
     assert set(paper['hit_layers']) == {'card', 'original', 'cleaned'} and 'key_data' in paper['reasons']
     assert (listed['card_version_id'], listed['label'], listed['current_state']) == (VERSION_ID, 'project_included', 'available')
     found = next(e for e in listed['entries'] if e['entry_id'] == ENTRY_ID)

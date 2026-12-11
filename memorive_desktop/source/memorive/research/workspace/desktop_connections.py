@@ -14,6 +14,9 @@ import time
 from pathlib import Path
 
 from memorive.documents.card_distillation import reading
+from memorive.documents.library.card_versions import card_version_id
+from memorive.documents.library.product_controller import paper_row_id
+from memorive.research.workspace.library_bridge import add_files
 from memorive.research.workspace.store import digest, now
 
 # The products a connected device is shown when its document has been processed.
@@ -170,6 +173,22 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
         (documents/library/bibliography.py); a later change in the app updates it, the user's own short name stays."""
         library.remember_bibliography(str(document['file_hash']).upper(), document)
 
+    def include_project_card(document, card):
+        if document['state'] != 'active':
+            return {'project_card_error': 'DOCUMENT_SOURCE_CHANGED'}
+        # Read the version the worker actually registered. The inbox receipt can arrive later.
+        version = card_version_id(card)
+        if library.card_versions.read_version(card['source_sha256'], version) is None:
+            return None
+        files = library.core_job_files(card['job_id'], {'CORE_CARD', 'CORE_RAW_DOCUMENT'})
+        selected = [(identity, record, path) for identity, record, path, _ in files]
+        if not any(record['artifact_kind'] == 'CORE_CARD' for _, record, _ in selected):
+            return {'project_card_error': 'CARD_VERSION_UNAVAILABLE'}
+        added = add_files(workspace, document['project'], selected, selection='AGENT_PROCESS')
+        if added['failures']:
+            return {'project_card_error': added['failures'][0]['code']}
+        return {'project_card': {'paper_id': paper_row_id(card['source_sha256']), 'card_version_id': version}}
+
     def status(document):
         previous = document.get('processing')
         if not previous:
@@ -209,6 +228,11 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
         processing.pop('last_observed_at', None)  # COMPATIBILITY (兼容): it was written at every look before
         if refs:
             processing['card_analysis_refs'] = refs   # what memo.job_submit kind analysis_for_card takes
+            if processing.get('include_card_in_project'):
+                update = include_project_card(document, refs['card_ref'])
+                if update:
+                    processing.pop('include_card_in_project')
+                    processing.update(update)
         return {'processing': processing, 'results': results}
 
     def analysis_submit(action):
@@ -303,7 +327,10 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
             return
         looked[None] = at
         for document in workspace.connections.in_processing():
-            every = FINISHED_SECONDS if document['processing'].get('control_state') in FINISHED else FOLLOW_SECONDS
+            processing = document['processing']
+            finished = processing.get('control_state') in FINISHED
+            including = processing.get('include_card_in_project') and processing.get('card_analysis_refs')
+            every = FINISHED_SECONDS if finished and not including else FOLLOW_SECONDS
             if at - looked.get(document['id'], -every) < every:
                 continue
             looked[document['id']] = at

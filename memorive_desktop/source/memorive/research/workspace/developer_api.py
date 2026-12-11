@@ -440,6 +440,10 @@ class DeveloperAPI:
         if not projects:
             later.append({'method':'memo.capabilities','arguments':{},
                 'why':f'No project is given to this client. Ask the user to give it a project in {WHERE_GRANTED}, then call again.'})
+        elif reads and not any(p['papers'] for p in projects) and 'import' in c['scopes'] and any(p['connections'] for p in projects):
+            later.extend({'method':'memo.connections','arguments':{'project':p['id']},
+                          'why':'Choose an available connection, then preview the files the user selected with memo.import_preview.'}
+                         for p in projects if p['connections'])
         elif reads and not any(p['papers'] for p in projects):
             later.append({'method':'memo.capabilities','arguments':{},
                 'why':"The projects of this client hold no papers. Ask the user to add papers to a project on Memorive's research page, then call again."})

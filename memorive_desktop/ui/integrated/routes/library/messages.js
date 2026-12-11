@@ -50,7 +50,7 @@ Memorive.i18n.define({
   'library.card.numbers.all': ['显示全部', 'Show all', 'すべて表示'],
   'library.card.compared': ['对照：{name}', 'compared with {name}', '比較対象：{name}'],
   'library.card.limits': ['局限与适用条件', 'Limitations and conditions', '限界と適用条件'],
-  'library.card.limits.none': ['作者没有写明局限。', 'The authors state no limitations.', '著者は限界を明記していません。'],
+  'library.card.limits.none': ['本卡片未提取到局限条目。', 'No limitations were extracted for this card.', 'このカードには限界事項が抽出されていません。'],
   'library.card.conditions': ['适用条件', 'Conditions', '適用条件'],
   'library.card.more': ['更多字段', 'More fields', 'その他の項目'],
   'library.card.object': ['研究对象', 'Object of study', '研究対象'],

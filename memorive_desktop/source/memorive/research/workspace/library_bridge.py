@@ -40,29 +40,34 @@ def bind(workspace, library):
                 raise ValueError('LIBRARY_SELECTION_STALE')
             selected.append((artifact_id, record, library.resolve_core_private_artifact(artifact_id)))
 
-        added, failures = [], []
-        for artifact_id, record, path in selected:
-            try:
-                source_hash = document_hash(record)
-                row = workspace.index.add_library_file(
-                    project, path=path, root=record['artifact_root'], external_id=artifact_id,
-                    expected_hash=record['content_sha256'], title=record['row']['display_name'],
-                    document_id='doc_' + source_hash, source_content_hash=source_hash,
-                    material_layer=MATERIAL_LAYERS[record['artifact_kind']],
-                    structure_bundle=page_layout(record, path), job_id=record['job_id'])
-            except (ValueError, OSError) as exc:
-                failures.append({'id': artifact_id, 'code': str(exc)[:120]})
-                continue
-            added.append({'id': row['id'], 'title': row['title']})
-        if added:  # the project's card entries and where they stand in its text (card_entry_index.py)
-            from memorive.research.workspace.card_entry_index import CardEntryIndex, built
-            built(CardEntryIndex(workspace), project, 'library_add')
-        return {'status': 'PARTIAL' if failures else 'PASS', 'indexed': len(added), 'items': added,
-                'failures': failures}
+        return add_files(workspace, project, selected, selection='EXPLICIT_DESKTOP_USER')
 
     workspace.library_list = library_list
     workspace.library_add = library_add
     library.card_adopted = lambda record: workspace.card_drafts.adopted(record, library.card_versions)
+
+
+def add_files(workspace, project, selected, *, selection):
+    """Index the selected library products and build the project's card entry index."""
+    added, failures = [], []
+    for artifact_id, record, path in selected:
+        try:
+            source_hash = document_hash(record)
+            row = workspace.index.add_library_file(
+                project, path=path, root=record['artifact_root'], external_id=artifact_id,
+                expected_hash=record['content_sha256'], title=record['row']['display_name'],
+                document_id='doc_' + source_hash, source_content_hash=source_hash,
+                material_layer=MATERIAL_LAYERS[record['artifact_kind']],
+                structure_bundle=page_layout(record, path), job_id=record['job_id'], selection=selection)
+        except (ValueError, OSError) as exc:
+            failures.append({'id': artifact_id, 'code': str(exc)[:120]})
+            continue
+        added.append({'id': row['id'], 'title': row['title']})
+    if added:  # the project's card entries and where they stand in its text (card_entry_index.py)
+        from memorive.research.workspace.card_entry_index import CardEntryIndex, built
+        built(CardEntryIndex(workspace), project, 'library_add')
+    return {'status': 'PARTIAL' if failures else 'PASS', 'indexed': len(added), 'items': added,
+            'failures': failures}
 
 
 def document_hash(record):

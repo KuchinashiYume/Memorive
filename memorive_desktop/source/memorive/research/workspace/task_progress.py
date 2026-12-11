@@ -95,6 +95,16 @@ def place(ws, action, value):
             if action.get('source_id'):
                 after = [{'method': 'memo.outputs', 'arguments': {'connection_id': action['connection_id'],
                                                                    'source_id': action['source_id']}}]
+                if seen.get('project_card_error'):
+                    stage = 'failed'
+                    value.update(status='ERROR', step='project_card', reason=seen['project_card_error'])
+                elif seen.get('include_card_in_project') and seen.get('card_analysis_refs'):
+                    stage, waits = 'card_saved_registration_pending', 'desktop'
+                    value['status'] = 'RUNNING'
+                    after.append({'method': 'memo.job_status', 'arguments': job})
+                elif seen.get('project_card'):
+                    after.append({'method': 'memo.card_entries',
+                                  'arguments': {'project': action['project'], **seen['project_card']}})
         elif stage in {'paused', 'interrupted'}:
             waits = 'person'
         elif stage in {'failed', 'not_started'}:

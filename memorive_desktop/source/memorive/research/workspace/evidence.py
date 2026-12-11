@@ -41,7 +41,10 @@ def material_layer(artifact):
         return layer
     if artifact.get('kind')=='preprocessed_full_test':
         return 'original'
-    if artifact.get('kind') in {'source','attachment'} and Path(artifact.get('path','')).suffix.lower()=='.pdf':
+    binding=artifact.get('source_binding') or {}
+    folder_paper=(artifact.get('kind')=='library' and binding.get('provider')=='folder'
+                  and binding.get('material') in {'document','paper'})
+    if (folder_paper or artifact.get('kind') in {'source','attachment'}) and Path(artifact.get('path','')).suffix.lower()=='.pdf':
         return 'original'
     if artifact.get('kind')=='derived':
         return 'confirmed_knowledge'
@@ -218,7 +221,8 @@ class EvidenceIndex:
         self.refreshed={}  # project -> the last refresh in this run: at, status, indexed, failures (memo.state)
 
     def add_library_file(self, project, *, path, root, external_id, expected_hash, title, document_id=None,
-                         material_layer='unknown', source_content_hash=None, structure_bundle=None, job_id=None):
+                         material_layer='unknown', source_content_hash=None, structure_bundle=None, job_id=None,
+                         selection='EXPLICIT_DESKTOP_USER'):
         """Index a file chosen from the library. It must have expected_hash; the workspace keeps a copy
         of it and cites the copy. structure_bundle: the folder of its page layout, if it has one, of job_id's
         products. job_id, the library job whose product the file is, is kept in the material: a project's card
@@ -247,7 +251,7 @@ class EvidenceIndex:
                 'content_hash': raw_hash, 'state': 'active', 'kind': 'library', 'indexed_at': now(), 'chunks': count,
                 'external_id': external_id, 'document_id': document_id or 'doc_' + raw_hash, 'material_layer': material_layer,
                 'source_content_hash': source_content_hash.lower() if source_content_hash else None,
-                'selection': 'EXPLICIT_DESKTOP_USER', **({'structure_binding': structure_binding} if structure_binding else {}),
+                'selection': selection, **({'structure_binding': structure_binding} if structure_binding else {}),
                 **({'job_id': job_id} if job_id else {})}
             return self.store.put('artifact', identity, project, artifact, db=db)
 

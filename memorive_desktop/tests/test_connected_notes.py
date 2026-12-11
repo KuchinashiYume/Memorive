@@ -47,7 +47,7 @@ def test_a_card_is_readable():
     assert "Does a coating slow fouling?" in text and "- dip coating\n- filtration" in text
     # The number with what it measures and on what; no anchor, so no place, and nothing was checked.
     assert "- **1.8 kPa per day** pressure rise — coated\n  尚未定位 · 未核对，引用前请看原文" in text
-    assert "The rise fell to 1.8 kPa per day.\n\n*未核对，引用前请看原文*" in text and "作者没有写明局限。" in text
+    assert "The rise fell to 1.8 kPa per day.\n\n*未核对，引用前请看原文*" in text and "本卡片未提取到局限条目。" in text
     assert text.startswith("*卡片版本 ") and "schema_version" not in text and "paper_id" not in text and "---" not in text
 
 

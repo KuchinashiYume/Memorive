@@ -117,10 +117,10 @@ def card_text(view, language):
             lines.append('- ' + said)
             lines.append('  ' + _source(n['source'], language) + ' · ' + _checked(n, language))
         lines.append('')
-    # Shown also when the authors wrote none, as on the desktop: a reader then knows the card was not cut short.
+    # Keep the section visible when the card contains no extracted limitations.
     lines += ['### ' + choose(language, *CARD_PARTS['limitations']), '']
     lines += ['- ' + item['text'] + ' — ' + where(item['source'], language) for item in view['limitations']] or [
-        choose(language, '作者没有写明局限。', 'The authors state no limitations.', '著者は限界を明記していません。')]
+        choose(language, '本卡片未提取到局限条目。', 'No limitations were extracted for this card.', 'このカードには限界事項が抽出されていません。')]
     lines.append('')
     if view['conditions']['items']:
         lines += [choose(language, '适用条件：', 'Conditions:', '適用条件：')] + ['- ' + v for v in view['conditions']['items']] + ['']

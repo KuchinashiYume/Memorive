@@ -1204,6 +1204,10 @@ class Connections:
             result = self.processing_retry(document, action['id'])
         else:
             result = self.processing_submit(document, action['id'])
+        if action.get('client_id') and not result.get('project_card') and Path(document['path']).suffix.lower() == '.pdf':
+            # A process request for a project PDF includes its delivered card in that project.
+            result = dict(result, include_card_in_project=True)
+            result.pop('project_card_error', None)
         self.store.put('connector_document', document['id'], document['project'], dict(document, processing=result))
         return result
 
