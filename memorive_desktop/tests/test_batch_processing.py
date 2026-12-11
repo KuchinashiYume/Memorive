@@ -169,6 +169,23 @@ def test_a_failed_second_enqueue_rolls_back_the_first_and_the_batch_can_retry(ba
     assert {q["action_id"] for q in receipt["queued"]} == {a["id"] for a in batch.actions()}
 
 
+def test_retry_recovers_an_action_an_older_batch_wrote_before_its_receipt(batch):
+    from memorive.research.workspace.store import digest
+
+    preview = batch.preview("new", "also")
+    source = batch.ids["new"]
+    request = "batch_" + digest([preview["id"], source])[:32]
+    first = batch.ws.connections.queue(batch.connection, "process", source_id=source, request_id=request)
+    with pytest.raises(ValueError, match="BATCH_ALREADY_COMMITTED"):
+        batch.commit(preview, "also")
+    assert len(batch.actions()) == 1
+    receipt = batch.commit(preview, "also", "new")
+    assert receipt["skipped"] == []
+    assert receipt["queued"][1] == {"source_id": source, "action_id": first["id"]}
+    assert {q["action_id"] for q in receipt["queued"]} == {a["id"] for a in batch.actions()}
+    assert batch.commit(preview, "new", "also") == receipt
+
+
 def test_a_commit_follows_the_plan_agreed_to(batch):
     preview = batch.preview("new")
     _node(batch.settings, "analysis")["enabled"] = True  # the whole chain from now on, with other models

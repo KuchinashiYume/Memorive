@@ -1006,6 +1006,13 @@ class Connections:
         immutable_file(path, body)
         return {'status': 'EXPORTED', 'path': str(path), 'sha256': digest(body.encode('utf-8')), 'original_notes_modified': False}
 
+    @staticmethod
+    def action_id(connection_id, request_id, client_id=None):
+        key = [connection_id, request_id]
+        if client_id:
+            key.append(client_id)
+        return 'action_' + digest(key)[:28]
+
     def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
               source_ids=None, card_ref=None, source_ref=None, *, db=None):
         """Queue an action for the desktop: ask, agent, process (the PDF), process_retry, or analysis_for_card (a question
@@ -1027,7 +1034,7 @@ class Connections:
         if client_id:
             self.ws.developer.authorize_action(client_id, connection['id'], kind, grant_revision)
         key = limited(request_id or uid('request_'), 120)
-        identity = 'action_' + digest([connection['id'], key, client_id] if client_id else [connection['id'], key])[:28]
+        identity = self.action_id(connection['id'], key, client_id)
         payload = {'connection_id': connection['id'], 'project': connection['project'], 'kind': kind, 'source_id': source_id,
                    'question': question, 'thread_id': thread_id}
         if source_ids:

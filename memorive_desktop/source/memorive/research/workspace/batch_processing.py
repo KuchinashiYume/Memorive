@@ -87,7 +87,7 @@ def preview(ws, connection_id, source_ids):
     documents = [connections.document(connection, s) for s in source_ids]
     at = now()
     plan = _plan(connections)
-    asked = _asked(ws, connection)
+    asked = _asked(_process_actions(ws, connection))
     papers = [_paper(ws, d, plan, asked) for d in documents]
     counts = {status: sum(p['status'] == status for p in papers) for status in ('reuse', 'running', 'missing', 'ready')}
     batch = {'connection_id': connection['id'], 'project': connection['project'], 'created_at': at, 'plan': plan,
@@ -113,21 +113,31 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     plan = _plan(connections)
     if _agreed(plan) != _agreed(batch['plan']):
         raise ValueError('BATCH_PLAN_CHANGED')
-    asked = _asked(ws, connection)
-    papers = [_paper(ws, connections.document(connection, source_id), plan, asked) for source_id in chosen]
+    actions = _process_actions(ws, connection)
+    asked = _asked(actions)
+    requests = {s: 'batch_' + digest([batch_id, s])[:32] for s in ready}
+    # Older commits wrote each action before the receipt. A retry owns those requests even if they have run already.
+    queued = {}
+    for source_id, request_id in requests.items():
+        action_id = connections.action_id(connection['id'], request_id)
+        if action_id in actions:
+            queued[source_id] = action_id
+    if queued.keys() - set(chosen):
+        raise ValueError('BATCH_ALREADY_COMMITTED')
+    papers = [_paper(ws, connections.document(connection, s), plan, asked) for s in chosen if s not in queued]
     skipped = [{k: p[k] for k in ('source_id', 'status', 'missing') if k in p} for p in papers if p['status'] != 'ready']
     with ws.store.tx() as db:
         fresh = ws.store.get(KIND, batch_id, db=db)
         if fresh['committed']:
             return _receipt(fresh['committed'], chosen)
-        queued = []
         for paper in papers:
             if paper['status'] == 'ready':
                 source_id = paper['source_id']
                 action = connections.queue(connection['id'], 'process', source_id=source_id,
-                                           request_id='batch_' + digest([batch_id, source_id])[:32], db=db)
-                queued.append({'source_id': source_id, 'action_id': action['id']})
-        committed = {'batch_id': batch_id, 'source_ids': chosen, 'queued': queued, 'skipped': skipped, 'at': now()}
+                                           request_id=requests[source_id], db=db)
+                queued[source_id] = action['id']
+        entries = [{'source_id': s, 'action_id': queued[s]} for s in chosen if s in queued]
+        committed = {'batch_id': batch_id, 'source_ids': chosen, 'queued': entries, 'skipped': skipped, 'at': now()}
         ws.store.put(KIND, batch_id, fresh['project'], dict(fresh, committed=committed), db=db)
     return committed
 
@@ -152,11 +162,14 @@ def _agreed(plan):
     return {'kind': plan['kind'], 'steps': [bare(s) for s in plan['steps']], 'ocr': bare(plan['ocr']), 'blocked': plan['blocked']}
 
 
-def _asked(ws, connection):
-    """The papers of the connection whose processing has been asked and not taken by the desktop yet."""
-    return {a['source_id'] for a in ws.store.list('connector_action', connection['project'])
-            if a['connection_id'] == connection['id'] and a['kind'] in ('process', 'process_retry')
-            and a['status'] in ('QUEUED', 'RUNNING')}
+def _process_actions(ws, connection):
+    return {a['id']: a for a in ws.store.list('connector_action', connection['project'])
+            if a['connection_id'] == connection['id'] and a['kind'] in ('process', 'process_retry')}
+
+
+def _asked(actions):
+    """The papers whose processing is queued or under way."""
+    return {a['source_id'] for a in actions.values() if a['status'] in ('QUEUED', 'RUNNING')}
 
 
 def _paper(ws, document, plan, asked):
