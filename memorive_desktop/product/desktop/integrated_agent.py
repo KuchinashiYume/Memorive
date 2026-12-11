@@ -58,7 +58,11 @@ def _with_workspace(arguments):
 def _run():
     attach_stdio()
     from memorive.research.workspace.agent_entry import main as run
-    sys.argv=[sys.argv[0]]+_with_workspace([v for v in sys.argv[1:] if v!='--memo-agent'])
+    arguments=[v for v in sys.argv[1:] if v!='--memo-agent']
+    sys.argv=[sys.argv[0]]+_with_workspace(arguments)
+    if arguments==['--setup-card-cli']:
+        from update_startup import own_state
+        return run(own_profile=lambda: own_state()/'profile')
     if '--mcp' in sys.argv or ('--call' in sys.argv and 'memo.read_evidence' in sys.argv):
         from memorive.research.workspace.evidence_links import start_packaged_listener
         from argparse import ArgumentParser

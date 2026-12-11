@@ -15,6 +15,7 @@ for candidate in (SOURCE_ROOT, DESKTOP_ROOT):
 from memorive.desktop.settings.capability import CapabilityProjection  # noqa: E402
 from memorive.desktop.settings.contracts import default_settings  # noqa: E402
 from memorive.desktop.settings.controller import SettingsController  # noqa: E402
+from memorive.desktop.settings.first_card import MODEL, card_node, has_writer, setup  # noqa: E402
 from memorive.desktop.settings.credentials import CredentialReferenceManager  # noqa: E402
 from memorive.desktop.settings.directory_policy import DirectoryPolicy  # noqa: E402
 from memorive.desktop.settings.service_adapter import SETTINGS_METHODS, SettingsServiceAdapter  # noqa: E402
@@ -99,6 +100,42 @@ def test_cli_category_save_accepts_reported_model_and_preserves_other_settings(
     }
     for key, value in protected.items():
         assert saved[key] == value
+
+
+def test_first_card_retries_and_keeps_the_selected_reviewer(tmp_path, monkeypatch):
+    controller = _controller(tmp_path)
+    services = _configured_cli_services(controller)
+    controller.save_cli_services(services, mode='DEVELOPER', expected_revision=controller.revert()['revision'])
+    state = controller.revert()
+    settings = state['settings']
+    reviewer = next(n for n in settings['workflow']['nodes'] if n['node_id'] == 'transport_review')
+    reviewer['profile_ref'] = services[0]['models'][0]['profile_ref']
+    controller.store.save(settings, expected_revision=state['revision'])
+    attempts = []
+
+    def verify(service, model):
+        attempts.append(model['model_name'])
+        if len(attempts) == 1:
+            return {'status': 'INVALID', 'reason': 'CLI_LOGIN_REQUIRED'}
+        return {'status': 'AVAILABLE', 'reason': 'CLI_MINIMAL_REQUEST_COMPLETED',
+                'requested_model': MODEL, 'returned_model': MODEL}
+
+    monkeypatch.setattr(controller.model_validation_runner, 'verify_cli_model', verify)
+    assert setup(controller) == {'status': 'unavailable', 'model': MODEL, 'reason': 'CLI_LOGIN_REQUIRED'}
+    assert not has_writer(controller.revert()['settings'])
+    configured = setup(controller)
+    assert configured['card_cross_check']
+    state = controller.revert()
+    settings = state['settings']
+    assert settings['mode'] == 'DEVELOPER'
+    assert next(n for n in settings['workflow']['nodes'] if n['node_id'] == 'transport_review') == reviewer
+    # The user later chooses another writer. Even a repeated setup must respect that choice.
+    card_node(settings)['profile_ref'] = reviewer['profile_ref']
+    controller.store.save(settings, expected_revision=state['revision'])
+    revision = controller.revert()['revision']
+    assert setup(controller) == {'status': 'already_configured', 'profile_ref': reviewer['profile_ref']}
+    assert controller.revert()['revision'] == revision
+    assert attempts == [MODEL, MODEL]
 
 
 def test_cli_category_save_returns_precise_blocked_receipt_without_mutation(

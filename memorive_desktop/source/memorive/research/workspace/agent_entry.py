@@ -7,7 +7,7 @@ Memorive (integrations/developer/MEMORIVE_AGENT.md, "Connecting to Memorive").
 import argparse,json,re,sqlite3,sys
 from pathlib import Path
 
-def main():
+def main(*, own_profile=None):
     for stream in (sys.stdin,sys.stdout,sys.stderr):
         if hasattr(stream,'reconfigure'):
             stream.reconfigure(encoding='utf-8')
@@ -32,7 +32,20 @@ def main():
     mode.add_argument('--agent-detect',action='store_true',help='list the Agents on this computer and which are switched on')
     mode.add_argument('--agent-connect',choices=agents,metavar='AGENT',help='switch this Agent on: '+', '.join(agents))
     mode.add_argument('--agent-disconnect',choices=agents,metavar='AGENT',help='switch this Agent off')
+    mode.add_argument('--setup-card-cli',action='store_true',help='use the local Codex login for an unassigned card writer')
     args=parser.parse_args()
+    if args.setup_card_cli:
+        if args.client:
+            raise ValueError('DESKTOP_ONLY')
+        from memorive.research.workspace.headless_models import desktop_profile
+        from memorive.desktop.service.service_main import build_settings_controller
+        from memorive.desktop.settings.first_card import setup
+        profile=own_profile() if own_profile else desktop_profile(args.workspace)
+        if profile is None:
+            raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')
+        result=setup(build_settings_controller(profile))
+        print(json.dumps(result,ensure_ascii=False))
+        return 1 if result['status']=='unavailable' else 0
     # A misspelled workspace must not silently create an empty alternate knowledge base.
     if not (args.workspace/'research_workspace_v1.sqlite3').is_file():
         raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')

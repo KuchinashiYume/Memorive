@@ -365,6 +365,13 @@ class DeveloperAPI:
             common={'api_version':VERSION,'scopes':c['scopes'],'answer_style':answer_styles.for_agent(self.ws.user_preferences_get())}
             if p.get('view')=='start':
                 quickstart=developer_folder().parent/'skills/memo-research/references/using-memorive.md'
+                if self.ws.has_card_writer and {'automation','model'}.issubset(c['scopes']):
+                    if self.ws.has_card_writer():
+                        common['card_writer']={'status':'configured'}
+                    else:
+                        command=program_command('--memo-agent',Path(__file__).with_name('agent_entry.py'))
+                        common['card_writer']={'status':'unassigned','setup_command':[
+                            *command,*workspace_arguments(self.store.root),'--setup-card-cli']}
                 return {**common,'visible':reach['visible'],'next':reach['next'],'guide':{**guide,'text':quickstart.read_text(encoding='utf-8')}}
             return {**common,**reach,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},

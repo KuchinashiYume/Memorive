@@ -60,6 +60,8 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
     workspace.embedding_model=embedding
     workspace.embedding_catalog=embedding_catalog
     workspace.processing_enabled=lambda: processing_enabled(service)
+    from memorive.desktop.settings.first_card import has_writer
+    workspace.has_card_writer=lambda: has_writer(service.call('settings.revert',{})['settings'])
     workspace.processing_embedding=lambda: processing_embedding(service,local_models)
     from memorive.documents.processing.chunk_vectors import file_in
     from memorive.platform.folders.policy import ProfileFolderManager

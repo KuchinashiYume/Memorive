@@ -4,6 +4,8 @@ For Memorive 3.00, API 1.9.0. This file tells an agent how to check a research r
 
 For a first task, call `memo_capabilities` with `{"view":"start"}` to read the [short operating guide](../skills/memo-research/references/using-memorive.md) together with the projects your client can see. The no-argument call returns the full catalog.
 
+For a first card, that guide also gives the assigned-writer status and, when setup is needed, the local command for this copy of Memo. `Memorive.exe --memo-agent --setup-card-cli` uses the user's existing Codex login for the card writer and preserves a writer already assigned. Use it with the user's agreement as described in the guide. Processing a paper still requires the project's usual permissions.
+
 ## When to use it
 
 Use Memorive when the user asks about their own project: where a number comes from, under what conditions it was measured, what a card says about a paper. Example questions: 「表 3 里 21.43 是在什么条件下测的？」「这篇的卡片里写了哪些对比？」

@@ -2,18 +2,26 @@
 import json
 from pathlib import Path
 
-def bind(workspace):
-    path=workspace.store.root/'desktop_binding.json'
+def desktop_profile(workspace_root):
+    path=workspace_root/'desktop_binding.json'
     if not path.exists():
         return
     binding=json.loads(path.read_text(encoding='utf-8'))
     profile=Path(binding['profile_root']).resolve(strict=True)
     from memorive.platform.folders.policy import ProfileFolderManager
     folders=ProfileFolderManager(profile)
-    if (folders.path_for('WORKSPACE')/'research_workspace').resolve()!=workspace.store.root:
+    if (folders.path_for('WORKSPACE')/'research_workspace').resolve()!=workspace_root.resolve():
         raise ValueError('MEMO_PROFILE_BINDING_MISMATCH')
     if not folders.path_for('SETTINGS').is_dir():
         raise ValueError('MEMO_PROFILE_NOT_INITIALIZED')
+    return profile
+
+def bind(workspace):
+    profile=desktop_profile(workspace.store.root)
+    if profile is None:
+        return
+    from memorive.platform.folders.policy import ProfileFolderManager
+    folders=ProfileFolderManager(profile)
     from memorive.desktop.service.service_main import build_settings_controller,LocalModelProductController
     from memorive.desktop.settings.service_adapter import SettingsServiceAdapter
     from memorive.research.reports.models import processing_embedding,processing_enabled,profiles_offered
@@ -36,6 +44,8 @@ def bind(workspace):
     # The answer style the user picked, as the desktop reads it (desktop.py): what memo.capabilities and a hand-off tell an Agent.
     workspace.user_preferences_get=lambda:service.call('settings.user_get',{})
     workspace.processing_enabled=lambda: processing_enabled(service)
+    from memorive.desktop.settings.first_card import has_writer
+    workspace.has_card_writer=lambda: has_writer(service.call('settings.revert',{})['settings'])
     workspace.processing_embedding=lambda:processing_embedding(service,local_models)
     from memorive.documents.processing.chunk_vectors import file_in
     workspace.chunk_vectors=file_in(folders.path_for('Core_RUNTIME'))

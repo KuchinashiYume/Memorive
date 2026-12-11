@@ -93,6 +93,7 @@ class ResearchWorkspace:
             self.store.files.evidence_state = WorkMemory(self).evidence_state
         self.model = model
         self.catalog = catalog or (lambda: [])
+        self.has_card_writer = None  # supplied by the desktop profile
         self.embedding_catalog = lambda: []
         self.processing_enabled = lambda: True  # desktop and stdio read the current workflow
         self.processing_embedding = lambda: None  # the vector model of step 02; set by desktop.py and headless_models.py
