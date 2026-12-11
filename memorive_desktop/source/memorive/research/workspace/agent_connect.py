@@ -3,7 +3,7 @@ one row per Agent, each with a switch, and the Agents switched on (for the resea
 
 An Agent of skill_install.AGENTS or APPS is found when one of its programs is on PATH, one of its home folders is there
 or its desktop app is installed (APP_HERE); it has a row while it is found or has an access. Switching a row on turns on
-its access (a new one reads every project; one it already has is turned on as it was set), adds Memorive to the Agent's
+its access (a new one can read and make cards in every project; one it already has is turned on as it was set), adds Memorive to the Agent's
 MCP servers and installs the memo-research Skill for it; switching off turns the access off, takes that entry out and
 moves the Skill to the backups. The entry is added by the Agent's own command when its program is on PATH or comes with
 its desktop app (RUNS, program), else written into its config files (CONFIGS: each file as it was is copied to the
@@ -17,7 +17,7 @@ import yaml
 from memorive.models.cli.windows import native_process_path,template_command
 from memorive.platform import windows_paths
 from memorive.research.workspace.agent_forms import forms
-from memorive.research.workspace.developer_api import ACCESS_PRESETS,ALL_PROJECTS,CLIENT_FIELDS,developer_folder
+from memorive.research.workspace.developer_api import ALL_CONNECTIONS,ALL_PROJECTS,CARD_ACCESS,CLIENT_FIELDS,developer_folder
 from memorive.research.workspace.skill_install import AGENTS,APPS,SKILL,SkillTargets,backup_folder,present,state,tree_hash
 
 METHODS=frozenset({'memo.agent_detect','memo.agent_connect','memo.agent_disconnect','memo.agent_add','memo.agent_connected'})
@@ -186,7 +186,6 @@ CONFIGS={'antigravity':(first('.gemini/config/mcp_config.json'),in_json(('mcpSer
          'codex':(codex_files,in_toml),
          'claude-desktop':(claude_files,in_json(('mcpServers',),stdio)),
          'deepseek-harness':(dsh_files,in_patches)}
-READ=next(p['scopes'] for p in ACCESS_PRESETS if p['id']=='read')
 TIMEOUT=60
 # What cmd.exe would read in a wrapper's arguments other than as text: such a wrapper is not run.
 CMD_SPECIAL=frozenset('"%!^&|<>\r\n')
@@ -381,7 +380,7 @@ class AgentConnect:
         before=mine[0] if mine else None
         was_on=bool(before and before['enabled'])
         c=before if was_on else self.turn(before,True) if before else self.developer.save({
-            'name':KNOWN[identity]['name'],'enabled':True,'agent':identity,'projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
+            'name':KNOWN[identity]['name'],'enabled':True,'agent':identity,'projects':list(ALL_PROJECTS),'connection_ids':list(ALL_CONNECTIONS),'scopes':list(CARD_ACCESS)})
         if identity not in KNOWN:
             return self.row(identity)
         try:
@@ -474,5 +473,5 @@ class AgentConnect:
         same=next((c for c in self.store.list('developer_client') if not c.get('agent') and c['name'].strip().casefold()==key),None)
         if agent or same:
             return self.connect(agent or same['id'])
-        c=self.developer.save({'name':name,'enabled':True,'agent':'','projects':list(ALL_PROJECTS),'connection_ids':[],'scopes':list(READ)})
+        c=self.developer.save({'name':name,'enabled':True,'agent':'','projects':list(ALL_PROJECTS),'connection_ids':list(ALL_CONNECTIONS),'scopes':list(CARD_ACCESS)})
         return self.row(c['id'])

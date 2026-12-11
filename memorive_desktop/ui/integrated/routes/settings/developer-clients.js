@@ -200,7 +200,7 @@
     b.setAttribute('aria-checked',String(p.id===current));
     i18n.set(b,`rs.access.${p.id}.about`,null,'tip');
     b.addEventListener('click',()=>{
-      put(c.key,{...c,scopes:[...p.scopes]});
+      put(c.key,{...c,scopes:[...p.scopes],connection_ids:p.id==='cards'&&!c.connection_ids.length?['*']:c.connection_ids});
       render();
     });
     return b;

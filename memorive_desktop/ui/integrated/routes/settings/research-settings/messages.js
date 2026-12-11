@@ -41,6 +41,8 @@ Memorive.i18n.define({
   'rs.source.manage': ['在高级配置里管理', 'Manage in Advanced Configuration', '詳細設定で管理'],
 
   // Settings › Agent 接入: what a client may do, and where its configuration goes.
+  'rs.access.cards': ['制卡', 'Make cards', 'カード作成'],
+  'rs.access.cards.about': ['读取课题资料、导入文献、使用已配置的模型制卡', 'Read project sources, import papers and make cards with the configured model', '課題の資料を読み、文献を取り込み、設定済みのモデルでカードを作成します'],
   'rs.access.read': ['只读', 'Read only', '読み取りのみ'],
   'rs.access.continue': ['接着做（测试版）', 'Carry on (beta)', '作業の続き（ベータ版）'],
   'rs.access.draft': ['交草稿', 'Drafts', '下書き提出'],

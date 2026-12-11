@@ -19,7 +19,9 @@ NG = distill.key_data_labels("zh")["not_given"]
 
 
 def _clean(obj, lang="zh"):
-    return distill._validate_aux(obj, REAL, "P1", lang)
+    texts = {"c1": "本研究样本量有限。 对照组为未处理污泥。 今后可考虑更长周期。",
+             "c2": "Future work should test more sites."}
+    return distill._validate_aux(obj, REAL, "P1", lang, chunk_texts=texts)
 
 
 def test_every_block_is_present_even_when_the_model_returned_none():
@@ -93,6 +95,22 @@ def test_a_limitation_without_a_real_quote_or_a_limitation_signal_is_dropped(ent
 def test_an_outlook_needs_an_outlook_signal():
     alo = _clean({"author_limitations_outlook": {"outlook": [_quote("本研究样本量有限。")]}})["author_limitations_outlook"]
     assert alo["outlook"] == []
+
+
+@pytest.mark.parametrize("text,section", [
+    ("Limitations. We evaluated one setting.\nTwo designs were outside the scope.", "Front Matter"),
+    ("We evaluated one setting. Two designs were outside the scope.", "4. Discussion > 4.2 Study limitations"),
+])
+def test_author_limitations_can_be_identified_by_the_heading(text, section):
+    first = _quote("We evaluated one setting.")
+    second = _quote("Two designs were outside the scope.")
+    other = "Methods. Only one instrument was needed."
+    candidates = [first, second, _quote("We were limited to four designs."),
+                  _quote(first["quote"], "c2"), _quote("Only one instrument was needed.", "c2")]
+    obj = {"author_limitations_outlook": {"limitations": candidates}}
+    result = distill._validate_aux(obj, REAL, "P1", "en", chunk_texts={"c1": text, "c2": other},
+                                   meta={"c1": {"section_path": section}})
+    assert result["author_limitations_outlook"]["limitations"] == [first, second]
 
 
 def test_a_malformed_limitations_block_is_ignored():

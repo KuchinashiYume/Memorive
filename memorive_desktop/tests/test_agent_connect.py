@@ -160,12 +160,13 @@ def test_agents_are_found_by_a_program_on_path_or_their_home_folder(ws, here):
     assert call(ws, "memo.agent_connected")["agents"] == []
 
 
-def test_codex_is_switched_on_by_its_own_command_with_a_read_access_to_every_project_and_the_skill(ws, here):
+def test_codex_is_switched_on_with_card_access_to_projects_and_the_skill(ws, here):
     here.programs("codex")
     row = call(ws, "memo.agent_connect", id="codex")
     [access] = accesses(ws)
     assert (row["connected"], row["command"], row["file"], row["form"], row["error"], row["client_id"]) == (True, True, None, None, None, access["id"])
-    assert (access["agent"], access["enabled"], access["projects"], access["scopes"]) == ("codex", True, ["*"], ["read", "events"])
+    assert (access["agent"], access["enabled"], access["projects"], access["scopes"]) == ("codex", True, ["*"], ["read", "events", "import", "automation", "model"])
+    assert access["connection_ids"] == ["*"] and ws.developer.automation()["enabled"]
     command = command_of(ws, row)
     # An entry left from before goes first; the Agent is then given the command that runs Memorive for this access.
     assert here.calls() == [["codex", "mcp", "remove", "memorive"], ["codex", "mcp", "add", "memorive", "--", *command]]
@@ -511,7 +512,7 @@ def test_an_agent_found_nowhere_is_added_by_its_name(ws, here):
     [access] = accesses(ws)
     told = json.loads(row["form"]["text"])["mcpServers"]["memorive"]
     assert (row["id"], row["agent"], row["name"], row["found"], row["connected"], row["file"]) == (access["id"], "", "Lab Agent", False, True, None)
-    assert (access["projects"], access["scopes"]) == (["*"], ["read", "events"]) and [told["command"], *told["args"]] == command_of(ws, row)
+    assert (access["projects"], access["scopes"]) == (["*"], ["read", "events", "import", "automation", "model"]) and [told["command"], *told["args"]] == command_of(ws, row)
     assert call(ws, "memo.agent_connected")["agents"] == [{"id": row["id"], "name": "Lab Agent", "agent": "", "client_id": row["id"]}]
     assert not call(ws, "memo.agent_disconnect", id=row["id"])["connected"]
     # The same name again switches that row on; the name of an Agent this program knows, or its old name, is that Agent's row.
@@ -572,7 +573,7 @@ def test_an_agent_connects_itself_from_the_command_line_as_its_switch_does(ws, h
     row = json.loads(done.stdout)
     [access] = accesses(ws)
     assert (row["connected"], row["error"], row["client_id"]) == (True, None, access["id"])
-    assert (access["agent"], access["enabled"], access["projects"], access["scopes"]) == ("codex", True, ["*"], ["read", "events"])
+    assert (access["agent"], access["enabled"], access["projects"], access["scopes"]) == ("codex", True, ["*"], ["read", "events", "import", "automation", "model"])
     # The Agent starts Memorive as this access; the settings page shows the switch on.
     assert here.servers("codex")["memorive"][-3:] == ["--client", access["id"], "--mcp"] and here.skill(".codex/skills")
     assert table(ws)["codex"]["connected"]

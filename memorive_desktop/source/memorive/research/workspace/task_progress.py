@@ -47,7 +47,11 @@ def lookup(ws, c, request_id, project_of):
             "SELECT id FROM objects WHERE kind='connector_action' AND json_extract(body,'$.client_id')=? AND "
             "json_extract(body,'$.request_id')=? ORDER BY updated DESC", (c['id'], request_id))]
     # COMPATIBILITY (兼容): an action queued before it kept its request id is found by the id it was given.
-    found += ['action_' + digest([connection_id, request_id, c['id']])[:28] for connection_id in c['connection_ids']]
+    if not found:
+        connections = c['connection_ids']
+        if connections == ['*']:
+            connections = [r['id'] for r in ws.store.list('connection')]
+        found = ['action_' + digest([connection_id, request_id, c['id']])[:28] for connection_id in connections]
     action = next((a for a in (ws.store.get('connector_action', i) for i in found) if a and a.get('client_id') == c['id']), None)
     if action:
         return {'request_id': request_id, 'outcome': 'accepted', 'job': project_of(action)}

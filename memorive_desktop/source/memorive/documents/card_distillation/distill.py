@@ -1235,11 +1235,13 @@ def _validate_key_data(
 # -- extra blocks: comparison_context / author_limitations_outlook / terms / citations --
 _AUX_PLACEHOLDER = {"記載なし", "未给", "not given", "未给/not given", "not given/未给"}
 
-# Signal words are a light backstop: a limitations or outlook quote without one is dropped (method
-# comparisons, assembled sentences). Words of several characters on purpose: the one-character "only"
-# and "not" would let such sentences through. An assembled sentence with a signal word still passes.
+# Outside a labelled limitations passage, look for an explicit statement of scope in the quote.
 _LIMIT_SIGNALS = ("局限", "限制", "不足", "尚未", "未能", "尚不能", "尚不足", "有待", "有限",
-                  "缺乏", "缺少", "尚缺", "尚需", "仍需", "鲜有", "未同步", "未覆盖", "未考虑", "不能反映")
+                  "缺乏", "缺少", "尚缺", "尚需", "仍需", "鲜有", "未同步", "未覆盖", "未考虑", "不能反映",
+                  "limitation", "limited to", "we could not", "we were unable", "限界", "検討できなかった")
+_LIMIT_HEADING = re.compile(
+    r"^(?:\d+(?:\.\d+)*\.?\s*)?(?:(?:study |strengths and )?limitations(?: of (?:this|the) study)?"
+    r"|(?:研究的?)?局限性?|(?:本研究の)?限界)(?:\s*[.:：。]|\n|$)", re.IGNORECASE)
 _OUTLOOK_SIGNALS = ("展望", "未来", "后续", "今后", "有待", "进一步", "可考虑", "可设置", "可探索",
                     "future", "有望", "深入", "拓展", "建议", "值得")
 
@@ -1382,7 +1384,8 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str, *, chunk_texts: 
     """Structure checks only; a bad entry is dropped and logged, never refusing the card.
     - comparison_context: tidied to its 7 keys (missing slots get the placeholder) and its own anchors
       (_comparison_anchors); empty shells go.
-    - limitations and outlook: exactly {quote, chunk_id}, a real chunk_id and a signal word.
+    - limitations: a verbatim quote in its cited passage, identified by wording or a limitations heading.
+      Outlook keeps its own signal words.
     - terms {term, definition} and citations {ref, relation}: both parts real, no placeholders.
     """
     ng = key_data_labels(card_lang)["not_given"]
@@ -1444,7 +1447,17 @@ def _validate_aux(obj, real_ids: set, paper_id, card_lang: str, *, chunk_texts: 
                 drop(f"alo/{kind}", f"chunk_id 杜撰:{c}")
                 continue
             sig = _LIMIT_SIGNALS if kind == "limitations" else _OUTLOOK_SIGNALS
-            if not any(w in q.lower() for w in sig):
+            signalled = any(w in q.lower() for w in sig)
+            if kind == "limitations":
+                text = (chunk_texts or {}).get(c, "")
+                if _quote_reason(q, text) is not None:
+                    drop("alo/limitations", "quote 非所引 chunk 原文")
+                    continue
+                section = (meta or {}).get(c, {}).get("section_path") or ""
+                signalled = signalled or _LIMIT_HEADING.match(section.rsplit(">", 1)[-1].strip()) or any(
+                    _LIMIT_HEADING.match(paragraph.strip()) and quote_in_text(q, paragraph)
+                    for paragraph in re.split(r"\n\s*\n", text))
+            if not signalled:
                 drop(f"alo/{kind}", "无信号词(疑方法对照/组装句,非自陈局限·展望)")
                 continue
             alo[kind].append({"quote": q.strip(), "chunk_id": c})

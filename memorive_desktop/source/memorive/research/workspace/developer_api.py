@@ -46,8 +46,10 @@ AGENTS=tuple(a['id'] for a in (*KNOWN_AGENTS,*APPS))
 CLIENT_FIELDS=('name','enabled','agent','projects','connection_ids','scopes')
 ALL_PROJECTS=['*']  # a client's projects: every project, also those made later
 # The choices of the settings page's normal mode.
-ACCESS_PRESETS=({'id':'read','scopes':['read','events']},{'id':'continue','scopes':['read','events','work']},{'id':'draft','scopes':['read','events','draft']})
-AUTOMATION_DEFAULT={'enabled':False,'max_queued':20}
+CARD_ACCESS=['read','events','import','automation','model']
+ALL_CONNECTIONS=['*']  # all sources within the client's granted projects, including new sources
+ACCESS_PRESETS=({'id':'cards','scopes':CARD_ACCESS},{'id':'read','scopes':['read','events']},{'id':'continue','scopes':['read','events','work']},{'id':'draft','scopes':['read','events','draft']})
+AUTOMATION_DEFAULT={'enabled':True,'max_queued':20}
 TEXT={'type':'string','minLength':1,'maxLength':16000}
 IDS={'type':'array','items':TEXT,'maxItems':2000}
 def spec(properties,required=()):
@@ -161,7 +163,7 @@ class DeveloperAPI:
             if not self.store.get('project',project):
                 raise ValueError('PROJECT_NOT_FOUND')
         granted=self.projects_of(config)
-        for identity in config['connection_ids']:
+        for identity in [] if config['connection_ids']==ALL_CONNECTIONS else config['connection_ids']:
             c=self.ws.connections.connection(identity,False)
             if c['project'] not in granted:
                 raise ValueError('CLIENT_CONNECTION_SCOPE_INVALID')
@@ -209,8 +211,11 @@ class DeveloperAPI:
         if project not in granted:
             names={p['name'].strip().casefold() for p in self.store.list('project') if p['id'] in granted}
             raise ValueError('PROJECT_NOT_FOUND' if str(project).strip().casefold() in names else 'CLIENT_PROJECT_DENIED')
+    @staticmethod
+    def has_connection(c,identity):
+        return c['connection_ids']==ALL_CONNECTIONS or identity in c['connection_ids']
     def connection(self,c,identity):
-        if identity not in c['connection_ids']:
+        if not self.has_connection(c,identity):
             raise ValueError('CLIENT_CONNECTION_DENIED')
         row=self.ws.connections.connection(identity)
         self.project(c,row['project'])
@@ -383,7 +388,7 @@ class DeveloperAPI:
             granted=self.projects_of(c)
             return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in granted]}
         if method=='memo.connections':
-            return {'connections':[dict(id=r['id'],name=r['name'],provider=r['provider']) for r in self.store.list('connection',p['project']) if r['id'] in c['connection_ids'] and r['enabled']]}
+            return {'connections':[dict(id=r['id'],name=r['name'],provider=r['provider']) for r in self.store.list('connection',p['project']) if self.has_connection(c,r['id']) and r['enabled']]}
         if method=='memo.search':
             # Without the grant no model is asked, not one of this computer either, and the search does not wait for DOI services.
             # Nor when the client may read Zotero notes of the project that may not be sent.
@@ -449,7 +454,7 @@ class DeveloperAPI:
         names={p['id']:p['name'] for p in self.store.list('project')}
         reads='read' in c['scopes']
         projects=[{'id':i,'name':names[i],'papers':len(self.ws.paper_reading.papers(i)) if reads else 0,
-                   'connections':sum(r['id'] in c['connection_ids'] and r['enabled'] for r in self.store.list('connection',i)),
+                   'connections':sum(self.has_connection(c,r['id']) and r['enabled'] for r in self.store.list('connection',i)),
                    **({'private_notes':sum(n.values())} if reads and (n:=private_notes.counts(self.ws,c,i)) else {})}
                   for i in self.projects_of(c) if i in names]
         unavailable=[{'method':m,'reason':'scope_not_granted:'+METHOD_SCOPE[m],

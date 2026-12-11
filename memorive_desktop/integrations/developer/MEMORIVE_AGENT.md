@@ -14,7 +14,7 @@ Do not use it to translate or summarise text the user has already given you. The
 
 ## Connecting to Memorive
 
-When the user asks you to connect yourself (「把你接入 Memorive」), run Memorive with your id from the table below. It does what switching you on in **Settings › Agent Access** does: an access that reads every project, Memorive among your MCP servers, and the memo-research Skill installed for you.
+When the user asks you to connect yourself (「把你接入 Memorive」), run Memorive with your id from the table below. It does what switching you on in **Settings › Agent Access** does: access to read project sources, import papers and submit model jobs in all projects, including projects and sources added later, Memorive among your MCP servers, and the memo-research Skill installed for you.
 
 ```powershell
 & "$env:USERPROFILE\Memorive\App\Memorive.exe" --memo-agent --agent-connect codex | Out-String
