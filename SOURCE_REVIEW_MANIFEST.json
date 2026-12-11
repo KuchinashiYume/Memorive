@@ -2346,7 +2346,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "bff11cbf4023e245418ff4dd42f1e42a6749fe4ae762ba66b918fc4478128c0b",
+      "sha256": "b655b14d2e2575e2a4b681ffeca5d9e00d1193237b156b6f096dbeb2dfe8c7ea",
       "bytes": 273465
     },
     {
@@ -7516,8 +7516,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/batch_processing.py",
-      "sha256": "3b52c896623889a5838b78d0ec37d62ccd5ced7a702f6137daea88154ef7c8e9",
-      "bytes": 12516
+      "sha256": "8a9b10ac4f6841f92e5d6bf362d877d398a3eccf9a1395dba12473284d2e7ac0",
+      "bytes": 12513
     },
     {
       "path": "memorive_desktop/source/memorive/research/workspace/task_progress.py",

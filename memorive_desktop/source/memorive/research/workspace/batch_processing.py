@@ -116,7 +116,7 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     actions = _process_actions(ws, connection)
     asked = _asked(actions)
     requests = {s: 'batch_' + digest([batch_id, s])[:32] for s in ready}
-    # Older commits wrote each action before the receipt. A retry owns those requests even if they have run already.
+    # COMPATIBILITY (兼容): older batches wrote actions before their receipt. A retry still owns those actions.
     queued = {}
     for source_id, request_id in requests.items():
         action_id = connections.action_id(connection['id'], request_id)
