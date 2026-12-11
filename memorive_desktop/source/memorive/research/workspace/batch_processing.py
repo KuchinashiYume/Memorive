@@ -107,9 +107,7 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     if not isinstance(chosen, list) or not chosen or len(set(map(str, chosen))) != len(chosen) or set(chosen) - set(ready):
         raise ValueError('BATCH_SELECTION_INVALID')
     if batch['committed']:
-        if sorted(batch['committed']['source_ids']) != sorted(chosen):
-            raise ValueError('BATCH_ALREADY_COMMITTED')
-        return batch['committed']
+        return _receipt(batch['committed'], chosen)
     connections = ws.connections
     connection = connections.connection(batch['connection_id'])
     plan = _plan(connections)
@@ -118,15 +116,25 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     asked = _asked(ws, connection)
     papers = [_paper(ws, connections.document(connection, source_id), plan, asked) for source_id in chosen]
     skipped = [{k: p[k] for k in ('source_id', 'status', 'missing') if k in p} for p in papers if p['status'] != 'ready']
-    queued = [{'source_id': p['source_id'], 'action_id': connections.queue(
-        connection['id'], 'process', source_id=p['source_id'], request_id='batch_' + digest([batch_id, p['source_id']])[:32])['id']}
-        for p in papers if p['status'] == 'ready']
-    committed = {'batch_id': batch_id, 'source_ids': chosen, 'queued': queued, 'skipped': skipped, 'at': now()}
     with ws.store.tx() as db:
         fresh = ws.store.get(KIND, batch_id, db=db)
-        if fresh['committed']:  # another commit of the same papers, given meanwhile: its requests are these
-            return fresh['committed']
+        if fresh['committed']:
+            return _receipt(fresh['committed'], chosen)
+        queued = []
+        for paper in papers:
+            if paper['status'] == 'ready':
+                source_id = paper['source_id']
+                action = connections.queue(connection['id'], 'process', source_id=source_id,
+                                           request_id='batch_' + digest([batch_id, source_id])[:32], db=db)
+                queued.append({'source_id': source_id, 'action_id': action['id']})
+        committed = {'batch_id': batch_id, 'source_ids': chosen, 'queued': queued, 'skipped': skipped, 'at': now()}
         ws.store.put(KIND, batch_id, fresh['project'], dict(fresh, committed=committed), db=db)
+    return committed
+
+
+def _receipt(committed, chosen):
+    if set(committed['source_ids']) != set(chosen):
+        raise ValueError('BATCH_ALREADY_COMMITTED')
     return committed
 
 

@@ -6,6 +6,9 @@ the inbox are stand-ins. No model is called.
 from __future__ import annotations
 
 import hashlib
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 
@@ -115,6 +118,55 @@ def test_only_the_papers_chosen_that_can_run_are_queued_once(batch):
     assert again["papers"][0]["status"] == "running"
     with pytest.raises(ValueError, match="BATCH_SELECTION_INVALID"):
         batch.commit(again, "new")
+
+
+@pytest.mark.parametrize("second", ["new", "also"])
+def test_simultaneous_commits_return_only_their_own_selection(batch, second, monkeypatch):
+    preview = batch.preview("new", "also")
+    original = batch.ws.connections.processing_plan
+    readers = Barrier(2)
+
+    def read_plan():
+        plan = original()
+        readers.wait(timeout=15)
+        return plan
+
+    monkeypatch.setattr(batch.ws.connections, "processing_plan", read_plan)
+
+    def submit(name):
+        try:
+            return batch.commit(preview, name)
+        except ValueError as error:
+            return str(error)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(submit, ("new", second)))
+    for name, reply in zip(("new", second), results):
+        if isinstance(reply, dict):
+            assert reply["source_ids"] == [batch.ids[name]]
+    if second == "new":
+        assert results[0] == results[1]
+    else:
+        assert results.count("BATCH_ALREADY_COMMITTED") == 1
+    receipt = next(r for r in results if isinstance(r, dict))
+    assert [(a["source_id"], a["id"]) for a in batch.actions()] == [(q["source_id"], q["action_id"]) for q in receipt["queued"]]
+
+
+def test_a_failed_second_enqueue_rolls_back_the_first_and_the_batch_can_retry(batch):
+    preview = batch.preview("new", "also")
+    with batch.ws.store.tx() as db:
+        db.execute("""CREATE TRIGGER refuse_second_action BEFORE INSERT ON objects
+                      WHEN NEW.kind='connector_action' AND EXISTS(SELECT 1 FROM objects WHERE kind='connector_action')
+                      BEGIN SELECT RAISE(ABORT, 'second action refused'); END""")
+    with pytest.raises(sqlite3.IntegrityError, match="second action refused"):
+        batch.commit(preview)
+    assert batch.actions() == []
+    assert batch.ws.store.get("connector_batch", preview["id"])["committed"] is None
+    with batch.ws.store.tx() as db:
+        db.execute("DROP TRIGGER refuse_second_action")
+    receipt = batch.commit(preview)
+    assert {q["source_id"] for q in receipt["queued"]} == {batch.ids["new"], batch.ids["also"]}
+    assert {q["action_id"] for q in receipt["queued"]} == {a["id"] for a in batch.actions()}
 
 
 def test_a_commit_follows_the_plan_agreed_to(batch):

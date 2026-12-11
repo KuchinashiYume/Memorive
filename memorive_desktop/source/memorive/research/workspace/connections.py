@@ -11,6 +11,7 @@ project where the app keeps papers:
   queues the ones the person chooses as such actions
 """
 import collections,copy,itertools,os,re,sqlite3,time
+from contextlib import nullcontext
 from datetime import datetime,timezone
 from memorive.platform.language import freeze
 from memorive.platform.language.text import choose
@@ -738,8 +739,8 @@ class Connections:
                                dict(fresh, processing=status['processing']), db=db)
         return bool(status['results'] and not previous)
 
-    def document(self, connection, source_id):
-        document = self.store.get('connector_document', source_id)
+    def document(self, connection, source_id, *, db=None):
+        document = self.store.get('connector_document', source_id, db=db)
         if not document or document['connection_id'] != connection['id']:
             raise ValueError('DOCUMENT_SCOPE_MISMATCH')
         return document
@@ -1006,17 +1007,17 @@ class Connections:
         return {'status': 'EXPORTED', 'path': str(path), 'sha256': digest(body.encode('utf-8')), 'original_notes_modified': False}
 
     def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
-              source_ids=None, card_ref=None, source_ref=None):
+              source_ids=None, card_ref=None, source_ref=None, *, db=None):
         """Queue an action for the desktop: ask, agent, process (the PDF), process_retry, or analysis_for_card (a question
         asked of the paper's delivered card: card_ref and source_ref as memo.outputs gives them in the document's
         processing, card_analysis_refs). A question may be about some papers only (source_ids). The same request id gives
-        back the same action."""
-        connection = self.connection(connection_id)
+        back the same action. A batch supplies its transaction so the actions and its receipt are written together."""
+        connection = self.connection(connection_id, db=db)
         if kind not in {'ask', 'agent', 'process', 'process_retry', 'analysis_for_card'}:
             raise ValueError('CONNECTOR_ACTION_INVALID')
         if kind in {'ask', 'agent'} and not limited(question, 8000).strip():
             raise ValueError('QUESTION_INVALID')
-        document = self.document(connection, source_id) if source_id else None
+        document = self.document(connection, source_id, db=db) if source_id else None
         if kind in {'process', 'process_retry'} and (not document or not document['path']):
             raise ValueError('ATTACHMENT_REQUIRED')
         if kind == 'analysis_for_card':
@@ -1036,7 +1037,7 @@ class Connections:
             payload.update(card_ref=card_ref, source_ref=source_ref)
         if client_id:
             payload.update(client_id=client_id, grant_revision=grant_revision)
-        with self.store.tx() as db:
+        with (self.store.tx() if db is None else nullcontext(db)) as db:
             old = self.store.get('connector_action', identity, db=db)
             if old:
                 if old['request_hash'] != digest(payload):
