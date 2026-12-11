@@ -14,9 +14,9 @@ A scene whose name ends in "+armed" shows a countdown; compare.py ignores the di
 """
 import json
 
-ROUTES = ["inbox", "current-task", "messages", "sessions", "library", "work-log", "leaderboard", "chat", "settings"]
+ROUTES = ["inbox", "current-task", "messages", "sessions", "library", "work-log", "chat", "settings"]
 SETTINGS = ["user", "api", "agent-access", "cli", "local-models", "workflow", "research-workspace", "research-weights", "refinement",
-            "viewer", "external-data", "literature", "notice", "behavior", "network", "privacy", "appearance", "update"]
+            "viewer", "notice", "behavior", "network", "privacy", "appearance", "update"]
 
 MODES = {
     "zh": {"language": "zh-CN", "font": 100, "size": (1440, 900)},
@@ -31,8 +31,17 @@ APP = "window.Memorive?.app"
 VISIBLE = '.desktop-route-surface:not([hidden]) '
 
 
-def activate(route):
-    return f"{APP}.activate({json.dumps(route)}); 'ok'"
+def activate(route, expected=None):
+    selected = json.dumps(expected or route)
+    return (f"{APP}.activate({json.dumps(route)}); "
+            f"document.body.dataset.desktopActiveRoute === {selected} ? 'ok' : "
+            f"'wrong route: expected ' + {selected} + ', opened ' + document.body.dataset.desktopActiveRoute")
+
+
+def expect(selector, present=True):
+    visible = f"[...document.querySelectorAll({json.dumps(selector)})].some(el => el.getClientRects().length)"
+    reason = 'missing: ' if present else 'unexpected: '
+    return f"({visible}) === {json.dumps(present)} ? 'ok' : {json.dumps(reason + selector)}"
 
 
 def click(selector):
@@ -62,10 +71,19 @@ def walk(mode_name):
     if mode_name == "actions":
         yield from actions(mode_name)
         return
+    if mode_name == "zh":
+        yield "zh/leaderboard-fallback", [activate("leaderboard", "chat")], False
     for route in ROUTES:
         yield f"{mode_name}/{route}", [activate(route)], True
     for category in SETTINGS:   # the last route opened above is settings
-        yield f"{mode_name}/settings.{category}", [click(f'{VISIBLE}.desktop-settings-category[data-category="{category}"]')], False
+        target = f'{VISIBLE}.desktop-settings-category[data-category="{category}"]'
+        # Research weights appears in advanced mode. The previous category (research workspace) has the mode switch.
+        steps = [click('#settings-mode button[data-mode="advanced"]')] if category == "research-weights" else []
+        yield f"{mode_name}/settings.{category}", [*steps, click(target), expect(target + '[aria-selected="true"]')], False
+        if category == "research-weights":
+            yield f"{mode_name}/settings.research-mode-restored", [
+                click(f'{VISIBLE}.desktop-settings-category[data-category="research-workspace"]'),
+                click('#settings-mode button[data-mode="normal"]')], False
     for route in ROUTES:
         yield f"{mode_name}/{route}+right", [activate(route), click("#desktop-toggle-right")], False
         yield f"{mode_name}/{route}+right+closed", [click("#desktop-toggle-right")], False
@@ -96,16 +114,18 @@ def actions(m):
     yield f"{m}/settings.workflow+synced", [run("window.Memorive?.settingsBridge.syncSaveState()")], False
     yield f"{m}/settings.workflow+refreshed", [run("window.Memorive?.settingsBridge.refresh()")], False
     yield f"{m}/settings.workflow+reverted", [click("#settings-revert")], False
-    # Agent 接入: an agent added by name and switched on (both act at once), its permission open in advanced mode, the
+    # Agent 接入: an agent added by name and switched off (both act at once), its permission open in advanced mode, the
     # JSON in developer mode, then the agent removed. Research Q&A: its document.
     access = VISIBLE + '.desktop-settings-category[data-category="agent-access"]'
-    added = '#memo-aa-list [data-agent="name:样例 agent"] '
+    added = '#memo-aa-list [data-agent]:has([role="switch"][aria-label="样例 Agent"])'
+    switch = added + ' [role="switch"]'
     yield f"{m}/settings.access+added", [click(access), click("#memo-aa-adding summary"), type_text("#memo-aa-add-name", "样例 Agent"),
-                                         click("#memo-aa-add"), "wait 1"], False
-    yield f"{m}/settings.access+switched", [click(added + ".switch"), "wait 1"], False
-    yield f"{m}/settings.access+advanced", [click('#settings-mode button[data-mode="advanced"]'), click(added + ".desktop-action-sliders")], False
+                                         click("#memo-aa-add"), expect(switch + '[aria-checked="true"]')], False
+    yield f"{m}/settings.access+switched", [click(switch), expect(switch + '[aria-checked="false"]')], False
+    yield f"{m}/settings.access+advanced", [click('#settings-mode button[data-mode="advanced"]'), click(added + " .desktop-action-sliders"),
+                                           expect(added + ' .desktop-action-sliders[aria-expanded="true"]')], False
     yield f"{m}/settings.access+developer", [click('#settings-mode button[data-mode="developer"]')], False
-    yield f"{m}/settings.access+removed", [click('#settings-mode button[data-mode="normal"]'), click(added + ".desktop-action-trash"), "wait 1"], False
+    yield f"{m}/settings.access+removed", [click('#settings-mode button[data-mode="normal"]'), click(added + " .desktop-action-trash"), expect(added, False)], False
     research = VISIBLE + '.desktop-settings-category[data-category="research-workspace"]'
     yield f"{m}/settings.research+document", [click(research), click('#settings-mode button[data-mode="developer"]')], False
     yield f"{m}/settings.research+normal", [click('#settings-mode button[data-mode="normal"]')], False

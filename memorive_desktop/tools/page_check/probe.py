@@ -39,7 +39,7 @@ modes = [m for m in os.environ.get("CHECK_MODES", ",".join(MODES)).split(",") if
 pictures = os.environ.get("CHECK_PICTURES", "routes")
 only = os.environ.get("CHECK_ONLY", "")
 data = os.environ.get("CHECK_DATA", "sample")
-result = {"status": "RUNNING", "modes": modes, "data": data, "sandbox": str(SANDBOX), "scenes": {}, "errors": []}
+result = {"status": "RUNNING", "modes": modes, "data": data, "sandbox": str(SANDBOX), "scenes": {}, "errors": [], "step_errors": []}
 
 
 def say(text):
@@ -161,8 +161,13 @@ try:
                 window.resize(*mode["size"])
                 js(preferences(mode))
                 settle()
-                for name, steps, plain in walk(mode_name):
-                    if only and only not in name:
+                scenes = list(walk(mode_name))
+                # Later actions start with the state left by earlier scenes, including in a filtered run.
+                last = max((i for i, (name, _, _) in enumerate(scenes) if only in name), default=-1)
+                for name, steps, plain in scenes[:last + 1]:
+                    if data == "empty" and name.startswith(("actions/inbox.", "actions/messages.", "actions/sessions.")):
+                        if only in name:
+                            result.setdefault("skipped", {})[name] = "requires sample records"
                         continue
                     outcome = []
                     for index, step in enumerate(steps):
@@ -172,9 +177,16 @@ try:
                             time.sleep(float(step[5:]))
                             outcome.append(step)
                         else:
-                            outcome.append(js(step))
+                            answer = js(step)
+                            outcome.append(answer)
+                            if isinstance(answer, str) and answer.startswith(("missing:", "unexpected:", "wrong route:")):
+                                result["step_errors"].append({"scene": name, "step": index + 1, "error": answer})
+                                say(f"{name}, step {index + 1}: {answer}")
+                                break
                     # A countdown changes the page every quarter second, so the page never stays still.
                     settled = settle(longest=1.5) if name.endswith("+armed") else settle()
+                    if only not in name:
+                        continue
                     text = js("window.__check.capture()")
                     safe = name.replace("/", "__")
                     with gzip.open(OUT / "scenes" / f"{safe}.json.gz", "wt", encoding="utf-8") as handle:
@@ -187,7 +199,9 @@ try:
                 result.setdefault("viewport", {})[mode_name] = js("[innerWidth, innerHeight]")
             result["seconds"] = round(time.monotonic() - started, 1)
             result["errors"] = js("window.__check.errors")
-            result["status"] = "DONE"
+            if not result["scenes"] and not result.get("skipped"):
+                raise ValueError(f"No scenes matched {only!r} in {modes}")
+            result["status"] = "FAIL" if result["step_errors"] or result["errors"] else "DONE"
         except Exception:
             result["status"] = "FAIL"
             result["drive_error"] = traceback.format_exc()
