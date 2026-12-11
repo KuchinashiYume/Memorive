@@ -58,7 +58,10 @@ def here(tmp_path, monkeypatch):
     folder, home = tmp_path / "programs", tmp_path / "home"
     folder.mkdir()
     home.mkdir()
-    (folder / "fake_agent.py").write_text(FAKE, encoding="utf-8")
+    script = folder / "fake_agent.py"
+    script.write_text(FAKE, encoding="utf-8")
+    monkeypatch.setenv("FAKE_AGENT_PYTHON", sys.executable)
+    monkeypatch.setenv("FAKE_AGENT_SCRIPT", str(script))
     monkeypatch.setenv("PATH", str(folder))
     monkeypatch.setenv("USERPROFILE", str(home))
     monkeypatch.setenv("HOME", str(home))
@@ -74,7 +77,8 @@ def here(tmp_path, monkeypatch):
         def programs(self, *names, where=folder):
             where.mkdir(parents=True, exist_ok=True)
             for name in names:
-                (where / f"{name}.cmd").write_text(f'@"{sys.executable}" "{folder / "fake_agent.py"}" {name} %*\r\n', encoding="utf-8")
+                (where / f"{name}.cmd").write_text(f'@"%FAKE_AGENT_PYTHON%" "%FAKE_AGENT_SCRIPT%" {name} %*\n',
+                                                   encoding="ascii", newline="\r\n")
 
         def homes(self, *names):
             for name in names:
