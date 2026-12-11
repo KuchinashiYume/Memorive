@@ -4,6 +4,7 @@ stand-ins; nothing is sent.
 from __future__ import annotations
 
 import json
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
@@ -60,10 +61,16 @@ def test_every_tool_says_what_it_is_for(desk):
 
 
 def test_a_found_excerpt_is_read_with_its_hash(desk):
+    from memorive.research.workspace.evidence_links import PORT_FILE
+    (desk.ws.store.root / PORT_FILE).write_text('54321', encoding='ascii')
     agent = Agent(desk, client(desk, "read"))
     row = json.loads(agent.call("memo_search", query="pressure rise", project="default")[1])["results"][0]
     failed, text = agent.call("memo_read_evidence", evidence_id=row["id"], project="default", expected_hash=row["content_hash"])
-    assert not failed and json.loads(text)["text"] == row["text"]
+    read = json.loads(text)
+    assert not failed and read["text"] == row["text"]
+    url = urlsplit(read["desktop_url"])
+    assert (url.scheme, url.netloc, url.path) == ("http", "127.0.0.1:54321", "/evidence")
+    assert dict(parse_qsl(url.query)) == read["open"]["arguments"]
     assert agent.call("memo_read_evidence", evidence_id=row["id"], project="default", expected_hash="0" * 64) == (True, "EVIDENCE_VERSION_CONFLICT")
 
 

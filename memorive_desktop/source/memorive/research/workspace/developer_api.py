@@ -6,6 +6,7 @@ compatible; --client selects the restricted surface. No HTTP listener or keys.
 import json,re,sys,time
 from pathlib import Path
 from memorive.platform.program_entry import program_command,workspace_arguments
+from memorive.research.workspace.evidence_links import desktop_link
 from memorive.research.workspace.agent_forms import forms
 from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS,APPS
 from memorive.research.workspace.store import uid,digest,now,packed
@@ -385,7 +386,8 @@ class DeveloperAPI:
             return self.ws.submit_draft(**p, proposer={'as': 'agent', 'client_id': c['id'], 'name': c['name']})
         if method=='memo.read_evidence':
             row=self.ws.call(method,p)
-            return {'open':evidence_call(row['project'],row['id'],row['content_hash']),**row}
+            opened=evidence_call(row['project'],row['id'],row['content_hash'])
+            return {'open':opened,**desktop_link(self.ws.store.root,opened['arguments']),**row}
         if method in {'memo.prepare_tension','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:

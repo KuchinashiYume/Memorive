@@ -54,6 +54,7 @@
     CLAIM_NOT_FOUND:'上一条回答里没有这一条，请看它的序号',
     FACET_NOT_FOUND:'没有认出要补查的方面，请写条件、方法、样本、结果或局限',
     EVIDENCE_CHANGED:errors.EVIDENCE_STALE,
+    EVIDENCE_VERSION_CONFLICT:'当前资料与引用的版本不一致',
     QUESTION_EXCEEDS_CONTEXT_BUDGET:'问题和资料放不进一次请求，请减少资料，或在设置中增加上下文长度',
     EXPLICIT_MATERIAL_SCOPE_REQUIRED:'这条回答没有用到资料，没有可以补查的范围'});
   for(const code of ['REVIEW_RECEIPT_INCOMPLETE',

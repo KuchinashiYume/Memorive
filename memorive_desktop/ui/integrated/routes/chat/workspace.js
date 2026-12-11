@@ -255,7 +255,7 @@
     new MutationObserver(()=>{if(chat.loaded)refresh().then(chat.renderThread).catch(fail);}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     initAttachmentUI();
     chat.renderComposer();
-    Memorive.chat={openThread:id=>chat.selectThread({id}),notify:message=>status('#memo-chat-status',message),reportImportFailure:message=>{
+    Memorive.chat={openCitation:chat.openCitation,openThread:id=>chat.selectThread({id}),notify:message=>status('#memo-chat-status',message),reportImportFailure:message=>{
       chat.showEvidencePanel('materials');
       fail(Error(message),'#memo-evidence-status');
     },importFiles:chat.importFiles,pickFiles:chat.pickFiles,configureThread:chat.configureThread,renderComposer:chat.renderComposer,lookOver:chat.lookOver,refresh,renderThread:chat.renderThread,send:chat.send,saveSettings:chat.saveSettings,revertSettings:chat.revertSettings,hasSettingsDraft:chat.hasSettingsDraft,inspect:()=>({loaded:chat.loaded,project:chat.project,thread_id:chat.thread?.id,active_job:chat.activeJob,evidence_count:chat.lastEvidence.length}),openMaterials:chat.openMaterials,showEvidencePanel:chat.showEvidencePanel,closeEvidence:chat.closeEvidence,hasUnsavedEdits:()=>[...chat.editing.values()].some(d=>d.text!==d.original),openSearch:chat.openSearch,openSettings:()=>route('research-settings')};

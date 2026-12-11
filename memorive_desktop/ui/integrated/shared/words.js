@@ -139,6 +139,7 @@ Memorive.words = (() => {
     '保存版本无效，请刷新设置后重试。': ['The saved version is not valid; refresh the settings and try again.', '保存された版が無効です。設定を更新してもう一度お試しください。'],
     '设置已在其他位置更新，请刷新后重试。': ['The settings were changed elsewhere; refresh and try again.', '設定が別の場所で更新されました。更新してもう一度お試しください。'],
     'CLI 适配器集合不完整，请恢复已保存配置后重试。': ['Some CLI adapters are missing; restore the saved settings and try again.', 'CLI アダプターが不足しています。保存済みの設定に戻してもう一度お試しください。'],
+    '当前资料与引用的版本不一致': ['The current source differs from the cited version.', '現在の資料と引用された版が一致しません。'],
     'CLI 适配器集合与当前版本不一致。': ['The CLI adapters do not match this version.', 'CLI アダプターが現在のバージョンと一致しません。'],
     'CLI 适配器标识不能修改。': ['A CLI adapter\'s ID cannot be changed.', 'CLI アダプターの ID は変更できません。'],
     '请填写有效的命令位置或系统 PATH 命令名。': ['Enter a valid command location or a command on the system PATH.', '有効なコマンドの場所、または PATH 上のコマンド名を入力してください。'],

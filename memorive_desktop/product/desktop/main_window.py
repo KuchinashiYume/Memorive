@@ -3,6 +3,7 @@ what closing does, and files that must not replace the page.
 """
 from __future__ import annotations
 
+import json
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -20,24 +21,79 @@ def create_main_window(api: ProductApi, page: Path, *, on_top: bool) -> webview.
     import webview
     from window_chrome import MainWindowChrome
 
-    # Serve the immutable local bundles through pywebview's loopback-only
+    # Serve the immutable local bundle and citation links through one loopback-only
     # resource server. WebView2 NavigateToString has a 2 MiB ceiling; the
     # bundled PDF renderer intentionally makes the integrated document larger.
     # 960 x 640 is the narrowest window the page checks cover; smaller windows are not supported.
+    from socketserver import ThreadingMixIn
+    from wsgiref.simple_server import make_server, WSGIServer, WSGIRequestHandler
+    from bottle import Bottle, HTTPResponse, request, static_file
+    from memorive.research.workspace.evidence_links import PORT_FILE
+
+    workspace = api._profile_path("WORKSPACE") / "research_workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    port_file = workspace / PORT_FILE
+    app = Bottle()
+
+    @app.get("/")
+    def main_page():
+        return static_file(page.name, root=page.parent)
+
+    @app.get("/assets/<name:path>")
+    def assets(name):
+        return static_file(name, root=page.parent / "assets")
+
+    @app.get("/evidence")
+    def open_citation():
+        # Link previews and embedded resources must not navigate the user's window.
+        if request.method == "GET" and request.headers.get("Sec-Fetch-Dest") == "document" and not request.headers.get("Sec-Purpose"):
+            args = {key: request.query.get(key) for key in ("project", "evidence_id", "expected_hash")}
+            if not all(args.values()):
+                return HTTPResponse(status=400)
+            window.run_js("void Memorive.chat.openCitation(" + json.dumps(args) + ")")
+            bring_product_window_to_front(window, from_browser=True)
+        return HTTPResponse(status=204, headers={"Cache-Control": "no-store"})
+
+    class WindowServer(ThreadingMixIn, WSGIServer):
+        daemon_threads = True  # a browser can preconnect before the actual click
+
+    class QuietHandler(WSGIRequestHandler):
+        def log_request(self, *args):
+            pass  # keep citation addresses out of the console
+
+    previous_port = int(port_file.read_text("ascii")) if port_file.exists() else 0
+    try:
+        server = make_server("127.0.0.1", previous_port, app, server_class=WindowServer, handler_class=QuietHandler)
+    except OSError:
+        server = make_server("127.0.0.1", 0, app, server_class=WindowServer, handler_class=QuietHandler)
+    port = server.server_port
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def close_server():
+        server.shutdown()
+        server.server_close()
+
     window = webview.create_window(
-        BRAND, url=str(page.resolve()), js_api=api, width=1440, height=900, min_size=(960, 640), resizable=True,
+        BRAND, url=f"http://127.0.0.1:{port}/", js_api=api, width=1440, height=900, min_size=(960, 640), resizable=True,
         hidden=False, focus=True, on_top=on_top, text_select=True,
         zoomable=False, background_color="#F7F5F1",
     )
     if window is None:
         raise RuntimeError("pywebview window creation cancelled")
+    def publish_port():
+        pending = port_file.with_suffix(".tmp")
+        pending.write_text(str(port), encoding="ascii")
+        pending.replace(port_file)
+
+    window.events.closed += close_server
+    window.events.loaded += publish_port
     api.attach_window(window)
     api._main_chrome = MainWindowChrome(window, api)
     window.events.before_show += api._main_chrome.install
     return window
 
 
-def bring_product_window_to_front(window: webview.Window) -> None:
+def bring_product_window_to_front(window: webview.Window, *, from_browser: bool = False) -> None:
     import clr
     clr.AddReference("System.Windows.Forms")
     from System import Action
@@ -49,8 +105,21 @@ def bring_product_window_to_front(window: webview.Window) -> None:
         form.Show()
         if form.WindowState == FormWindowState.Minimized:
             form.WindowState = FormWindowState.Normal
-        form.BringToFront()
-        form.Activate()
+        if from_browser:
+            # The input that requested this activation went to the browser's UI thread.
+            import ctypes
+            from ctypes import wintypes
+            user32 = ctypes.windll.user32
+            user32.GetForegroundWindow.restype = wintypes.HWND
+            other = user32.GetWindowThreadProcessId(wintypes.HWND(user32.GetForegroundWindow()), None)
+            own = ctypes.windll.kernel32.GetCurrentThreadId()
+            attached = user32.AttachThreadInput(own, other, True)
+        try:
+            form.BringToFront()
+            form.Activate()
+        finally:
+            if from_browser and attached:
+                user32.AttachThreadInput(own, other, False)
 
     # Queued, not waited for: the caller may hold what a call on the window's
     # thread waits for.

@@ -41,12 +41,24 @@
     if(chat.project!==owner)return;
     showEvidencePanel('references');
     const list=q('#memo-evidence-list');
+    list.classList.remove('memo-centered-empty');
     list.replaceChildren(button('‹ '+t(origin==='feedback'?'返回知识':'返回引用'),()=>{
       showEvidencePanel(origin==='feedback'?'feedback':'references');
       renderEvidence();
     },'memo-quiet-button'),create('h4',citedTitle(fresh.title)),create('small',evidencePlace(fresh)),create('pre',fresh.text),
       ...fresh.source_uri?[button(fresh.source_uri.startsWith('zotero:')?'在 Zotero 打开':'在 Obsidian 打开',()=>window.pywebview.api.memo_open_source({evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash}),'memo-quiet-button')]:[],
       button('在外部查看',()=>window.pywebview.api.memo_open_evidence({evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash}),'memo-quiet-button'));
+  }
+  async function openCitation({project,evidence_id,expected_hash}){
+    chat.route('chat');
+    if(project!==chat.project)await chat.switchProject(project);
+    if(project!==chat.project)return;
+    showEvidencePanel('references');
+    q('#memo-evidence-list').replaceChildren();
+    chat.status('#memo-evidence-status','');
+    try{
+      await showEvidence({id:evidence_id,content_hash:expected_hash});
+    }catch(error){fail(error,'#memo-evidence-status');}
   }
   // What an answer was built from: one line of counts, the remembered notes it used, the evidence check (filled in
   // when the disclosure opens, evidence-check.js) and, folded away, the answer style's versions and instruction hash.
@@ -125,5 +137,5 @@
   }
   // Each time it opens the right panel takes 40% of the content (window-frame.js keptShare); a drag lasts until it closes.
   const setEvidenceOpen=open=>{chatShell()?.setInspector(open,{targetRatio:.4});};
-  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,contextDetails,chosenEvidence,NARROW_WIDTH,onePanelWhenNarrow,foldProjects,closeEvidence,showEvidencePanel,setEvidenceOpen});
+  Object.assign(chat,{renderEvidence,excerptPlace,evidenceButton,showEvidence,openCitation,contextDetails,chosenEvidence,NARROW_WIDTH,onePanelWhenNarrow,foldProjects,closeEvidence,showEvidencePanel,setEvidenceOpen});
 })();
