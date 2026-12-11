@@ -167,8 +167,8 @@
     },
     {
       "path": "integrations/skills/memo-research/references/using-memorive.md",
-      "sha256": "d119b7e2fb1883226ba775eb42beeeeb53c0aaa87631fd6bd9f1cd59bd1ef949",
-      "bytes": 5376
+      "sha256": "7932f2f6b0d359ed3ae05e21b64912954990b31dd688a935c81819bfb18d207c",
+      "bytes": 5470
     },
     {
       "path": "integrations/skills/memo-research/scripts/drafts.py",
@@ -6612,8 +6612,8 @@
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",
-      "sha256": "8777bc51dc70b2e0416ee60345efe78c9e55538c5ab480d11e8135202418f88e",
-      "bytes": 37160
+      "sha256": "18858fe5d0e90b2157135010a072fcc77751394336bc7dc6f03eb579a892a902",
+      "bytes": 37182
     },
     {
       "path": "source/memorive/research/workspace/developer_protocol.py",

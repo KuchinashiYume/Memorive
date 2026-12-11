@@ -529,12 +529,16 @@ def test_capabilities_say_what_the_client_sees_and_what_it_may_not_do(desk):
 # -- what is published --
 
 def test_start_view_serves_the_shipped_skill_guide_with_the_same_project_scope(desk):
+    desk.ws.has_card_writer = lambda: False
     client = desk.client('read', projects=['default'])
     call = desk.ws.developer.call
     full = call(client, 'memo.capabilities')
     start = call(client, 'memo.capabilities', {'view': 'start'})
     assert start['visible'] == full['visible'] and [p['id'] for p in start['visible']['projects']] == ['default']
     assert start['answer_style'] == full['answer_style'] and start['scopes'] == full['scopes']
+    assert start['automation'] == full['automation'] and 'card_writer' not in start
+    writer = desk.agent('read', 'automation', 'model')('memo.capabilities', view='start')['card_writer']
+    assert writer['status'] == 'unassigned' and writer['setup_command'][-1] == '--setup-card-cli'
     assert 'methods' not in start and 'text' not in full['guide']
     guide = developer_folder().parent / 'skills/memo-research/references/using-memorive.md'
     assert start['guide']['text'] == guide.read_text(encoding='utf-8')

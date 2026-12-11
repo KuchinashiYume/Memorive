@@ -362,7 +362,8 @@ class DeveloperAPI:
         if method=='memo.capabilities':
             guide={'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()}
             reach=self.reach(c)
-            common={'api_version':VERSION,'scopes':c['scopes'],'answer_style':answer_styles.for_agent(self.ws.user_preferences_get())}
+            common={'api_version':VERSION,'scopes':c['scopes'],'answer_style':answer_styles.for_agent(self.ws.user_preferences_get()),
+                    'automation':self.automation()['enabled']}
             if p.get('view')=='start':
                 quickstart=developer_folder().parent/'skills/memo-research/references/using-memorive.md'
                 if self.ws.has_card_writer and {'automation','model'}.issubset(c['scopes']):
@@ -375,7 +376,7 @@ class DeveloperAPI:
                 return {**common,'visible':reach['visible'],'next':reach['next'],'guide':{**guide,'text':quickstart.read_text(encoding='utf-8')}}
             return {**common,**reach,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},
-                'automation':self.automation()['enabled'],'model_calls':'explicit model grant; existing gateway and cache',
+                'model_calls':'explicit model grant; existing gateway and cache',
                 'cancellation':{'queued':True,'research':True,'mainline':'current_task_controls'},'scientific_approval':False,
                 'guide':guide}
         if method=='memo.projects':
