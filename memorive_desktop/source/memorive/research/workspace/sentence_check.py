@@ -53,7 +53,9 @@ HEADED = re.compile(f'[A-Za-z0-9{HAN}]')
 COMMON = frozenset('a an and are as at be by fig figure for from in is it its of on or tab table than that the their '
                    'these this to was were when where which with'.split())
 # Mask the unit before names so a value such as 21.43s remains a number.
-UNIT_SUFFIX = re.compile(r'(?<=\d)\s*(?:([%％]|percent(?:age points?)?|个百分点)|(seconds?|secs?|s|秒))(?![A-Za-z])', re.I)
+UNIT = r'(?:([%％]|per ?cent(?:age points?)?|个百分点)|(seconds?|secs?|s|秒))'
+UNIT_SUFFIX = re.compile(r'(?<=\d)\s*' + UNIT + r'(?![A-Za-z])', re.I)
+HEADER_UNIT = re.compile(r'\s*\(\s*' + UNIT + r'\s*\)\s*$', re.I)
 SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=\S)|(?<=[。！？；;])|\n\s*\n')
 
 
@@ -245,7 +247,7 @@ class SentenceCheck:
         rows = {n for n, head in heads.items() if names(said, head)}
         rows = {n for n in rows if not any(m != n and len(heads[m]) > len(heads[n])
                                            and heads[n].lower() in heads[m].lower() for m in rows)}
-        header = [clean(text[slice(*h)]) for h in table['header']]
+        header = [HEADER_UNIT.sub('', clean(text[slice(*h)])) for h in table['header']]
         words = [set(h.split()) for h in header[1:]]
         shared = set.intersection(*words) if words else set()
         columns = {n for n, h in enumerate(header) if n and (names(said, h) or (
@@ -327,14 +329,12 @@ class SentenceCheck:
             return '%' if match.group(1) else 's'
         if c < len(table['header']):
             heading = clean(text[slice(*table['header'][c])])
+            match = HEADER_UNIT.search(heading)
+            if match:
+                return '%' if match.group(1) else 's'
             bracket = re.search(r'\(([^()]+)\)\s*$', heading)
             if bracket:
-                unit = bracket.group(1).strip()
-                if re.fullmatch(r'seconds?|secs?|秒', unit, re.I):
-                    return 's'
-                if re.fullmatch(r'percent|％', unit, re.I):
-                    return '%'
-                return unit
+                return bracket.group(1).strip()
             if '%' in heading or '％' in heading:
                 return '%'
         caption = text[slice(*table['caption'])] if table['caption'] else ''
