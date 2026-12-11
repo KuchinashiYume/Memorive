@@ -8586,23 +8586,23 @@
     },
     {
       "path": "memorive_desktop/tools/page_check/page_js.py",
-      "sha256": "83d98d7a248dfb87523a1cc493dc9c1a24b36d6fb27156f29f759035591a4688",
-      "bytes": 9915
+      "sha256": "0b38743775404fe48a3e449962b5e01cf47da399871e386440c1726df1a857f2",
+      "bytes": 10005
     },
     {
       "path": "memorive_desktop/tools/page_check/probe.py",
-      "sha256": "633a60b7aff1b252a7540a7e3c83375f3f189820598bba27b8b71c1fc3185bca",
-      "bytes": 11274
+      "sha256": "2140c318748264dd86d6dc49e8ed3262d6b218b32bc639e4d6c98f4a83e118b5",
+      "bytes": 11287
     },
     {
       "path": "memorive_desktop/tools/page_check/run.py",
-      "sha256": "2401a5d216272176be78e6956a5550a99bd7809029cddb7796e65f78c5bbc5cc",
-      "bytes": 5370
+      "sha256": "4dff5ebac8cc8d33e187b1e92c801fb8c7841ef4e112a088c99ea69ad6a13e11",
+      "bytes": 5423
     },
     {
       "path": "memorive_desktop/tools/page_check/scenarios.py",
-      "sha256": "2327ffba2d93aa7fcfb0bb992d322ce6d5a6795cf470c211811da499db9a0cb8",
-      "bytes": 9559
+      "sha256": "0b9d43932d3bce639504f6d3fa5d7667a02f0154a227621d60c76b28d7d6f144",
+      "bytes": 10226
     },
     {
       "path": "memorive_desktop/tools/page_check/seed.py",

@@ -144,6 +144,7 @@ HELPERS = r"""
   check.click = (selector) => {
     const el = [...document.querySelectorAll(selector)].find((node) => node.getClientRects().length);
     if (!el) return 'missing: ' + selector;
+    if (el.matches(':disabled, [aria-disabled="true"]')) return 'disabled: ' + selector;
     el.scrollIntoView({ block: 'nearest' });
     el.click();
     return 'clicked';

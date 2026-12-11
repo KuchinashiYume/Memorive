@@ -179,7 +179,7 @@ try:
                         else:
                             answer = js(step)
                             outcome.append(answer)
-                            if isinstance(answer, str) and answer.startswith(("missing:", "unexpected:", "wrong route:")):
+                            if isinstance(answer, str) and answer.startswith(("missing:", "disabled:", "unexpected:", "wrong route:")):
                                 result["step_errors"].append({"scene": name, "step": index + 1, "error": answer})
                                 say(f"{name}, step {index + 1}: {answer}")
                                 break

@@ -80,7 +80,7 @@ def main() -> int:
                            cwd=desktop, env=env)
     run = json.loads((output / "run.json").read_text(encoding="utf-8"))
     print("status", run.get("status"), "| scenes", len(run.get("scenes", {})), "| seconds", run.get("seconds"),
-          "| page errors", len(run.get("errors") or []))
+          "| failed steps", len(run.get("step_errors") or []), "| page errors", len(run.get("errors") or []))
     for key in ("drive_error", "error"):
         if run.get(key):
             print(run[key][-1500:])

@@ -1,8 +1,8 @@
 """What the page check opens, in order.
 
 A mode fixes the language, the font size and the window size. In the five view modes the walk opens the home
-view, each route, each settings category, and on each route the right panel and the bottom panel (opened,
-recorded, closed again). The last mode, "actions", runs in Chinese after them and does what a person does with the
+view, each route, each settings category, and each route's panel buttons (open and close, or unavailable without a
+selection). The last mode, "actions", runs in Chinese after them and does what a person does with the
 page: opens records, edits and saves settings, arms and cancels buttons that ask for a second click, and opens
 dialogs and menus. It runs last because it changes saved settings.
 
@@ -84,11 +84,17 @@ def walk(mode_name):
             yield f"{mode_name}/settings.research-mode-restored", [
                 click(f'{VISIBLE}.desktop-settings-category[data-category="research-workspace"]'),
                 click('#settings-mode button[data-mode="normal"]')], False
+    right, bottom = "#desktop-toggle-right", "#desktop-toggle-bottom"
     for route in ROUTES:
-        yield f"{mode_name}/{route}+right", [activate(route), click("#desktop-toggle-right")], False
-        yield f"{mode_name}/{route}+right+closed", [click("#desktop-toggle-right")], False
-        yield f"{mode_name}/{route}+bottom", [click("#desktop-toggle-bottom")], False
-        yield f"{mode_name}/{route}+bottom+closed", [click("#desktop-toggle-bottom")], False
+        # Task, message and settings details need a selection. Sessions opens its reader in the centre.
+        if route in ("current-task", "messages", "settings", "sessions"):
+            yield f"{mode_name}/{route}+right-unavailable", [activate(route),
+                expect(right + ':is(:disabled,[aria-disabled="true"])[aria-pressed="false"]')], False
+        else:
+            yield f"{mode_name}/{route}+right", [activate(route), click(right), expect(right + '[aria-pressed="true"]')], False
+            yield f"{mode_name}/{route}+right+closed", [click(right), expect(right + '[aria-pressed="false"]')], False
+        yield f"{mode_name}/{route}+bottom", [click(bottom), expect(bottom + '[aria-pressed="true"]')], False
+        yield f"{mode_name}/{route}+bottom+closed", [click(bottom), expect(bottom + '[aria-pressed="false"]')], False
 
 
 def actions(m):
@@ -97,8 +103,9 @@ def actions(m):
     # Records and their details.
     yield f"{m}/inbox.detail", [activate("inbox"), click(VISIBLE + ".desktop-inbox-card:not(.new-file)")], True
     yield f"{m}/inbox.detail+closed", [click(right)], False
-    yield f"{m}/messages.detail", [activate("messages"), click(VISIBLE + ".desktop-messages-card .desktop-messages-copy")], True
-    yield f"{m}/messages.detail+closed", [click(right)], False
+    yield f"{m}/messages.detail", [activate("messages"), click(VISIBLE + ".desktop-messages-card .desktop-messages-copy"),
+                                   expect(right + '[aria-pressed="true"]')], True
+    yield f"{m}/messages.detail+closed", [click(right), expect(right + '[aria-pressed="false"]')], False
     yield f"{m}/sessions.detail", [activate("sessions"), click(VISIBLE + ".desktop-sessions-card")], True
     yield f"{m}/sessions.detail+closed", [click("#sessions-close")], False
     # A setting: edit, revert; edit, save, read back.
