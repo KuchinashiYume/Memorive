@@ -9,7 +9,7 @@ Answer the user's question about the supplied papers, with citations a reader ca
 
 ## With a connected Memorive project
 
-If the user refers to their project or its papers and you have Memo tools, start with `memo_capabilities` and `{"view":"start"}`. It returns the visible projects and the [Agent operating guide](references/using-memorive.md). With an older schema that accepts no arguments, call the tool without arguments and use that same guide from the Skill. A supplied hand-off folder uses the return workflow below.
+If the user refers to their project or its papers and you have Memo tools, start with `memo_capabilities` and `{"view":"start"}`. It returns the visible projects and the [Agent operating guide](references/using-memorive.md). With an older schema that accepts no arguments, call the tool without arguments and use that same guide from the Skill. In the first answer about a paper result, cite each passage you opened with its page and full evidence ID. Include the project and expected hash from the read so the reader can reopen it. A supplied hand-off folder uses the return workflow below.
 
 ## In a Memorive hand-off folder (it has START_HERE.md and handoff.json)
 

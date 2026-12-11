@@ -305,6 +305,22 @@ def test_a_number_the_card_left_out_is_found_in_its_own_table(desk):
     assert '| VGG-16 | 28.07 | 9.33 |' in shown and shown.startswith('| method |') and '21.43' not in shown
 
 
+def test_each_search_excerpt_opens_its_own_version_in_the_project(desk):
+    call = desk.agent('read')
+    paper = call('memo.paper_search', project='default', query=TASK['entry']['value'],
+                 excerpts_per_paper=5)['papers'][0]
+    excerpts = paper['excerpts']
+    assert len(excerpts) > 1
+    assert excerpts[0]['open'] in paper['next']
+    for excerpt in excerpts:
+        action = excerpt['open']
+        read = call(action['method'], **action['arguments'])
+        assert read['id'] == excerpt['evidence_id'] and read['material_layer'] == excerpt['layer']
+        assert action['arguments'] == {'project': 'default', 'evidence_id': read['id'],
+                                       'expected_hash': read['content_hash']}
+        assert read['open'] == action
+
+
 def test_a_paper_with_many_hits_takes_no_other_papers_place(desk):
     other = hashlib.sha256((SAMPLES / 'paper2/paper.md').read_bytes()).hexdigest().upper()
     desk.add('default', 'cleaned', 'paper2/paper.md', source=other)

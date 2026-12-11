@@ -10,7 +10,7 @@ from memorive.research.workspace.agent_forms import forms
 from memorive.research.workspace.skill_install import AGENTS as KNOWN_AGENTS,APPS
 from memorive.research.workspace.store import uid,digest,now,packed
 from memorive.research.workspace.agent_protocol import SCHEMAS as RESEARCH_SCHEMAS,validate_arguments
-from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS
+from memorive.research.workspace.paper_reading import METHODS as PAPER_METHODS,evidence_call
 from memorive.research.ranking.research_policy import PRESETS
 from memorive.models import answer_styles
 from memorive.research.workspace.search_preferences import SearchPreferences,METHODS as PREFERENCE_METHODS
@@ -30,7 +30,8 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 # paper's text (memo.check_sentence, sentence_check.py), with the knowledge entries that cite what it read, and the
 # user's answer style to what capabilities says (answer_style), which no method changes.
 # 1.8.0 adds the compact project and guide view of memo.capabilities.
-VERSION='1.8.0'
+# 1.9.0 adds a version-bound open call to each paper-search excerpt and each exact evidence read.
+VERSION='1.9.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -382,7 +383,10 @@ class DeveloperAPI:
             return self.ws.index.search(**p,policy_config=config,may_send=granted,local=not granted)
         if method=='memo.submit_draft':
             return self.ws.submit_draft(**p, proposer={'as': 'agent', 'client_id': c['id'], 'name': c['name']})
-        if method in {'memo.read_evidence','memo.prepare_tension','memo.skill_context','memo.skill_answer'}:
+        if method=='memo.read_evidence':
+            row=self.ws.call(method,p)
+            return {'open':evidence_call(row['project'],row['id'],row['content_hash']),**row}
+        if method in {'memo.prepare_tension','memo.skill_context','memo.skill_answer'}:
             return self.ws.call(method,p)
         if method in PAPER_METHODS:
             found=self.ws.paper_reading.call(method,p,owner=c['id'])

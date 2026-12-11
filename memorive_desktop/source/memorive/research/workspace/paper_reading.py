@@ -213,7 +213,9 @@ class PaperReading:
         versions, hits = (cards or {}).get('versions', {}), (cards or {}).get('entries', [])
         of_version = {version_id: entries}
         asked = set(words(query))
-        reasons, excerpts, opened, shown, hit_layers = [], [], [], set(), {'card'} if hits else set()
+        materials = [a for layer in LAYERS for a in layers.get(layer, [])]
+        hashes = {a['id']: a['content_hash'] for a in materials}
+        reasons, excerpts, shown, hit_layers = [], [], set(), {'card'} if hits else set()
 
         def reason(word):
             if word not in reasons:
@@ -221,8 +223,8 @@ class PaperReading:
 
         def show(row, excerpt):  # the cleaned text and the original say a passage alike: it is given once
             if len(excerpts) < keep and all(excerpt['text'] != e['text'] for e in excerpts):
+                excerpt['open'] = evidence_call(project, row['id'], hashes[row['artifact_id']])
                 excerpts.append(excerpt)
-                opened.append(row)
 
         def entries_of(at):
             if at not in of_version:
@@ -272,11 +274,8 @@ class PaperReading:
         next_calls = []
         if entries:
             next_calls.append(_call('memo.card_entries', project=project, paper_id=paper_id, card_version_id=version_id))
-        materials = [a for layer in LAYERS for a in layers.get(layer, [])]
-        if opened:  # the passage of the first excerpt shown
-            first = opened[0]
-            next_calls.append(_call('memo.read_evidence', project=project, evidence_id=first['id'], expected_hash=next(
-                a['content_hash'] for a in materials if a['id'] == first['artifact_id'])))
+        if excerpts:
+            next_calls.append(excerpts[0]['open'])
         return {'paper_id': paper_id, 'source_sha256': source, 'title': record.get('title') or materials[0]['title'],
                 'card': {'card_version_id': version_id, 'label': LABEL, 'current_state': held['current_state'],
                          'completion_status': record.get('card', {}).get('completion_status')}
@@ -372,8 +371,7 @@ class PaperReading:
         opened = {}
         for place in locations:
             if place['evidence_id'] and place['evidence_id'] not in opened:
-                opened[place['evidence_id']] = _call('memo.read_evidence', project=project, evidence_id=place['evidence_id'],
-                                                     expected_hash=place['content_hash'])
+                opened[place['evidence_id']] = evidence_call(project, place['evidence_id'], place['content_hash'])
         gaps = [] if locations else ['not_located' if anchor['quote'] else 'no_quote']
         return dict(said, original_read=bool(read), locations=locations, read_scope={'materials': cards + read},
                     gaps=gaps, open=list(opened.values()))
@@ -414,8 +412,7 @@ class PaperReading:
             ['nothing_cited'] if not materials and not paper_id else ['card_only'] if not text else [])
         named = [p for v in checked['values'] for p in (*v['places'], *v['named_cells'],
                                                          *(i for d in v['derived'] for i in d['inputs']))]
-        opened = {p['evidence_id']: _call('memo.read_evidence', project=project, evidence_id=p['evidence_id'],
-                                          expected_hash=p['content_hash']) for p in named}
+        opened = {p['evidence_id']: evidence_call(project, p['evidence_id'], p['content_hash']) for p in named}
         return dict(checked, sentence=sentence, read_scope=dict(checked['read_scope'], cited=cited, unavailable=unavailable),
                     gaps=gaps, open=list(opened.values()))
 
@@ -546,6 +543,10 @@ def _lineage(lineage, held, *, with_evidence):
 
 def _call(method, **arguments):
     return {'method': method, 'arguments': arguments}
+
+
+def evidence_call(project, evidence_id, content_hash):
+    return _call('memo.read_evidence', project=project, evidence_id=evidence_id, expected_hash=content_hash)
 
 
 def _cursor(at):
