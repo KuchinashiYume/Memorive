@@ -132,6 +132,44 @@ def test_a_difference_of_two_rows_is_derived_with_both_cells(desk):
     assert [e['entry_id'] for e in again['history']] == [draft['id']]
 
 
+def test_a_difference_uses_the_table_and_conditions_named_in_the_sentence(desk):
+    def difference(table, number, other='ResNet-50'):
+        claim = f'{table}: {other} and ResNet-152 differ by {number} percentage points in top-1.'
+        return one(check(desk, claim, paper_id=PAPER_ID))
+
+    for table, number, other in [('Table 3', '1.42', 'ResNet-50'), ('表 4', '2.46', 'ResNet-34 B')]:
+        value = difference(table, number, other)
+        assert value['status'] == 'derived'
+        assert all(c['table'].startswith('Table ' + table[-1] + '.') for c in value['derived'][0]['inputs'])
+    wrong = difference('Table 4', '1.42')
+    assert (wrong['status'], wrong['derived']) == ('not_found', [])
+    assert {c['value'] for c in wrong['named_cells']} == {'19.38'}
+    assert difference('Table 99', '1.42')['named_cells'] == []
+    assert difference('10-crop', '2.46', 'ResNet-34 B')['status'] == 'not_found'
+
+
+def test_a_percentage_and_a_duration_keep_their_own_units(desk, tmp_path):
+    paper = tmp_path / 'trial.md'
+    paper.write_text('Table 1. Trial time and success (%).\n\n'
+                     '| method | time (s) | success (%) |\n|---|---|---|\n| Alpha | 21.43 | 9.25 |\n\n'
+                     'Table 2. Scores.\n\n| method | score |\n|---|---|\n| Beta | 17.25 |\n', encoding='utf-8')
+    source = hashlib.sha256(paper.read_bytes()).hexdigest()
+    desk.ws.index.add_library_file('default', path=paper, root=tmp_path, external_id='cleaned:trial.md', expected_hash=source,
+                                   title='Trial', document_id='doc_' + source, source_content_hash=source, material_layer='cleaned')
+
+    def read_value(sentence):
+        return one(check(desk, sentence, paper_id=paper_row_id(source.upper())))
+
+    for claim in ('Table 1. Alpha time was 21.43 seconds.', 'Table 1. Alpha success was 9.25%.'):
+        assert read_value(claim)['status'] == 'matches'
+    for claim in ('Table 1. Alpha time was 21.43%.', 'Table 1. Alpha success was 9.25s.'):
+        value = read_value(claim)
+        assert value['status'] == 'mismatch'
+        assert value['places'][0]['mismatch'] == ['unit']
+    unknown = read_value('Table 2. Beta score was 17.25%.')
+    assert (unknown['status'], unknown['places'][0]['missing'][-1]) == ('located', 'unit')
+
+
 # -- the other column of Table 8, and one value twice in a column (7.3, 7.4) --
 
 def test_a_coco_value_under_the_other_column_shows_the_row_s_columns(desk):

@@ -126,6 +126,8 @@ const MEMO_STRINGS = {
   'check.mismatch.row': ['句子点名的是同表另一行', 'The sentence names another row of this table', '文はこの表の別の行を指しています'],
   'check.mismatch.column': ['句子点名的是同表另一列', 'The sentence names another column of this table', '文はこの表の別の列を指しています'],
   'check.otherTable': ['「{terms}」是 {table} 表题里的条件，本表没有', '“{terms}” is a condition of the caption of {table}, not of this table', '「{terms}」は {table} の表題の条件で、この表にはありません'],
+  'check.mismatch.unit': ['原句的单位与原表不同', 'The unit in the sentence differs from the table', '文の単位が表の単位と異なります'],
+  'check.missing.unit': ['无法从原表核实这个单位', 'The unit could not be verified in the table', '表からこの単位を確認できません'],
   'check.missing.page': ['没有页码', 'No page number', 'ページ番号なし'],
   'check.missing.table': ['不在表里，或表没有表题', 'Not in a table, or the table has no caption', '表の中にないか、表に表題がありません'],
   'draft.claim': ['结论', 'Claim', '結論'],

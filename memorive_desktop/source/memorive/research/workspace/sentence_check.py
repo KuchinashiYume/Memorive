@@ -52,27 +52,41 @@ HEADED = re.compile(f'[A-Za-z0-9{HAN}]')
 # Words too common to tell two captions apart.
 COMMON = frozenset('a an and are as at be by fig figure for from in is it its of on or tab table than that the their '
                    'these this to was were when where which with'.split())
+# Mask the unit before names so a value such as 21.43s remains a number.
+UNIT_SUFFIX = re.compile(r'(?<=\d)\s*(?:([%％]|percent(?:age points?)?|个百分点)|(seconds?|secs?|s|秒))(?![A-Za-z])', re.I)
 SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=\S)|(?<=[。！？；;])|\n\s*\n')
 
 
 def stated(sentence):
-    """The values a sentence states, in order and once each: {value as written, unit ('%' or None)}."""
+    """The values a sentence states, in order and once each: {value as written, unit ('%', 's' or None)}."""
     text = re.sub(CITATION_MARK, ' ', sentence)
-    for pattern in (PAGE_REFERENCE, PLACE_REFERENCE, NAME):
+    units = {m.start(): '%' if m.group(1) else 's' for m in UNIT_SUFFIX.finditer(text)}
+    for pattern in (UNIT_SUFFIX, PAGE_REFERENCE, PLACE_REFERENCE, NAME):
         text = pattern.sub(lambda m: ' ' * len(m.group()), text)
     found = {}
     for match in NUMBER.finditer(text):
-        written, after = match.group(), text[match.end():match.end() + 2].lstrip()[:1]
+        written, unit = match.group(), units.get(match.end())
         number = Decimal(written.replace(',', ''))
-        if ('.' in written or number > 10 or after in '%％' and after) and not (
+        if ('.' in written or number > 10 or unit) and not (
                 number == number.to_integral() and 1900 <= number <= 2100):
-            found.setdefault(written, {'value': written, 'unit': '%' if after and after in '%％' else None})
+            found.setdefault((written, unit), {'value': written, 'unit': unit})
     return list(found.values())
 
 
 def labels(text):
     """The numbers of the tables a text names (3 of 'Table 3' and of '表 3'), in upper case."""
     return {m.group(1).upper() for m in LABEL.finditer(text)}
+
+
+def table_label(text, table):
+    caption = table['caption']
+    match = caption and LABEL.match(text[slice(*caption)].strip())
+    return match.group(1).upper() if match else None
+
+
+def named_tables(said, text):
+    asked = labels(said)
+    return (t for t in tables(text) if not asked or table_label(text, t) in asked)
 
 
 def terms(text):
@@ -145,20 +159,22 @@ class SentenceCheck:
             return dict(value, status='not_read', places=[], derived=[], named_cells=[])
         if not found:  # what the rows and columns the sentence names hold, in the first text with such a row
             at = next(((m, text_of(m)) for m in materials if any(self._named(said, text, t)[0]
-                       for _run, text in text_of(m) or [] for t in tables(text))), None)
+                       for _run, text in text_of(m) or [] for t in named_tables(said, text))), None)
             derived = self._derived(said, value, at) if at else []
             return dict(value, status='derived' if derived else 'not_found', places=[], derived=derived,
                         named_cells=self._cells(said, at, None) if at else [])
-        places = [self._place(said, at[0], run, text, span, cited) for run, text, span in found]
+        places = [self._place(said, value['unit'], at[0], run, text, span, cited) for run, text, span in found]
         for keep in (lambda p: p['cited'], lambda p: p['_row'] == 'named', lambda p: p['_column'] == 'named',
-                     lambda p: 'table' not in p['mismatch']):
+                     lambda p: 'table' not in p['mismatch'], lambda p: 'unit' not in p['mismatch'],
+                     lambda p: 'unit' not in p['missing']):
             if len(places) > 1:
                 places = [p for p in places if keep(p)] or places
         if len(places) > 1:
             status = 'candidates'
         elif places[0]['mismatch']:
             status = 'mismatch'
-        elif places[0]['_row'] == 'named' and (places[0]['_column'] == 'named' or places[0]['_columns'] == 1):
+        elif (places[0]['_row'] == 'named' and (places[0]['_column'] == 'named' or places[0]['_columns'] == 1)
+              and 'unit' not in places[0]['missing']):
             status = 'matches'
         else:
             status = 'located'
@@ -166,7 +182,7 @@ class SentenceCheck:
         return dict(value, status=status, places=[{k: v for k, v in p.items() if not k.startswith('_')} for p in places],
                     derived=[], named_cells=cells)
 
-    def _place(self, said, material, run, text, span, cited):
+    def _place(self, said, unit, material, run, text, span, cited):
         """One place of a value at span (start, end) of a page's text, in the excerpt that holds it."""
         start, end = span
         row, offset = next((r, o) for r, o in reversed(run) if o <= start)
@@ -186,22 +202,22 @@ class SentenceCheck:
         else:
             header, caption = table['header'], table['caption']
             rows, columns = self._named(said, text, table)
-            label = caption and LABEL.match(text[slice(*caption)].strip())
-            own = {label.group(1).upper()} if label else set()
-            asked = labels(said)
-            mine = terms(' '.join(text[slice(*s)] for s in (caption or (0, 0), cells[0], cells[col], *header[col:col + 1])))
-            others = [{'table': text[slice(*t['caption'])], 'terms': sorted(words)} for t in tables(text)
-                      if t['caption'] and t['caption'] != caption
-                      for words in [terms(said) & terms(text[slice(*t['caption'])]) - mine] if words]
+            own, asked = table_label(text, table), labels(said)
+            others = self._other_tables(said, text, table, (table['row'], col))
+            source_unit = self._unit(text, table, table['row'], col)
+            # A parenthesized qualifier may also name a condition, for instance "score (baseline)".
+            comparable_unit = source_unit in ('%', 's')
             state = lambda n, named: 'named' if n in named else 'other' if named else 'unnamed'
             place.update(table=text[slice(*caption)] if caption else None, row=clean(text[slice(*cells[0])]),
                          column=clean(text[slice(*header[col])]) if col < len(header) else None,
                          row_cells=[{'column': clean(text[slice(*header[n])]) if n < len(header) else None,
                                      'value': clean(text[slice(*cells[n])])} for n in range(1, len(cells))],
-                         mismatch=[name for name, wrong in (('table', asked and own and not asked & own or others),
+                         mismatch=[name for name, wrong in (('table', asked and own and own not in asked or others),
                                                             ('row', state(table['row'], rows) == 'other'),
-                                                            ('column', state(col, columns) == 'other')) if wrong],
-                         other_tables=others, missing=['page'] * (row['page'] is None) + ['table'] * (caption is None),
+                                                            ('column', state(col, columns) == 'other'),
+                                                            ('unit', unit and comparable_unit and unit != source_unit)) if wrong],
+                         other_tables=others, missing=['page'] * (row['page'] is None) + ['table'] * (caption is None)
+                         + ['unit'] * bool(unit and not comparable_unit),
                          _row=state(table['row'], rows), _column=state(col, columns), _columns=len(cells) - 1)
             # A cell past the last heading (a row with more cells than its table has headings) has no column header.
             ranges += [(*cells[0], 'row_header')] + [(*h, 'column_header') for h in header[col:col + 1]]
@@ -209,6 +225,18 @@ class SentenceCheck:
         local = [{'start': max(s, offset) - offset, 'end': min(e, offset + len(row['text'])) - offset, 'role': role}
                  for s, e, role in ranges if max(s, offset) < min(e, offset + len(row['text']))]
         return dict(place, ranges=local)
+
+    @staticmethod
+    def _other_tables(said, text, table, *positions):
+        caption, header = table['caption'], table['header']
+        spans = [caption] if caption else []
+        for r, c in positions:
+            row = table['rows'][r]
+            spans.extend((row[0], row[c], *header[c:c + 1]))
+        unmatched = terms(said) - terms(' '.join(text[slice(*s)] for s in spans))
+        return [{'table': text[slice(*t['caption'])], 'terms': sorted(words)} for t in tables(text)
+                if t['caption'] and t['caption'] != caption
+                for words in [unmatched & terms(text[slice(*t['caption'])])] if words]
 
     def _named(self, said, text, table):
         """(rows, columns) of a table the sentence names: the numbers in rows (a header named inside a longer one
@@ -233,7 +261,7 @@ class SentenceCheck:
         material, texts = at
         found = []
         for run, text in texts or []:
-            for table in tables(text):
+            for table in named_tables(said, text):
                 rows, columns = self._named(said, text, table)
                 header = [clean(text[slice(*h)]) for h in table['header']]
                 if not columns and place and place['column'] in header[1:]:
@@ -267,7 +295,7 @@ class SentenceCheck:
         step = Decimal(1).scaleb(wanted.as_tuple().exponent)
         found = []
         for run, text in texts or []:
-            for table in tables(text):
+            for table in named_tables(said, text):
                 rows, columns = (sorted(part) for part in self._named(said, text, table))
                 width = max(map(len, table['rows']), default=0)
                 pairs = [((a, c), (b, c)) for c in columns or range(1, width) for a in rows for b in rows if a < b]
@@ -276,23 +304,38 @@ class SentenceCheck:
                     numbers = [self._number(text, table, *cell) for cell in (one, two)]
                     if None in numbers or abs(numbers[0] - numbers[1]).quantize(step) != wanted:
                         continue
+                    units = [self._unit(text, table, *cell) for cell in (one, two)]
+                    if (units[0] != units[1] or value['unit'] and units[0] != value['unit']
+                            or self._other_tables(said, text, table, one, two)):
+                        continue
                     larger, smaller = (one, two) if numbers[0] >= numbers[1] else (two, one)
                     inputs = [self._cell(said, material, run, text, table, *cell) for cell in (larger, smaller)]
-                    found.append({'operation': 'difference', 'inputs': inputs, 'unit': self._unit(text, table, larger, smaller)})
+                    found.append({'operation': 'difference', 'inputs': inputs, 'unit': units[0]})
         return found
 
     def _number(self, text, table, r, c):
         cells = table['rows'][r]
-        said = clean(text[slice(*cells[c])]).replace('%', '').strip() if c < len(cells) else ''
+        said = clean(text[slice(*cells[c])]).rstrip('%％').strip() if c < len(cells) else ''
         return Decimal(said.replace(',', '').replace('−', '-')) if CELL_NUMBER.fullmatch(said) else None
 
-    def _unit(self, text, table, *cells):
-        """'%' when the cells, their column headers or the caption say it; else the unit in brackets at the end of the
-        column header ('Time (s)'), or None."""
-        header = table['header']
-        said = [text[slice(*table['rows'][r][c])] for r, c in cells] + [text[slice(*header[c])] for _r, c in cells if c < len(header)]
-        if any('%' in s for s in said) or table['caption'] and '%' in text[slice(*table['caption'])]:
-            return '%'
-        bracket = next((m.group(1) for _r, c in cells if c < len(header)
-                        for m in [re.search(r'\(([^()]+)\)\s*$', text[slice(*header[c])])] if m), None)
-        return bracket
+    @staticmethod
+    def _unit(text, table, r, c):
+        """The cell's explicit unit, then its column's, then a percentage in the caption."""
+        cell = clean(text[slice(*table['rows'][r][c])])
+        match = UNIT_SUFFIX.search(cell)
+        if match:
+            return '%' if match.group(1) else 's'
+        if c < len(table['header']):
+            heading = clean(text[slice(*table['header'][c])])
+            bracket = re.search(r'\(([^()]+)\)\s*$', heading)
+            if bracket:
+                unit = bracket.group(1).strip()
+                if re.fullmatch(r'seconds?|secs?|秒', unit, re.I):
+                    return 's'
+                if re.fullmatch(r'percent|％', unit, re.I):
+                    return '%'
+                return unit
+            if '%' in heading or '％' in heading:
+                return '%'
+        caption = text[slice(*table['caption'])] if table['caption'] else ''
+        return '%' if '%' in caption or '％' in caption else None
