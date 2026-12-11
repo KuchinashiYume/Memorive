@@ -678,7 +678,7 @@ class AssistantDesktop:
         def append_monitor(handle, _device_context, _bounds, _data) -> bool:
             info = MONITORINFOEXW()
             info.cbSize = ctypes.sizeof(MONITORINFOEXW)
-            if not user32.GetMonitorInfoW(handle, ctypes.byref(info)):
+            if not user32.GetMonitorInfoW(wintypes.HMONITOR(handle), ctypes.byref(info)):
                 return True
             device = str(info.szDevice).strip("\\.\x00")
             monitor_id = device if device else f"DISPLAY{len(monitor_rows) + 1}"

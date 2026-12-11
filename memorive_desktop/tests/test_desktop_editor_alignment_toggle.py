@@ -64,6 +64,7 @@ def test_a_window_that_did_not_take_its_place_is_an_error(tmp_path: Path, monkey
 
 
 @pytest.mark.skipif(os.name != "nt", reason="the monitors of Windows")
+@pytest.mark.filterwarnings("error::pytest.PytestUnraisableExceptionWarning")
 def test_the_monitors_of_this_computer_are_found() -> None:
     areas = AssistantDesktop._detect_work_areas(WorkArea)
     assert sum(area.primary for area in areas) == 1
