@@ -13,7 +13,7 @@ from memorive.research.workspace.card_drafts import DESCRIPTIONS as CARD_DRAFTS,
 
 # What an agent is told of a tool: the research tools' own words, and these for what this interface adds or does otherwise.
 DESCRIPTIONS={**RESEARCH,**WORK,**CARD_DRAFTS,'memo.judgment_history':JUDGMENTS,
-    'memo.capabilities':'What this client may do and see: its methods, permissions and limits, its projects, and the guide to read first. Call it first.',
+    'memo.capabilities':'Start here for questions about a Memorive project or its papers. Pass view=start for visible projects and a short operating guide. Omit view for the full catalog.',
     'memo.paper_search':"Papers of one project that fit a query, one row per paper: the card version the project holds, the layers and card fields the words were found in, a short excerpt or two, and the calls to make next. Words only; no model is asked. paper_limit and excerpts_per_paper given hold for this call only; left out, they are the project's search preferences.",
     'memo.search_preferences':"A project's paper-search preferences: papers per search, excerpts per paper, the ranking preset and whether recent questions weigh, each with where it comes from (the project, or what it inherits), the presets, the recent interests and the last changes. Start here to propose a change.",
     'memo.search_preferences_preview':'The values before and after a change of the search preferences and, with a query, the papers a paper search finds each way, by words only, and the basis to apply it with. Nothing is saved.',

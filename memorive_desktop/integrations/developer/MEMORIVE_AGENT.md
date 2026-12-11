@@ -1,6 +1,8 @@
 # Memorive agent guide
 
-For Memorive 3.00, API 1.7.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+For Memorive 3.00, API 1.8.0. This file tells an agent how to check a research result in the user's Memorive library. It grants no access and holds no keys.
+
+For a first task, call `memo_capabilities` with `{"view":"start"}` to read the [short operating guide](../skills/memo-research/references/using-memorive.md) together with the projects your client can see. The no-argument call returns the full catalog.
 
 ## When to use it
 

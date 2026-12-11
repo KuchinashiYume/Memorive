@@ -29,7 +29,8 @@ from memorive.research.workspace.work_memory import SCHEMAS as WORK_SCHEMAS,Work
 # was lost (memo.job_lookup) and where a job stands (task_progress.py). 1.7.0 added checking one sentence against the
 # paper's text (memo.check_sentence, sentence_check.py), with the knowledge entries that cite what it read, and the
 # user's answer style to what capabilities says (answer_style), which no method changes.
-VERSION='1.7.0'
+# 1.8.0 adds the compact project and guide view of memo.capabilities.
+VERSION='1.8.0'
 # The guide an Agent reads first, shipped in integrations/developer beside api-v1.schema.json.
 GUIDE='MEMORIVE_AGENT.md'
 # Where the user gives an access, as the English page names it (中文：设置 › Agent 接入；日本語：設定 › Agent 接続).
@@ -62,7 +63,7 @@ PREFERENCE_CHANGES={'type':'object','minProperties':1,'additionalProperties':Fal
     'preset':{'enum':[*(p['id'] for p in PRESETS),None]},
     'use_recent_interests':{'type':['boolean','null']}}}
 SCHEMAS={
-    'memo.capabilities':spec({}),
+    'memo.capabilities':spec({'view':{'type':'string','enum':['start'],'description':'Start in a project with a short guide. Omit for the complete capability catalog.'}}),
     'memo.projects':spec({}),
     'memo.connections':spec({'project':TEXT},['project']),
     **{k:v for k,v in RESEARCH_SCHEMAS.items() if k in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.submit_draft','memo.skill_context','memo.skill_answer'}},
@@ -357,13 +358,17 @@ class DeveloperAPI:
         if method in {'memo.search','memo.read_evidence','memo.prepare_tension','memo.work_update','memo.check_sentence'} or method=='memo.submit_draft' and not p.get('handoff_id'):
             self.keep_temporary_material(p)
         if method=='memo.capabilities':
-            return {'api_version':VERSION,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
+            guide={'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()}
+            reach=self.reach(c)
+            common={'api_version':VERSION,'scopes':c['scopes'],'answer_style':answer_styles.for_agent(self.ws.user_preferences_get())}
+            if p.get('view')=='start':
+                quickstart=developer_folder().parent/'skills/memo-research/references/using-memorive.md'
+                return {**common,'visible':reach['visible'],'next':reach['next'],'guide':{**guide,'text':quickstart.read_text(encoding='utf-8')}}
+            return {**common,**reach,'transport':'stdio','trust_boundary':'local_same_os_user','client_id':c['id'],
                 'methods':{m:s for m,s in SCHEMAS.items() if METHOD_SCOPE[m] in c['scopes'] or m=='memo.capabilities'},
-                'scopes':c['scopes'],'automation':self.automation()['enabled'],'model_calls':'explicit model grant; existing gateway and cache',
+                'automation':self.automation()['enabled'],'model_calls':'explicit model grant; existing gateway and cache',
                 'cancellation':{'queued':True,'research':True,'mainline':'current_task_controls'},'scientific_approval':False,
-                'guide':{'file':GUIDE,'location':'integrations/developer/'+GUIDE,'available':(developer_folder()/GUIDE).is_file()},
-                # Read again on every call: a style picked on the settings page counts from the next one.
-                'answer_style':answer_styles.for_agent(self.ws.user_preferences_get()),**self.reach(c)}
+                'guide':guide}
         if method=='memo.projects':
             granted=self.projects_of(c)
             return {'projects':[{'id':p['id'],'name':p['name']} for p in self.store.list('project') if p['id'] in granted]}
