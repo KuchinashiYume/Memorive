@@ -35,7 +35,7 @@
     {
       "source": "memorive_desktop/product/desktop/release_identity_binding.json",
       "destination": "release_identity_binding.json",
-      "sha256": "bf3d8a00f32c12408def669eac50aae0fd70da632fc0e2d99c6605a546daa419"
+      "sha256": "c01ea859bfd27d492d55657bf2848a74b07ec3e5f248eb56e0439b26ef8bad45"
     },
     {
       "source": "memorive_desktop/contracts/InboxImportContract.json",
