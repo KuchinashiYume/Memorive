@@ -1014,7 +1014,7 @@ class Connections:
         return 'action_' + digest(key)[:28]
 
     def queue(self, connection_id, kind, source_id=None, question='', thread_id=None, request_id=None, client_id=None, grant_revision=None,
-              source_ids=None, card_ref=None, source_ref=None, *, db=None):
+              source_ids=None, card_ref=None, source_ref=None, *, db=None, confirmation=None):
         """Queue an action for the desktop: ask, agent, process (the PDF), process_retry, or analysis_for_card (a question
         asked of the paper's delivered card: card_ref and source_ref as memo.outputs gives them in the document's
         processing, card_analysis_refs). A question may be about some papers only (source_ids). The same request id gives
@@ -1037,6 +1037,8 @@ class Connections:
         identity = self.action_id(connection['id'], key, client_id)
         payload = {'connection_id': connection['id'], 'project': connection['project'], 'kind': kind, 'source_id': source_id,
                    'question': question, 'thread_id': thread_id}
+        if confirmation:
+            payload['confirmation'] = confirmation
         if source_ids:
             self._materials(connection, source_ids)
             payload['source_ids'] = list(source_ids)
@@ -1197,6 +1199,8 @@ class Connections:
             return {'thread_id': thread_id, 'job_id': job['id']}
         if not self.processing_submit:
             raise ValueError('MEMO_DESKTOP_PROCESSOR_REQUIRED')
+        if action.get('confirmation') and document.get('file_hash') != action['confirmation']['file_hash']:
+            raise ValueError('DOCUMENT_SOURCE_CHANGED')
         self.outputs(connection['id'], document['id'])  # the paper's files must still be the indexed ones
         if action['kind'] == 'process_retry':
             if not self.processing_retry:
@@ -1208,7 +1212,11 @@ class Connections:
             # A process request for a project PDF includes its delivered card in that project.
             result = dict(result, include_card_in_project=True)
             result.pop('project_card_error', None)
-        self.store.put('connector_document', document['id'], document['project'], dict(document, processing=result))
+        # Importing the file into the inbox takes time. A newer version can now occupy this source id.
+        with self.store.tx() as db:
+            fresh = self.store.get('connector_document', document['id'], db=db)
+            if fresh and fresh.get('file_hash') == document.get('file_hash') and fresh.get('processing') == document.get('processing'):
+                self.store.put('connector_document', fresh['id'], fresh['project'], dict(fresh, processing=result), db=db)
         return result
 
     def companion(self, method, params):

@@ -2797,13 +2797,13 @@
     },
     {
       "path": "source/memorive/documents/inbox/contracts.py",
-      "sha256": "1a269b0ccc1a68b7a9d5496685c7efcbfcb8aa2018a9c524745f7f1d235eed4e",
-      "bytes": 4638
+      "sha256": "0995bc295d86f008d41492dc18b22b911da551fefec23c850d82ec11a0708432",
+      "bytes": 4817
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "9f98850f490068b4f8088d48af61c140cbb67d422b8109c3edec6037aab1d208",
-      "bytes": 81897
+      "sha256": "b2416724ca952141a29ad0c96a9aa0f32451942122667f7348f7ea156d7dc411",
+      "bytes": 85002
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",
@@ -3419,6 +3419,11 @@
       "path": "source/memorive/documents/workflow/outcome.py",
       "sha256": "a1d9269e29ce931357ace050aff60122a23416cbbd9bf93ceafe4ef817753949",
       "bytes": 11025
+    },
+    {
+      "path": "source/memorive/documents/workflow/plan_summary.py",
+      "sha256": "bf593cfa28f65317929290e89016d10e1e7cdb5421ff1654099c5caee6fc6f1e",
+      "bytes": 2288
     },
     {
       "path": "source/memorive/documents/workflow/scheduling.py",
@@ -6527,8 +6532,8 @@
     },
     {
       "path": "source/memorive/research/workspace/batch_processing.py",
-      "sha256": "8a9b10ac4f6841f92e5d6bf362d877d398a3eccf9a1395dba12473284d2e7ac0",
-      "bytes": 12513
+      "sha256": "2abe7dcf3eb26228c9bc11106fc36203ff343e08370f0f804fd2b43895cb1733",
+      "bytes": 11451
     },
     {
       "path": "source/memorive/research/workspace/bibliography.py",
@@ -6572,8 +6577,8 @@
     },
     {
       "path": "source/memorive/research/workspace/connections.py",
-      "sha256": "eb8fb072a32ab0c6b4cc3ccbe2cc5be170e4279cc9088a47154c7ef70bf13b7e",
-      "bytes": 82134
+      "sha256": "bafc596e16b35c6fa88e544b61d9ebf133029b9ebba145d8d1d7a0c23a90881b",
+      "bytes": 82762
     },
     {
       "path": "source/memorive/research/workspace/context_selection.py",
@@ -6612,8 +6617,8 @@
     },
     {
       "path": "source/memorive/research/workspace/desktop_connections.py",
-      "sha256": "75226e43ea17c2ac64a7ac59fba7a6459be3b7d892593ae1725bdbf3d57c624b",
-      "bytes": 22769
+      "sha256": "563597d8e2981f6c6aee263b964a54cc9e65b9c19bf76b1b6637c7b647797754",
+      "bytes": 24636
     },
     {
       "path": "source/memorive/research/workspace/developer_api.py",

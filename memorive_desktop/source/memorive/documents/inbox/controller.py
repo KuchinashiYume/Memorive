@@ -18,6 +18,7 @@ from memorive.documents.storage.files import remove_file
 from memorive.platform.windows_paths import windows_io_path
 
 from memorive.documents.inbox.contracts import (
+    BatchPlanChanged,
     CONTRACT_REVISION,
     DISPLAY_STATES,
     InboxError,
@@ -297,6 +298,7 @@ class InboxController:
         item_id: str,
         source: Path | str,
         *,
+        expected_sha256: str | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
         preflight = self.path_policy.inspect(source)
@@ -317,6 +319,8 @@ class InboxController:
             )
             raise SimulatedCrash("SIMULATED_COPY_INTERRUPTION")
         binding = self.binder.bind(str(preflight["source_path"]))
+        if expected_sha256 and binding["sha256"].upper() != expected_sha256:
+            raise InboxError("IMPORT_SOURCE_CHANGED_DURING_BIND")
         pending = {
             "content_sha256": binding["sha256"],
             "bound_locator": self._locator(Path(str(binding["bound_path"]))),
@@ -334,6 +338,29 @@ class InboxController:
             raise SimulatedCrash("SIMULATED_CRASH_AFTER_COPY")
         return self._finalize_binding(item_id, preflight, binding)
 
+    def _confirmed_snapshot(self, plan_hash):
+        """Only the service builds the executable snapshot. Compare the same one that will be enqueued."""
+        from memorive.documents.workflow.plan_summary import plan_summary
+        provider = getattr(self, "workflow_snapshot_provider", None)
+        snapshot = provider() if provider else None
+        if not snapshot or not snapshot["configuration_ready"] or canonical_sha256(plan_summary(snapshot)) != plan_hash:
+            raise BatchPlanChanged()
+        return snapshot
+
+    @_freeze_selection
+    def _start_confirmed(self, item, expected_sha256, plan_hash, snapshot):
+        if item["state"] == "DEDUPLICATED":
+            item = self.store.read_item(item["duplicate_of"])
+        if item["state"] != "QUEUED" or item.get("job_id"):
+            return []
+        if item["content_sha256"].upper() != expected_sha256:
+            raise InboxError("IMPORT_SOURCE_CHANGED_DURING_BIND")
+        item_id = item["item_id"]
+        if self.store.has_pending_intent(item_id):
+            return []  # Follow a start that survived a desktop restart or belongs to the original.
+        return [self._dispatch(item_id, idempotency_key=start_key(item_id),
+                               snapshot=snapshot or self._confirmed_snapshot(plan_hash))]
+
     def import_paths(
         self,
         paths: Sequence[Path | str],
@@ -343,6 +370,8 @@ class InboxController:
         storage_location: str | None = None,
         held_elsewhere: Sequence[Mapping[str, Any] | None] | None = None,
         promoted_from: Sequence[Mapping[str, Any] | None] | None = None,
+        confirmed_plan_sha256: str | None = None,
+        expected_sha256: str | None = None,
         failpoint: str | None = None,
     ) -> dict[str, Any]:
         """storage_location: where the papers go when they are processed; None: the default location.
@@ -367,6 +396,11 @@ class InboxController:
             require_identifier(storage_location, "storage_location")
         if not isinstance(paths, Sequence) or isinstance(paths, (str, bytes)) or not 1 <= len(paths) <= 32:
             raise InboxError("INBOX_IMPORT_PATH_COUNT_INVALID")
+        if confirmed_plan_sha256 is not None or expected_sha256 is not None:
+            if len(paths) != 1 or source_kind != "picker" or not all(
+                isinstance(h, str) and re.fullmatch(r"[0-9A-F]{64}", h) for h in (confirmed_plan_sha256, expected_sha256)
+            ):
+                raise InboxError("INBOX_BATCH_CONFIRMATION_INVALID")
         batch_id = batch_id_for(accepted_request)
         resolved_paths = [Path(os.fspath(path)).resolve(strict=False) for path in paths]
         if source_kind == "sample":
@@ -400,6 +434,9 @@ class InboxController:
                 "updated_at": utc_now(),
             }
         )
+        # A new confirmed import must be refused before leaving an auto-runnable item behind.
+        # On replay, check for an existing job or pending intent before consulting settings again.
+        snapshot = self._confirmed_snapshot(confirmed_plan_sha256) if confirmed_plan_sha256 and not batch["item_ids"] else None
         results = []
         for index, source in enumerate(paths):
             source_name = Path(os.fspath(source)).name
@@ -427,6 +464,7 @@ class InboxController:
                     "version": 1,
                     "created_at": utc_now(),
                     "updated_at": utc_now(),
+                    **({"awaiting_batch_start": True} if confirmed_plan_sha256 else {}),
                     **({} if storage_location is None else {"storage_location": storage_location}),
                     **({} if elsewhere[index] is None else {"held_elsewhere": elsewhere[index]}),
                     **({} if origins[index] is None else {"promoted_from": origins[index]}),
@@ -440,7 +478,7 @@ class InboxController:
             if failpoint == "after_placeholder":
                 raise SimulatedCrash("SIMULATED_CRASH_AFTER_PLACEHOLDER")
             try:
-                item = self._bind_item(item_id, source, failpoint=failpoint)
+                item = self._bind_item(item_id, source, expected_sha256=expected_sha256, failpoint=failpoint)
             except SimulatedCrash:
                 raise
             except InboxError as error:
@@ -452,7 +490,9 @@ class InboxController:
         final_state = "COMPLETE" if all(state in {"QUEUED", "DEDUPLICATED"} for state in states) else "PARTIAL_ERROR"
         batch = self.store.update_batch(batch_id, lambda row: row.update({"state": final_state}))
         auto_dispatch = []
-        if self.get_auto_run()["enabled"]:
+        if confirmed_plan_sha256:
+            auto_dispatch = self._start_confirmed(results[0]["item"], expected_sha256, confirmed_plan_sha256, snapshot)
+        elif self.get_auto_run()["enabled"]:
             for result in results:
                 if result["item"]["state"] == "QUEUED":
                     try:
@@ -749,6 +789,7 @@ class InboxController:
                     item
                     for item in self.store.list_items()
                     if item.get("state") == "QUEUED"
+                    and not item.get("awaiting_batch_start")
                     and item.get("item_kind", "FILE") == "FILE"
                     and item.get("source_kind") in {"picker", "drop"}
                     and item.get("content_sha256")
@@ -899,6 +940,9 @@ class InboxController:
 
     @_freeze_selection
     def dispatch(self, item_id: str, *, idempotency_key: str, failpoint: str | None = None) -> dict[str, Any]:
+        return self._dispatch(item_id, idempotency_key=idempotency_key, failpoint=failpoint)
+
+    def _dispatch(self, item_id, *, idempotency_key, failpoint=None, snapshot=None):
         key = require_identifier(idempotency_key, "idempotency_key")
         item = self.store.read_item(item_id)
         if item["state"] not in {"QUEUED", "ERROR", "PROCESSING"}:
@@ -921,11 +965,13 @@ class InboxController:
             "effect": "START_JOB_INTENT",
             "production_ingestion_performed": False,
         }
+        if item.get("awaiting_batch_start") and snapshot is None:
+            raise BatchPlanChanged()
         if self._uses_workflow(item):
             provider=getattr(self,'workflow_snapshot_provider',None)
-            if provider:
+            if snapshot is not None or provider:
                 # The plan (whether the analysis runs) is the workflow's, set in the settings; dispatch freezes it.
-                params['workflow_snapshot']=provider()
+                params['workflow_snapshot']=snapshot if snapshot is not None else provider()
                 if params['workflow_snapshot'].get('configuration_ready') is not True:
                     raise WorkflowNotReady()  # before any intent is written (contracts.py)
                 params['literature_review']={'logic_selected':bool(item.get('logic_review_selected',False)),
@@ -1002,6 +1048,7 @@ class InboxController:
             lambda row: row.update(
                 {
                     "state": "PROCESSING", "execution_waiting": True,
+                    **({"awaiting_batch_start": False} if row.get("awaiting_batch_start") else {}),
                     "job_id": job_id,
                     "display_state": "处理中",
                     "newly_imported": False,

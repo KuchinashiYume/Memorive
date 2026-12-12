@@ -36,6 +36,12 @@ class InboxItemUnavailable(InboxError, ApplicationError):
     category = "validation"
 
 
+class BatchPlanChanged(ApplicationError):
+    """The person needs a new preview before this file can start."""
+    code = "BATCH_PLAN_CHANGED"
+    category = "validation"
+
+
 class WorkflowNotReady(ApplicationError):
     """A file dispatched while a workflow step has no model. No intent is written, so it stays queued and
     starts once models are set; an intent frozen with this workflow would fail in the worker and be

@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from memorive.documents.card_distillation import reading
+from memorive.documents.inbox.contracts import item_id_for, start_key
 from memorive.documents.library.card_versions import card_version_id
 from memorive.documents.library.product_controller import paper_row_id
 from memorive.research.workspace.library_bridge import add_files
@@ -135,37 +136,70 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
     if hasattr(library, 'reprocess_for'):
         library.reprocess_for = lambda record: zotero_version_to_process(workspace, record)
 
+    def clear_stage(staged):
+        for path in staged['paths']:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        try:
+            os.rmdir(Path(staged['paths'][0]).parent)  # stage_<id>/, made for this one document
+        except (OSError, IndexError):
+            pass
+
     def submit(document, request_id):
         existing = document.get('processing') or {}
         if existing.get('item_id'):
             return existing
-        identity = 'stage_' + digest([document['document_id'], document['file_hash']])[:28]
+        action = workspace.store.get('connector_action', request_id) or {}
+        confirmed = action.get('confirmation')
+        key = [document['document_id'], document['file_hash']]
+        if confirmed:
+            key.append(confirmed['batch_id'])  # a new preview can retry a refused import
+        identity = 'stage_' + digest(key)[:28]
         staged = workspace.store.get('connector_stage', identity)
+        # COMPATIBILITY (兼容): old batch actions carry no version. Recover only a start already made.
+        if not confirmed and action.get('request_id', '').startswith('batch_') and not action.get('client_id'):
+            if any('batch_' + digest([b['id'], document['id']])[:32] == action['request_id']
+                   for b in workspace.store.list('connector_batch', document['project'])):
+                item = staged and visible_item(desktop_call, item_id_for(identity, 0, Path(staged['paths'][0]).name))
+                if not item or not item.get('review_choice_frozen'):
+                    raise ValueError('BATCH_CONFLICT')
+                return submitted(item)
         if not staged:
             result = stage_inbox_paths([document['path']])
+            if confirmed and result['sha256s'][0].upper() != confirmed['file_hash'].upper():
+                clear_stage(result)
+                raise ValueError('DOCUMENT_SOURCE_CHANGED')
             staged = workspace.store.put('connector_stage', identity, document['project'], result)
-        held = held_elsewhere(workspace, document)
-        batch = desktop_call('inbox.import_paths', {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker',
-                                                   'held_elsewhere': [held]})
+        params = {'paths': staged['paths'], 'request_id': identity, 'source_kind': 'picker',
+                  'held_elsewhere': [held_elsewhere(workspace, document)]}
+        if confirmed:
+            params.update(confirmed_plan_sha256=confirmed['plan_sha256'], expected_sha256=confirmed['file_hash'].upper())
+        try:
+            batch = desktop_call('inbox.import_paths', params)
+        except RuntimeError as error:
+            if str(error) == 'BATCH_PLAN_CHANGED':
+                clear_stage(staged)
+            raise
         item = batch['items'][0]['item']
         if item.get('state') != 'ERROR':
             bibliography(document)  # also when the same PDF was in the library before
-            for path in staged['paths']:  # the inbox has its copy now; the one staged for it is not kept
-                try:
-                    os.remove(path)
-                except OSError:
-                    pass
-            try:
-                os.rmdir(Path(staged['paths'][0]).parent)  # stage_<id>/, made for this one document
-            except (OSError, IndexError):
-                pass
+            clear_stage(staged)
         if item['state'] == 'DEDUPLICATED':
-            # The same file is already in the inbox: follow that item.
             item = desktop_call('inbox.item_detail', {'item_id': item['duplicate_of']})
         if item.get('state') == 'ERROR':
+            if confirmed and (item.get('error') or {}).get('code') == 'IMPORT_SOURCE_CHANGED_DURING_BIND':
+                clear_stage(staged)
+                raise ValueError('DOCUMENT_SOURCE_CHANGED')
             raise ValueError('INBOX_IMPORT_FAILED:' + str(item.get('error'))[:120])
-        if not item.get('job_id') and item.get('state') == 'QUEUED':
-            desktop_call('inbox.dispatch', {'item_id': item['item_id'], 'idempotency_key': identity})
+        # A confirmed import starts in the service, even with automatic running off.
+        if (not confirmed and not batch.get('auto_dispatch') and not item.get('review_choice_frozen')
+                and not item.get('job_id') and item.get('state') == 'QUEUED'):
+            desktop_call('inbox.dispatch', {'item_id': item['item_id'], 'idempotency_key': start_key(item['item_id'])})
+        return submitted(item)
+
+    def submitted(item):
         return {'item_id': item['item_id'], 'job_id': item.get('job_id'), 'state': item['state'], 'submitted_at': now(),
                 'route': 'inbox', 'execution': 'existing_mainline_with_saved_settings'}
 

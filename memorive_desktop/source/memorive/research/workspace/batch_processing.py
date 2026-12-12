@@ -24,15 +24,14 @@ Records: connector_batch, one per preview. Batches kept before 3.00 also carry a
 each API step's price and output limit: they are committed by their stored hash, and _agreed leaves those fields out. connections.processing_plan and connections.has_card are bound by
 desktop_connections.py; outside the window there is no plan and a preview is refused.
 """
-from urllib.parse import urlsplit
+from memorive.documents.inbox.contracts import canonical_sha256
+from memorive.documents.workflow.plan_summary import INGEST, plan_summary
 
 from memorive.platform.windows_paths import windows_io_path
 from memorive.research.workspace.store import digest, now, uid
 
 KIND = 'connector_batch'
 MOST = 200  # papers in one batch, as in a question about some papers (connections._materials)
-WHERE = {'LOCAL': 'this_computer', 'API': 'api', 'CLI': 'cli'}
-AUTO = 'AUTO_HETEROGENEOUS'  # a check by another company's model than the card's, chosen when it runs (settings/contracts.py)
 # Why a paper cannot run, a code the page says in its language:
 #   DOCUMENT_SOURCE_CHANGED  the app changed it since it was brought in: bring it in again
 #   ATTACHMENT_REQUIRED      a bibliography without its file
@@ -42,40 +41,12 @@ AUTO = 'AUTO_HETEROGENEOUS'  # a check by another company's model than the card'
 #   TASK_CANCELLED           its task was cancelled: it starts again from the task page
 #   OCR_MODEL_REQUIRED       pages without text and no model to read them (step 01)
 #   MODEL_NOT_READY          a step of the plan has no usable model or no stored key (step: which)
-INGEST = '01_DOCUMENT_INGEST'
 
 
 def plan_of(snapshot):
-    """What a task started now runs, from the job shape the inbox's dispatch freezes (build_core_execution_snapshot):
-    the plan's kind; its steps in order, each with where its model is (None: not set); the model the first step reads
-    pages without text with (None: there is none); the steps without a usable model."""
     from memorive.desktop.current_task.workflow_mapping import Core_NODES
-    nodes = snapshot['workflow_config']['nodes']
-    steps = [dict(step=row['node_id'], **_model(nodes[row['node_id']]))
-             for row in snapshot['workflow_definition']['nodes'] if nodes[row['node_id']].get('enabled') is not False]
-    ocr = nodes[INGEST].get('fallback_profile')
     runtime = {settings_id: runtime_id for settings_id, runtime_id, *_ in Core_NODES}
-    blocked = [runtime[settings_id] for settings_id in snapshot['readiness_blockers']]
-    steps = [{'step': s['step'], 'where': None, 'model': None} if s['step'] in blocked else s for s in steps]
-    return {'kind': snapshot['workflow_definition']['processing_plan']['kind'], 'steps': steps,
-            'ocr': dict(step=INGEST, **_model(ocr)) if ocr else None, 'blocked': blocked}
-
-
-def _model(node):
-    """Where a step's model is: this computer (a local model, or Memorive's own processing), an API service (its name,
-    its host when one is set), a command-line agent (its name), or another company's model chosen when it runs (auto)."""
-    if node.get('profile_ref') == AUTO:
-        return {'where': 'auto', 'model': node.get('model')}
-    kind = node.get('profile_kind')
-    execution = node.get('execution_profile') or {}
-    service = execution.get('service') or {}
-    seen = {'where': WHERE.get(kind, 'this_computer'), 'model': node.get('model')}
-    if kind in ('API', 'CLI'):
-        seen['service'] = node.get('provider') or service.get('provider') or service.get('display_name')
-    host = urlsplit(str(service.get('api_base_url') or '')).hostname if kind == 'API' else None
-    if host:
-        seen['host'] = host
-    return seen
+    return plan_summary(snapshot, [runtime[node] for node in snapshot['readiness_blockers']])
 
 
 def preview(ws, connection_id, source_ids):
@@ -102,7 +73,8 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
     batch = ws.store.get(KIND, batch_id)
     if not batch or batch_hash != batch['batch_hash']:
         raise ValueError('BATCH_CONFLICT')
-    ready = [p['source_id'] for p in batch['papers'] if p['status'] == 'ready']
+    originals = {p['source_id']: p.get('file_hash') for p in batch['papers'] if p['status'] == 'ready'}
+    ready = list(originals)
     chosen = ready if source_ids is None else source_ids
     if not isinstance(chosen, list) or not chosen or len(set(map(str, chosen))) != len(chosen) or set(chosen) - set(ready):
         raise ValueError('BATCH_SELECTION_INVALID')
@@ -124,7 +96,19 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
             queued[source_id] = action_id
     if queued.keys() - set(chosen):
         raise ValueError('BATCH_ALREADY_COMMITTED')
-    papers = [_paper(ws, connections.document(connection, s), plan, asked) for s in chosen if s not in queued]
+    papers = []
+    for source_id in chosen:
+        if source_id in queued:
+            continue
+        # COMPATIBILITY (兼容): an older, uncommitted preview did not identify the version. Preview it again.
+        if not originals[source_id]:
+            raise ValueError('BATCH_CONFLICT')
+        document = connections.document(connection, source_id)
+        if document.get('file_hash') != originals[source_id]:
+            papers.append({'source_id': source_id, 'status': 'missing', 'missing': [{'code': 'ORIGINAL_CHANGED'}]})
+        else:
+            papers.append(_paper(ws, document, plan, asked))
+    plan_hash = canonical_sha256(_agreed(plan))
     skipped = [{k: p[k] for k in ('source_id', 'status', 'missing') if k in p} for p in papers if p['status'] != 'ready']
     with ws.store.tx() as db:
         fresh = ws.store.get(KIND, batch_id, db=db)
@@ -134,7 +118,9 @@ def commit(ws, batch_id, batch_hash, source_ids=None):
             if paper['status'] == 'ready':
                 source_id = paper['source_id']
                 action = connections.queue(connection['id'], 'process', source_id=source_id,
-                                           request_id=requests[source_id], db=db)
+                                           request_id=requests[source_id], db=db,
+                                           confirmation={'batch_id': batch_id, 'plan_sha256': plan_hash,
+                                                         'file_hash': originals[source_id]})
                 queued[source_id] = action['id']
         entries = [{'source_id': s, 'action_id': queued[s]} for s in chosen if s in queued]
         committed = {'batch_id': batch_id, 'source_ids': chosen, 'queued': entries, 'skipped': skipped, 'at': now()}
@@ -203,4 +189,4 @@ def _paper(ws, document, plan, asked):
     # Where its text goes: the steps whose model is not on this computer.
     models = [{k: s[k] for k in ('step', 'where', 'service') if k in s} for s in steps if s['where'] != 'this_computer']
     row.update(status='missing' if missing else 'ready', models=models)
-    return dict(row, missing=missing) if missing else row
+    return dict(row, missing=missing) if missing else dict(row, file_hash=document['file_hash'])
