@@ -53,12 +53,13 @@ def changed(seen, **parts):
 
 def test_everything_is_read_changed_and_read_again(ws, told):
     seen = read(ws)
+    assert seen["config"]["automation"]["enabled"] is True
     assert seen["schema_version"] == "MemoResearchSettings-v1" and seen["config"]["clients"] == []
     after = save(ws, seen, changed(seen, conversation={"context_chars": 64000, "use_recent_interests": True}, agent={"agent": "claude-code"},
-                                   automation={"enabled": True}, clients=[CLIENT]))
+                                   automation={"enabled": False}, clients=[CLIENT]))
     config = after["config"]
     assert (config["conversation"]["context_chars"], config["conversation"]["use_recent_interests"], config["agent"]["agent"]) == (64000, True, "claude-code")
-    assert config["automation"] == {"enabled": True, "max_queued": 20} and told == [True]
+    assert config["automation"] == {"enabled": False, "max_queued": 20} and told == [True]
     identity = config["clients"][0]["id"]
     assert config["clients"] == [dict(CLIENT, id=identity)] and read(ws) == after
     assert after["names"]["projects"]["default"] and json.dumps(after)
@@ -99,7 +100,7 @@ def test_one_fault_and_nothing_is_written(ws, told, parts, code):
     seen = read(ws)
     seen = save(ws, seen, changed(seen, clients=[CLIENT]))
     mine = seen["config"]["clients"][0]
-    all_else = {"conversation": {"context_chars": 64000, "use_recent_interests": True}, "automation": {"enabled": True}, "clients": [dict(mine, name="New")]}
+    all_else = {"conversation": {"context_chars": 64000, "use_recent_interests": True}, "automation": {"enabled": not seen["config"]["automation"]["enabled"]}, "clients": [dict(mine, name="New")]}
     for part, value in parts.items():
         all_else[part] = [*all_else[part], *value] if part == "clients" else {**all_else.get(part, {}), **value}
     with pytest.raises(ValueError, match=code):
@@ -114,10 +115,11 @@ def test_what_was_changed_elsewhere_is_not_overwritten(ws):
     current = ws.store.get("developer_client", mine["id"])
     ws.developer.save({k: v for k, v in mine.items() if k != "id"} | {"enabled": False}, mine["id"], current["revision"])
     ws.developer.save(dict(CLIENT, name="Made elsewhere"))
+    original = seen["config"]["automation"]
     for clients in ([dict(mine, name="Mine")], []):
         with pytest.raises(ValueError, match="REVISION_CONFLICT"):
-            save(ws, seen, changed(seen, clients=clients, automation={"enabled": True}))
-    assert not read(ws)["config"]["automation"]["enabled"]
+            save(ws, seen, changed(seen, clients=clients, automation={"enabled": not original["enabled"]}))
+        assert read(ws)["config"]["automation"] == original
     # What the page did not know of stays.
     fresh = read(ws)
     only = [c for c in fresh["config"]["clients"] if c["id"] == mine["id"]]
