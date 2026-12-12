@@ -1179,6 +1179,8 @@
     };
 
     const updateWorkflowHeader = () => {
+      const download = q('#settings-vectors-download');
+      download.hidden = workflowView !== 'document' || download.dataset.missing !== 'true';
       const next=workflowViews[(workflowViews.indexOf(workflowView)+1)%workflowViews.length];
       const label=flowText('切换到'+flowLabels[next]);
       workflowKind.dataset.workflowView=workflowView;

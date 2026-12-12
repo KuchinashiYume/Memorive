@@ -217,3 +217,26 @@ def test_optional_vectors_require_the_matching_complete_companion(tmp_path):
     assert not matches(folder, manifest)
     client.unlink()
     assert not matches(folder, manifest)
+
+
+@pytest.mark.parametrize("relative", ["Memorive.exe", "versions/current/app/Memorive.exe"])
+def test_vector_companion_lives_next_to_the_visible_launcher(tmp_path, monkeypatch, relative):
+    monkeypatch.syspath_prepend(str(DESKTOP / "source"))
+    monkeypatch.syspath_prepend(str(DESKTOP / "product/desktop"))
+    from memorive.documents.processing import vector_component
+    component = tmp_path / "Memorive-vectors"
+    component.mkdir()
+    (component / "sample").write_bytes(b"data")
+    internal = tmp_path / relative
+    internal = internal.parent / "_internal"
+    internal.mkdir(parents=True)
+    (internal / "vector-files.json").write_text(json.dumps({"sample": hashlib.sha256(b"data").hexdigest()}))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / relative))
+    monkeypatch.setattr(sys, "_MEIPASS", str(internal), raising=False)
+    vector_component.available.cache_clear()
+    try:
+        assert vector_component.available()
+        assert sys.path[-1] == str(component)
+    finally:
+        vector_component.available.cache_clear()

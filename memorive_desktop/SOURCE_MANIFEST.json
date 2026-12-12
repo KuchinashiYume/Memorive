@@ -367,8 +367,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "8e94660a0f99e49b03554b388b5cfff3c686e0c425ebc127ca6333424f4c694c",
-      "bytes": 2816630
+      "sha256": "e8a2ff58f4029cac5cd1dc1fde446a4e96b9861fbc09a0543f862f43af6442b7",
+      "bytes": 2817004
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -3202,8 +3202,8 @@
     },
     {
       "path": "source/memorive/documents/processing/vector_component.py",
-      "sha256": "9948f23e7529f736d704125f4340777a61ac99237c146cee20fd4612fd509243",
-      "bytes": 1296
+      "sha256": "b2879dc2636118cdc899bd24105ab7597a3f333afab61f7513a6f54e6447b894",
+      "bytes": 1646
     },
     {
       "path": "source/memorive/documents/processing/vector_generation.py",
