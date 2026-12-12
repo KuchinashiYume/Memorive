@@ -38,6 +38,8 @@ READ_ONLY = frozenset({'memo.card_draft_status'})
 KIND = 'card_draft'
 SCHEMA = 'MemoCardDraft-v1'
 PENDING = 20
+# Matches the partial index in store.py. Finished drafts can contain the whole card and its sources.
+WAITING = "FROM objects WHERE kind='card_draft' AND json_extract(body,'$.state')='RECEIVED'"
 TEXT_LAYERS = ('original', 'cleaned')
 REQUEST_ID = re.compile(r'[\w-]{8,96}')
 
@@ -123,7 +125,8 @@ class CardDrafts:
                 if old['request_hash'] != digest(given):
                     raise ValueError('IDEMPOTENCY_CONFLICT')
                 return receipt(old)
-            waiting = sum(1 for d in self.store.list(KIND, db=db) if d['client_id'] == client['id'] and d['state'] == 'RECEIVED')
+            waiting = db.execute("SELECT count(*) " + WAITING + " AND json_extract(body,'$.client_id')=?",
+                                 (client['id'],)).fetchone()[0]
             if waiting >= PENDING:
                 raise ValueError('CARD_DRAFTS_WAITING_FULL')
             draft = self.store.put(KIND, identity, p['project'], {
@@ -156,7 +159,10 @@ class CardDrafts:
         from memorive.documents.card_review.errors import EvidenceReviewError
         from memorive.documents.card_states.errors import KnowledgeAdmissionError
         from memorive.documents.library.card_versions import CardVersionDamaged
-        for draft in [d for d in self.store.list(KIND) if d['state'] == 'RECEIVED']:
+        with self.store.read() as db:
+            ids = db.execute("SELECT id " + WAITING + " ORDER BY updated DESC,id")
+            drafts = [self.store.get(KIND, row['id'], db=db) for row in ids]
+        for draft in drafts:
             try:
                 found = self.check(draft, library)
             # Kept on the draft, which is not tried again each second, and the desktop's loop goes on with the next

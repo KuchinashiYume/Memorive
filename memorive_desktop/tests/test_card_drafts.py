@@ -405,6 +405,25 @@ def test_only_a_client_with_the_draft_permission_hands_back_cards_and_reads_its_
         receipt['draft_id']]
 
 
+def test_only_waiting_drafts_count_for_each_client_and_survive_restart(bench):
+    _, submit = bench.agent()
+    _, other = bench.agent()
+    for i in range(20):
+        submit('memo.card_draft_submit', **bench.draft(request_id=f'paper-{i:03}', card=None, summary='Lead'))
+    with pytest.raises(ValueError, match='CARD_DRAFTS_WAITING_FULL'):
+        submit('memo.card_draft_submit', **bench.draft(request_id='over-limit'))
+    extra = other('memo.card_draft_submit', **bench.draft(request_id='other-agent', card=None, summary='Other'))
+    reopened = ResearchWorkspace(bench.ws.store.root)
+    try:
+        reopened.card_drafts.pump(bench.library)
+    finally:
+        reopened.close()
+    status = other('memo.card_draft_status', project='default', draft_id=extra['draft_id'])
+    assert status['state'] == 'LEAD'
+    assert all(d['state'] == 'LEAD' for d in bench.ws.store.list(card_drafts.KIND))
+    assert submit('memo.card_draft_submit', **bench.draft(request_id='over-limit'))['state'] == 'RECEIVED'
+
+
 def test_the_library_lists_a_papers_drafts_from_every_project_with_the_projects_name(bench):
     """The library's review asks by the paper alone (memo.card_drafts with paper_id): its drafts from each project, each
     with the project's name; another paper has none."""

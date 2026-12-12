@@ -6537,8 +6537,8 @@
     },
     {
       "path": "source/memorive/research/workspace/card_drafts.py",
-      "sha256": "0fbfecd26d6c23c107c334923d142eff2408e004a2a0dd2adfb35b4fabf4556a",
-      "bytes": 17124
+      "sha256": "96da25b868b1a270d54b22457b298f143b39377c2fb40f5941c3e2f02dd99676",
+      "bytes": 17507
     },
     {
       "path": "source/memorive/research/workspace/card_entry_index.py",
@@ -6797,8 +6797,8 @@
     },
     {
       "path": "source/memorive/research/workspace/store.py",
-      "sha256": "57d96267aced242a7d82ca1c1b19cd5924fdac79a7dfe098f9d5050c1d913e85",
-      "bytes": 36550
+      "sha256": "c564a85737078c67a2ab2ef07d28dce88ca48b61537c86f9216af83b244d7abb",
+      "bytes": 36731
     },
     {
       "path": "source/memorive/research/workspace/task_progress.py",

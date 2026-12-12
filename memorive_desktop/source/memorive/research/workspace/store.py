@@ -58,6 +58,8 @@ class Store:
               CREATE TABLE IF NOT EXISTS objects(kind TEXT NOT NULL,id TEXT NOT NULL,project TEXT NOT NULL,
                 body TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,updated TEXT NOT NULL,PRIMARY KEY(kind,id));
               CREATE INDEX IF NOT EXISTS objects_scope ON objects(kind,project,updated);
+              CREATE INDEX IF NOT EXISTS waiting_card_drafts ON objects(kind,updated DESC,id)
+                WHERE kind='card_draft' AND json_extract(body,'$.state')='RECEIVED';
               CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT,event TEXT NOT NULL,
                 object_id TEXT NOT NULL,at TEXT NOT NULL,body TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS chunks(id TEXT PRIMARY KEY,artifact_id TEXT NOT NULL,project TEXT NOT NULL,
