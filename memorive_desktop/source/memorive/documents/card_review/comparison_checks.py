@@ -61,14 +61,16 @@ def _mixed(entry, tables):
                 continue
             for field, number in zip(cells[0][1:], row[1:]):
                 metric = field.split()[0].casefold() if field else ""
-                if not metric or metric not in claim.casefold() or not re.fullmatch(r"\d+(?:\.\d+)?%?", number):
+                if (not metric or not re.search(r"(?<!\w)" + re.escape(metric) + r"(?!\w)", claim, re.I)
+                        or not re.fullmatch(r"\d+(?:\.\d+)?%?", number)):
                     continue
                 key = section, row[0], field.casefold()
-                bindings.setdefault(key, []).append((condition in heading.casefold(), number.rstrip("%"), cid, caption))
+                matches = condition in _CONDITION.findall(heading.casefold())
+                bindings.setdefault(key, []).append((matches, number.rstrip("%"), cid, caption))
     for (_section, group, field), pairs in bindings.items():
         under = [(number, cid, cap) for match, number, cid, cap in pairs if match]
         elsewhere = [(number, cid, cap) for match, number, cid, cap in pairs if not match and number in values]
-        if len(under) == len(elsewhere) == 1 and under[0][0] not in values:
+        if len(under) == len(elsewhere) == 1 and Decimal(under[0][0]) != Decimal(elsewhere[0][0]):
             (a, first, first_cap), (b, second, second_cap) = under[0], elsewhere[0]
             return (f"{condition} · {b}%", f"{group} · {field} · {condition} · {a}% ({first}) / {b}% ({second})",
                     [first, first_cap, second, second_cap])

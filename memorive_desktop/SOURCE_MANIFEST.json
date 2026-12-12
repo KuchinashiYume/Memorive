@@ -2467,8 +2467,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/comparison_checks.py",
-      "sha256": "e39e7593749004a562b80db5c52a64df08dc8682d56ae80d4b8ce82748026205",
-      "bytes": 6542
+      "sha256": "dde5d310f51a7f0c538fcdd5fd98cb9844a8e9c536a7db737f5740f15166abb4",
+      "bytes": 6687
     },
     {
       "path": "source/memorive/documents/card_review/contracts/card_review_atomic_v2.json",

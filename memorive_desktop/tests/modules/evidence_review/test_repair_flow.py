@@ -191,14 +191,14 @@ class RepairFlowTest(unittest.TestCase):
                   "anchors": [{"chunk_id": original["chunk_id"], "quote": original["quote"], "section_page": "p1"}]}
         missing = {"location": "key_data[0]", "item_index": 0, "rule": "R8", "card_quote": "11",
                    "source_quote": None, "evidence_relation": "missing_from_given_chunks"}
-        result = repair_and_admit(self.card, call_verify=lambda prompt: _batch_response(self.initial_items, [missing]),
+        result = repair_and_admit(self.card, call_verify=self._reviewer([missing]),
                                   call_distill=lambda *a, **k: json.dumps({"repairs": [repair]}))
         saved = _frontmatter(self.card)["key_data"][0]
         self.assertEqual(result.outcome, "active")
         self.assertEqual(saved["metric"], original["metric"])
         self.assertIn("another metric", saved["credibility_note"])
         self.assertEqual(saved["credibility"], "flagged")
-        self.assertEqual(result.verify_calls, 1)
+        self.assertEqual(result.verify_calls, 2)
 
     def test_recomputing_an_explicit_delta_respects_precision_and_baseline(self):
         from memorive.documents.card_review.comparison_checks import _delta
@@ -219,6 +219,8 @@ class RepairFlowTest(unittest.TestCase):
                   ("s", "t2", "cap2", "Table 2. single model (%)", [header, ["X", "4.49"]])]
         self.assertIn("5.71%", _mixed(entry, tables)[1])
         self.assertIsNone(_mixed(entry, tables[1:]))
+        self.assertIsNone(_mixed(dict(entry, condition="0-crop testing"), tables))
+        self.assertIsNone(_mixed(dict(entry, applicability="top-50 error 4.49%"), tables))
         self.assertIsNone(_mixed(dict(entry, applicability="top-5 error 5.71%"), tables))
 
     def test_extra_evidence_must_match_the_missing_condition_in_the_same_section(self):
