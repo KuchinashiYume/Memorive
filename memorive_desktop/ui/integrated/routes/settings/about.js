@@ -16,7 +16,7 @@
   document.addEventListener('click', (event) => {
     const target = event.target.closest('button');
     if (!target || !root.contains(target)) return;
-    const project = target.id === 'settings-project-page';
+    const project = target.id === 'settings-project-page' || target.hasAttribute('data-project-page');
     if (!project && !target.dataset.localHelp) return;
     event.preventDefault();
     event.stopImmediatePropagation();

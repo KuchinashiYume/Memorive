@@ -141,7 +141,17 @@ def test_the_help_goes_into_the_package_once():
     staged = build_memorive.staged_rows(manifest, resources)
     help_files = [row for row in manifest if row["path"].startswith("product/desktop/help/")]
     assert help_files and not any(row["path"].startswith("product/desktop/help/") for row in staged)
-    assert len(staged) == len(manifest) - len(help_files) - sum(row["path"] in build_memorive.EXCLUDE for row in manifest)
+    aliases = build_memorive.ALIASES
+    assert {row["path"] for row in staged}.isdisjoint(aliases)
+    assert len(staged) == len(manifest) - len(help_files) - sum(
+        row["path"] in build_memorive.EXCLUDE or row["path"] in aliases for row in manifest)
+    packaged = [r["destination"] for r in resources if build_memorive.bundled_resource(r["destination"])]
+    assert not any(name.endswith(".pdf") for name in packaged if name.startswith("help/"))
+    assert all("help/" + lang + "/index.html" in packaged for lang in ("en-US", "zh-CN", "ja-JP"))
+    for name in aliases.values():
+        assert packaged.count(name) == 1
+        with pytest.raises(ValueError, match="UI_NOT_IN_BUILD_RESOURCES"):
+            build_memorive.staged_rows(manifest, [r for r in resources if r["destination"] != name])
     missing = [dict(row, destination="help/x/" + row["destination"]) if row["destination"] == "help/en-US/manual.md" else row
                for row in resources]
     with pytest.raises(ValueError, match="HELP_NOT_IN_BUILD_RESOURCES:product/desktop/help/en-US/manual.md"):

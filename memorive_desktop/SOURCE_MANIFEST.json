@@ -367,8 +367,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "40a2cd63e75d144dd1c15504dce5e8fdc8788b94736bac2ea15127ace793b0fc",
-      "bytes": 2823029
+      "sha256": "bf6ca0125c027d69913a156577a4a3041726ce807cde924605bf7fa17bf17d16",
+      "bytes": 2815613
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -1617,8 +1617,8 @@
     },
     {
       "path": "product/desktop/offline_help.py",
-      "sha256": "a0517b447c74742a78a5129323a82d1f093cfa5faef5e95b2d0f70e4248742a6",
-      "bytes": 1367
+      "sha256": "bb611317cfd3e2784ef474a2e788e93a9c3beef70e5b2151f3944ff0aaf16ffe",
+      "bytes": 1322
     },
     {
       "path": "product/desktop/page_calls.py",

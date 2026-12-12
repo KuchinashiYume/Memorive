@@ -304,12 +304,10 @@
     });
     const exclusiveBuiltInSteps = new Set(['ingest']);
     let configuredModelOptions = [];
-    let refinementModelOptions = [];
-    let refinementProfileRef = '';
     let workflowView = 'document';
-    const workflowViews = ['document', 'refinement', 'daily', 'weekly', 'monthly'];
+    const workflowViews = ['document', 'daily', 'weekly', 'monthly'];
     const reportView = () => ['daily', 'weekly', 'monthly'].includes(workflowView);
-    const flowLabels = {document:'文献处理流程',refinement:'会话精炼流程',daily:'日报流程',weekly:'周报流程',monthly:'月报流程'};
+    const flowLabels = {document:'文献处理流程',daily:'日报流程',weekly:'周报流程',monthly:'月报流程'};
     const flowText = text => Memorive.app?.translate?.(text) || text;
     const workflowSteps = [...flowList.querySelectorAll('.desktop-settings-flow-step')];
     const captureDocumentWorkflow = () => workflowSteps.map((step) => {
@@ -323,25 +321,6 @@
       };
     });
     let documentWorkflowSnapshots = captureDocumentWorkflow();
-    const refinementDefinitions = Object.freeze([
-      {
-        nodeId:'01_SESSION_SELECTION_FREEZE', number:'01', name:'准备会话',
-        purpose:'确认所选会话并生成只读内容快照', model:'[默认] 本地快照'
-      },
-      {
-        nodeId:'02_DIALOGUE_CLEANUP', number:'02', name:'对话清理',
-        purpose:'清理空白与重复结构，保留原始语义', model:'[默认] 本地清理'
-      },
-      {
-        nodeId:'03_REFINEMENT_MODEL_EXECUTION', number:'03', name:'精炼',
-        purpose:'调用已保存的精炼模型生成结构化结果', model:'已配置精炼模型', modelChange:true
-      },
-      {
-        nodeId:'04_RESULT_VERIFY_PERSIST', number:'04', name:'检查并保存',
-        purpose:'核对精炼结果与执行回执，并保存为待复核草稿', model:'本地校核'
-      }
-    ]);
-
     const enhancedSelects = [];
 
     const clearToastTimers = () => {
@@ -873,70 +852,6 @@
       if (workflowNote) workflowNote.textContent = '';
     };
 
-    const refinementSelectedOption = () => refinementModelOptions
-      .find((option) => option.profileRef === refinementProfileRef);
-
-    const renderRefinementWorkflow = () => {
-      const selectedOption = refinementSelectedOption();
-      workflowSteps.forEach((step, index) => {
-        const node = step.querySelector('.desktop-settings-node');
-        const definition = refinementDefinitions[index];
-        if (!definition) {
-          step.hidden = true;
-          step.classList.remove('desktop-settings-terminal-arrow');
-          return;
-        }
-        const model = definition.modelChange
-          ? (selectedOption?.model || '尚未配置精炼模型')
-          : definition.model;
-        const ready = !definition.modelChange || Boolean(selectedOption && !selectedOption.disabled);
-        const tone = ready ? 'green' : 'yellow';
-        const status = ready ? '就绪' : '待选择可用模型';
-        step.hidden = false;
-        step.className = `desktop-settings-flow-step state-${tone}${index < refinementDefinitions.length - 1 ? ` link-${tone}` : ' desktop-settings-no-terminal-arrow'}`;
-        Object.keys(step.dataset).forEach((key) => { delete step.dataset[key]; });
-        step.dataset.step = definition.nodeId;
-        Object.keys(node.dataset).forEach((key) => { delete node.dataset[key]; });
-        Object.assign(node.dataset, {
-          step:definition.nodeId,
-          node:definition.name,
-          purpose:definition.purpose,
-          retries:'0',
-          model,
-          profileRef:definition.modelChange ? refinementProfileRef : '',
-          modelCopy:definition.modelChange
-            ? '使用对话精炼设置中已保存且可执行的模型'
-            : '本地只读处理，不单独选择模型',
-          toggleLocked:'true',
-          retryLocked:'true',
-          modelLocked:String(!definition.modelChange),
-          modelAction:definition.modelChange ? '调整' : '只读',
-          modelTooltip:definition.modelChange ? '展开可用于会话精炼的模型' : '当前步骤采用固定的本地处理方式',
-          scoreable:'false',
-          independent:'false',
-          enabled:'true'
-        });
-        node.innerHTML = `<span class="desktop-settings-node-index">${definition.number}</span><span class="desktop-settings-node-copy"><strong>${definition.name}</strong><small class="desktop-settings-node-purpose"><span class="desktop-settings-node-meta-label">作用</span><span data-node-purpose>${definition.purpose}</span></small><small class="desktop-settings-node-model"><span class="desktop-settings-node-meta-label">${definition.modelChange ? '当前模型' : '执行方式'}</span><span data-node-model>${model}</span></small></span><span class="desktop-settings-node-status"></span>`;
-        setWorkflowStatus(node, `status-dot ${tone}`, '', status);
-        node.setAttribute('aria-label', `${definition.name}，作用：${definition.purpose}，${status}，模型或执行方式：${model}`);
-      });
-      flowList.classList.add('is-session-refinement');
-      routeCopy.textContent = '01 → 02 → 03 → 04 · 会话精炼';
-      const completed = selectedOption && !selectedOption.disabled ? 4 : 3;
-      const score = q('#settings-flow-score');
-      score.textContent = `${completed} / 4`;
-      score.className = `badge ${completed === 4 ? 'green' : 'yellow'}`;
-      score.setAttribute('aria-label', `会话精炼四个步骤中 ${completed} 个已完成配置`);
-      workflowFlow?.setAttribute('aria-label', '会话精炼四节点纵向流程');
-      if (workflowNote) workflowNote.textContent = '';
-      if (selectedNode) {
-        updateNodeTogglePresentation();
-        updateNodeRetryPresentation(selectedNode);
-        renderModelMenu(selectedNode);
-      }
-      requestAnimationFrame(() => drawBypass());
-    };
-
     const renderReportWorkflow = () => {
       const state=Memorive.reportWorkflow?.inspect();
       const ref=state?.draft?.[workflowView] || '';
@@ -984,10 +899,6 @@
     const renderWorkflow = ({ animateBypass = false } = {}) => {
       if (reportView()) {
         renderReportWorkflow();
-        return;
-      }
-      if (workflowView === 'refinement') {
-        renderRefinementWorkflow();
         return;
       }
       syncContextFromEmbedding();
@@ -1101,8 +1012,6 @@
     };
     const applyWorkflowTemplateState = (template) => {
       if (!template || typeof template !== 'object') return;
-      const refinementWasVisible = workflowView === 'refinement';
-      if (refinementWasVisible) restoreDocumentWorkflow();
       const revision = Number(template.revision);
       if (Number.isInteger(revision) && revision > 0) workflowTemplateRevision = revision;
       if (template.numericReview && getFlowNode('data-review')) keepNumericChoice(getFlowNode('data-review'), template.numericReview);
@@ -1130,8 +1039,7 @@
       });
       syncContextFromEmbedding();
       documentWorkflowSnapshots = captureDocumentWorkflow();
-      if (refinementWasVisible) renderRefinementWorkflow();
-      else renderWorkflow();
+      renderWorkflow();
     };
     const publishWorkflowTemplate = () => {
       if (window.parent === window) return;
@@ -1147,15 +1055,6 @@
       if(reportView() && node.dataset.step==='COMPOSING') return Memorive.reportWorkflow?.options() || [];
       const builtIn = workflowModels[node.dataset.step] || [{ profileRef: node.dataset.profileRef || '', model: node.dataset.model, state: 'green', note: '系统内置路径' }];
       if (node.dataset.modelLocked === 'true') return builtIn;
-      if (workflowView === 'refinement' && node.dataset.step === '03_REFINEMENT_MODEL_EXECUTION') {
-        return refinementModelOptions.length ? refinementModelOptions : [{
-          profileRef:'',
-          model:'尚无可用精炼模型',
-          state:'yellow',
-          note:'请先保存并验证一个可执行模型',
-          disabled:true
-        }];
-      }
       if (node.dataset.step === 'embedding') {
         const eligible = configuredModelOptions.filter((option) => option.embeddingEligible === true);
         return eligible.length ? eligible : builtIn;
@@ -1463,7 +1362,7 @@
       q('#settings-retries').value = String(confirmedRetries);
       updateNodeRetryPresentation(node);
       confirmedModel = node.dataset.model || '尚未映射已配置模型';
-      const currentOption = [...modelOptionsFor(node), ...(Memorive.reportWorkflow?.options()||[]), ...refinementModelOptions, ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
+      const currentOption = [...modelOptionsFor(node), ...(Memorive.reportWorkflow?.options()||[]), ...configuredModelOptions, ...(workflowModels[node.dataset.step] || [])]
         .find((option) => option.profileRef === (node.dataset.profileRef || '') || option.model === confirmedModel);
       confirmedModelState = currentOption?.state || (confirmedModel.startsWith('[默认]') ? 'green' : 'yellow');
       q('#settings-current-model').textContent = confirmedModel.startsWith('尚未') ? '—' : (currentOption?.model || (confirmedModel.startsWith('[默认]') ? confirmedModel : '—'));
@@ -1568,15 +1467,6 @@
         if (selectedNode) selectedNode.dataset.model = confirmedModel;
         if (selectedNode?.dataset.step === 'embedding') syncContextFromEmbedding();
         if(reportView() && selectedNode?.dataset.step==='COMPOSING') Memorive.reportWorkflow?.select(workflowView,button.dataset.profileRef);
-        if (workflowView === 'refinement' && selectedNode?.dataset.step === '03_REFINEMENT_MODEL_EXECUTION') {
-          refinementProfileRef = button.dataset.profileRef || '';
-          const select = q('#settings-refinement-model');
-          if (select && [...select.options].some((option) => option.value === refinementProfileRef)) {
-            select.value = refinementProfileRef;
-            select.dispatchEvent(new Event('change', { bubbles:true }));
-          }
-        }
-        renderWorkflow();
         setNodeDirty();
       }
     });
@@ -1759,29 +1649,6 @@
         }
         renderWorkflow();
       },
-      setRefinementModelOptions(projection) {
-        refinementProfileRef = typeof projection?.settings?.profile_ref === 'string'
-          ? projection.settings.profile_ref
-          : '';
-        refinementModelOptions = Array.isArray(projection?.model_options)
-          ? projection.model_options.flatMap((option) => {
-            if (!option || typeof option.profile_ref !== 'string') return [];
-            const profileRef = option.profile_ref.trim();
-            if (!profileRef) return [];
-            let model = String(option.display_name || option.model_name || profileRef).trim();
-            if (/^local:[0-9a-f]{24}$/i.test(profileRef) && !model.startsWith('[本地]')) model = `[本地] ${model}`;
-            const eligible = option.execution_eligible === true;
-            return [{
-              profileRef,
-              model,
-              state:eligible ? 'green' : 'yellow',
-              note:eligible ? '已保存且可用于会话精炼' : (option.disabled_reason || '尚未接通精炼执行通道'),
-              disabled:!eligible
-            }];
-          })
-          : [];
-        if (workflowView === 'refinement') renderWorkflow();
-      },
       applyWorkflow(template) {
         const activeView = workflowView;
         if (activeView !== 'document') {
@@ -1797,8 +1664,7 @@
         });
         documentWorkflowSnapshots = captureDocumentWorkflow();
         workflowView = activeView;
-        if (activeView === 'refinement') renderRefinementWorkflow();
-        else renderWorkflow();
+        renderWorkflow();
         // An open node panel shows the node as it now is, e.g. after "restore saved".
         const step = selectedNode?.dataset.step;
         const node = step && q(`.desktop-settings-node[data-step="${CSS.escape(step)}"]`);

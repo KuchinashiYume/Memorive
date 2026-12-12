@@ -15,20 +15,27 @@ REPO=DESKTOP.parent
 EXCLUDE={'source/private_test_bootstrap.py','source/automated_acceptance.py','product/desktop/private_test_bootstrap.py','product/desktop/automated_acceptance.py'}
 HELP='product/desktop/help/'
 
+ALIASES={'product/desktop/'+name:name for name in ('bundle_integrated.html','pdf_runtime.js')}
+
 def staged_rows(source_rows,resource_rows):
-    """The files of the source manifest the package takes. The help is in it under product/desktop/help/ and in
-    BUILD_RESOURCES.json at help/, where the packaged program reads it (product/desktop/offline_help.py, sys._MEIPASS):
-    the first copy is left out (81 MB in 2.00), once the second is checked to have every file of it, byte for byte."""
+    """Keep a single runtime path for resources supplied by both manifests."""
     given={row['destination']:row['sha256'] for row in resource_rows}
     kept=[]
     for row in source_rows:
-        if row['path'] in EXCLUDE:continue
-        if row['path'].startswith(HELP):
-            if given.get('help/'+row['path'][len(HELP):])!=row['sha256']:
-                raise ValueError('HELP_NOT_IN_BUILD_RESOURCES:'+row['path'])
-            continue
-        kept.append(row)
+        name=row['path']
+        if name in EXCLUDE:continue
+        if name.startswith(HELP):
+            if given.get('help/'+name[len(HELP):])!=row['sha256']:
+                raise ValueError('HELP_NOT_IN_BUILD_RESOURCES:'+name)
+        elif name in ALIASES:
+            if given.get(ALIASES[name])!=row['sha256']:
+                raise ValueError('UI_NOT_IN_BUILD_RESOURCES:'+name)
+        else:
+            kept.append(row)
     return kept
+
+def bundled_resource(destination):
+    return not (destination.startswith('help/') and destination.lower().endswith('.pdf'))
 
 def digest(p):return sha256(p.read_bytes()).hexdigest()
 def write_json(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
@@ -37,18 +44,12 @@ def copy_checked(source,target,expected):
     target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,target)
 
 def stamp_release_views(stage, display_version):
-    # app.resource_root() serves the root alias. Keep its declared source copy
-    # identical so a successful source-only stamp cannot hide a stale runtime UI.
-    paths=[stage/'bundle_integrated.html',stage/'product/desktop/bundle_integrated.html']
-    for path in paths:
-        text,count=re.subn(r'(<strong\b[^>]*\bdata-memo-release-version[^>]*>)[^<]*',
-                           lambda m:m[1]+display_version,path.read_text('utf8'))
-        if count!=1:raise ValueError('RELEASE_VERSION_LABEL_MISSING:'+str(path))
-        path.write_text(text,encoding='utf8',newline='\n')
-    if paths[0].read_bytes()!=paths[1].read_bytes():
-        raise ValueError('RELEASE_UI_RESOURCES_DIVERGED')
-    return [{'path':str(p.relative_to(stage)).replace('\\','/'),'sha256':digest(p),
-             'display_version':display_version} for p in paths]
+    path=stage/'bundle_integrated.html'
+    text,count=re.subn(r'(<strong\b[^>]*\bdata-memo-release-version[^>]*>)[^<]*',
+                       lambda m:m[1]+display_version,path.read_text('utf8'))
+    if count!=1:raise ValueError('RELEASE_VERSION_LABEL_MISSING:'+str(path))
+    path.write_text(text,encoding='utf8',newline='\n')
+    return [{'path':path.name,'sha256':digest(path),'display_version':display_version}]
 
 def check_public_roots(source):
     """Treat certificate encoding as immutable data, independent of product naming."""
@@ -180,11 +181,12 @@ def main():
     for row in staged_rows(source_manifest['files'],resources['files']):
         copy_checked(DESKTOP/row['path'],stage/row['path'],row['sha256'])
     for row in resources['files']:
-        copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])
+        if bundled_resource(row['destination']):
+            copy_checked(REPO/row['source'],stage/row['destination'],row['sha256'])
     copy_checked(REPO/resources['icon']['path'],stage/'Memorive.ico',resources['icon']['sha256'])
     exam_packs=add_exam_packs(a.exam_packs,stage) if a.exam_packs else None
     release_views=stamp_release_views(stage,release['display_version'])
-    ui_policy=[check_inline_script_policy(stage/'product/desktop/bundle_integrated.html')]
+    ui_policy=[check_inline_script_policy(stage/'bundle_integrated.html')]
     write_json(out/'ui-script-policy.json',ui_policy)
     # The private deliverable imports a private capsule during ordinary startup.
     # Only the public build staging copy receives this bounded clean-start guard.

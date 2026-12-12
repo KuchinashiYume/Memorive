@@ -1544,7 +1544,6 @@
 
   const renderRefinementSettings = (projection) => {
     refinementState = projection;
-    Memorive.settingsView?.setRefinementModelOptions?.(projection);
     const select = q('#settings-refinement-model');
     if (!select) return;
     const selected = projection?.settings?.profile_ref || '';
