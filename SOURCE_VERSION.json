@@ -1,15 +1,15 @@
 {
   "product": "Memorive",
   "version": "3.00",
-  "application_package_id": "Memorive-3.00-rc02",
+  "application_package_id": "Memorive-3.00-rc03",
   "source_tag": null,
   "code_license": "MIT; memorive_pdf/ and memorive_console/ AGPL-3.0-only",
   "artwork_license": "See memorive_desktop/ASSET_NOTICE.md",
   "history_policy": "Independent public release repository; prior release history is preserved.",
-  "distribution_revision": "v3.00-rc02",
+  "distribution_revision": "v3.00-rc03",
   "build_policy": "Unsigned local candidate. Publication and update distribution are not authorized.",
   "status": "LOCAL_CANDIDATE",
-  "companion_version": "2.0.0",
+  "companion_version": "2.1.0",
   "console_version": "1.03",
   "default_github_language": "en",
   "production_update_key_bound": true

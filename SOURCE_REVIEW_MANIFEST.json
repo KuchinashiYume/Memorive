@@ -766,7 +766,7 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
-      "sha256": "cb1638292a425330af58543e9085412d532ffc4d6f496f671b3be6608a8cf3d4",
+      "sha256": "14470fd70fc8f8451cca1e4f17e8e907fa1685dc02fd86613741fda6d5bb0dad",
       "bytes": 336
     },
     {
@@ -866,7 +866,7 @@
     },
     {
       "path": "memorive_desktop/integrations/zotero/memorive-companion/manifest.json",
-      "sha256": "10b52b9fd8e6a27048967df7caf7cb7354ab69ae2c598e295491ff60bc5564ab",
+      "sha256": "5fa5050998771038e00685c2629cb04c03a0dc48765cc4d62f57bd6c41795138",
       "bytes": 567
     },
     {
@@ -1171,7 +1171,7 @@
     },
     {
       "path": "memorive_desktop/product/desktop/release_identity_binding.json",
-      "sha256": "c01ea859bfd27d492d55657bf2848a74b07ec3e5f248eb56e0439b26ef8bad45",
+      "sha256": "972930044a0e88b291439eebd28559c45c1e9ab86488598527a509d913255016",
       "bytes": 1358
     },
     {
@@ -1181,7 +1181,7 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_release.json",
-      "sha256": "0a172ea741b51696afcca238853b9b8811b0d960e14fcba87e60266fc36c5a58",
+      "sha256": "c9f2b53d48aa169f22f51abfc9d1cf8fbc5b2a86fb45045ba72b64c871270861",
       "bytes": 469
     },
     {
@@ -2341,17 +2341,17 @@
     },
     {
       "path": "SOURCE_VERSION.json",
-      "sha256": "1289d5ff2c00c79fe7d3b3abde790320b28bbe0c2e1dd32ab29e6bff5232420a",
+      "sha256": "7cd44be732466b77f73f2103b73497ce55906e22ba94a20c9d72af10bf486eda",
       "bytes": 682
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "f71a5164bc1031eb673a5433aee9686bca4905cde3c75b142dccc242aa988af4",
+      "sha256": "8ec77f7ac3ac5759250114ca43608a13b74756950415e6a2fbeeac26e9d28ea1",
       "bytes": 69151
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6b78acb85dfdf61cd60a476192c5cddd59499eb456830151abe5be9e6d429cac",
+      "sha256": "208b875b8e32e1f9b8a9f7c78b9cc3f1866e6e8565b7d0b8ccfc3b18c7bde6ed",
       "bytes": 273030
     },
     {

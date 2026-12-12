@@ -1,7 +1,7 @@
 {
   "id": "memorive-companion",
   "name": "Memorive Companion",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minAppVersion": "1.5.0",
   "description": "Use your Memorive research project beside your notes: search with links back, ask about a note or the whole project, keep answers and results.",
   "author": "Memorive",

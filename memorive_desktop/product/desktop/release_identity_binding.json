@@ -4,7 +4,7 @@
   "profile_revision": "1.1",
   "profile_sha256": "16071afd077c213d49a13ef104d2b8d3d2986045a686cd8b60e844d8d3751a71",
   "canonical_profile": "brand_profile.json",
-  "package_id": "Memorive-3.00-rc02",
+  "package_id": "Memorive-3.00-rc03",
   "release_version": "3.00",
   "channel": "SANDBOX_TEST_ONLY_UNSIGNED",
   "arch": "x64",
