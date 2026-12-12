@@ -804,12 +804,10 @@ class InboxController:
             for item in candidates:
                 next_attempt = int(item.get("dispatch_attempt", 0)) + 1
                 try:
-                    receipt = self.dispatch(
-                        str(item["item_id"]),
-                        idempotency_key=(
-                            f"core-auto:{item['item_id']}:{next_attempt}"
-                        ),
-                    )
+                    with self._dispatch_lock:
+                        if self.store.has_pending_intent(item["item_id"]):
+                            continue  # the worker has not yet bound the already requested job
+                        receipt = self.dispatch(item["item_id"], idempotency_key=f"core-auto:{item['item_id']}:{next_attempt}")
                 except WorkflowNotReady:
                     break  # every other file waits for the same models
                 dispatched_item_ids.append(str(item["item_id"]))
@@ -949,10 +947,11 @@ class InboxController:
             raise InboxError("INBOX_DISPATCH_STATE_NOT_ALLOWED")
         if not item.get("content_sha256") or not item.get("bound_locator"):
             raise InboxError("INBOX_DISPATCH_INPUT_NOT_BOUND")
-        # Existing idempotency keys always replay the original frozen request.
+        # A first start can race the automatic scan of waiting files. Either follows an existing start.
         for prior in self.store.list_intents():
-            if prior['idempotency_key']==key:
-                if prior['item_id']!=item_id:
+            same_start = (key == start_key(item_id) and prior['item_id'] == item_id and prior['state'] == 'PENDING')
+            if prior['idempotency_key'] == key or same_start:
+                if prior['item_id'] != item_id:
                     raise InboxError('INBOX_IDEMPOTENCY_CONFLICT')
                 return {'schema_version':'InboxDispatchEnqueueReceipt-v1','intent':prior,'replayed':True}
         params = {
@@ -1231,7 +1230,10 @@ class InboxController:
             "CANCELLED",
             {"schema_version": "InboxDispatchCancelReceipt-v1", "cancelled_before_external_effect": True},
         )
-        self.store.update_item(item_id, "DISPATCH_CANCELLED", lambda row: row.update({"state": "QUEUED", "error": None}))
+        def cancelled(row):
+            row.pop("awaiting_batch_start", None)
+            row.update({"state": "QUEUED", "error": None})
+        self.store.update_item(item_id, "DISPATCH_CANCELLED", cancelled)
         return {"schema_version": "InboxDispatchCancelResult-v1", "intent": intent, "replayed": replayed}
 
     def set_starred(self, item_id: str, starred: bool) -> dict[str, Any]:
