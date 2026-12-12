@@ -21,6 +21,7 @@ from memorive.documents.inbox.contracts import (
     CONTRACT_REVISION,
     DISPLAY_STATES,
     InboxError,
+    InboxItemUnavailable,
     WorkflowNotReady,
     batch_id_for,
     canonical_sha256,
@@ -1549,7 +1550,7 @@ class InboxController:
     def item_detail(self, item_id: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)
         if item["state"] in {"TRASHED", "DEDUPLICATED"}:
-            raise InboxError("INBOX_ITEM_NOT_VISIBLE")
+            raise InboxItemUnavailable("INBOX_ITEM_NOT_VISIBLE")
         return {
             "schema_version": "InboxItemDetailProjection-v1",
             "item_id": item["item_id"],

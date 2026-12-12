@@ -42,6 +42,15 @@ def _code(error):
     return getattr(error, 'remote_code', None) or getattr(error, 'code', None) or str(error)
 
 
+def visible_item(call, item_id):
+    """The inbox item, or None once it was taken out of the inbox."""
+    try:
+        return call('inbox.item_detail', {'item_id': item_id})
+    except Exception as error:  # noqa: BLE001 - any other error reaches the page
+        if _code(error) in GONE:
+            return None
+        raise
+
 class LibraryIntake:
     def __init__(self, workspace, *, desktop_call, stage_inbox_paths, job_state):
         """desktop_call: ProductApi.call (inbox.*); stage_inbox_paths: ProductApi.stage_inbox_paths; job_state:
@@ -57,20 +66,20 @@ class LibraryIntake:
         """Take the attachment into the library, or find the paper it became; start its card when it waits."""
         with self._lock:
             record = self.store.get(KIND, artifact['id'])
-            item = self._item(record['item_id']) if record and record.get('item_id') else None
+            item = visible_item(self.call, record['item_id']) if record and record.get('item_id') else None
             if item is None:
                 record = self._take_in(artifact, record)
-                item = self._item(record['item_id'])
+                item = visible_item(self.call, record['item_id'])
             reason = None
             if item is not None:
                 reason = self._start(item)
-                item = self._item(item['item_id'])  # as the dispatch left it
+                item = visible_item(self.call, item['item_id'])  # as the dispatch left it
             record = self.store.put(KIND, artifact['id'], artifact['project'], dict(record, reason=reason))
         return self._status(artifact, record, item)
 
     def status(self, artifact):
         record = self.store.get(KIND, artifact['id'])
-        item = self._item(record['item_id']) if record and record.get('item_id') else None
+        item = visible_item(self.call, record['item_id']) if record and record.get('item_id') else None
         return self._status(artifact, record, item)
 
     def _take_in(self, artifact, record):
@@ -134,15 +143,6 @@ class LibraryIntake:
                     'step': 'clear_staged', 'error': ', '.join(sorted(set(failed))), 'attachment_id': artifact['id']})
             except Exception:  # a log that cannot be written changes nothing of the taking in
                 pass
-
-    def _item(self, item_id):
-        """The inbox item, or None once it was taken out of the inbox."""
-        try:
-            return self.call('inbox.item_detail', {'item_id': item_id})
-        except Exception as error:  # noqa: BLE001 - any other error reaches the page
-            if _code(error) in GONE:
-                return None
-            raise
 
     def _start(self, item):
         """Start a paper that waits in the inbox, with the key the inbox's automatic run uses (it starts once).

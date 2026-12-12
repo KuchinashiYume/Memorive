@@ -142,6 +142,39 @@ def desk(tmp_path, monkeypatch):
     made.ws.close()
 
 
+def test_an_item_removed_from_the_inbox_does_not_hide_service_failures(desk, tmp_path):
+    from memorive.desktop.service.client import RemoteCallError
+    from memorive.desktop.service.service import _safe_error
+    from memorive.documents.inbox import InboxController
+    from memorive.documents.inbox.contracts import InboxError
+
+    inbox = InboxController(source_roots=[tmp_path], data_root=tmp_path / "inbox", include_sample_projection=False)
+    with pytest.raises(InboxError) as missing:
+        inbox.item_detail("absent")
+    path = tmp_path / "article.md"
+    path.write_text("# Trial\n\n" + "Participants were interviewed. " * 20, encoding="utf-8")
+    item = inbox.import_paths([path], request_id="import-one")["items"][0]["item"]["item_id"]
+    inbox.soft_delete([item], operation_id="remove-one")
+    with pytest.raises(InboxError) as trashed:
+        inbox.item_detail(item)
+
+    def remote(method, params):
+        raise RemoteCallError({"code": code})
+
+    desk.inbox = remote
+    desk.ws.connector_stop.set()
+    desk.start()
+    desk.ws.connector_thread.join(3)
+    document = {"processing": {"item_id": item}}
+    for gone in (missing, trashed):
+        code = _safe_error(gone.value)[0]
+        assert code == gone.value.code
+        assert desk.ws.connections.processing_status(document) is None
+    code = "INTERNAL_UNCLASSIFIED"
+    with pytest.raises(RemoteCallError):
+        desk.ws.connections.processing_status(document)
+
+
 def test_a_lost_answer_is_read_back_by_its_request_id(desk):
     sent = desk.submit(desk.agent, "new", "paper-new-0001")
     asked = desk.lookup(desk.agent, "paper-new-0001")

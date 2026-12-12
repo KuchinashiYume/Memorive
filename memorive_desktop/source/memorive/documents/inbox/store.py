@@ -8,7 +8,7 @@ from pathlib import Path
 import sqlite3
 from typing import Any, Callable, Mapping
 
-from memorive.documents.inbox.contracts import InboxError, canonical_bytes, canonical_sha256, utc_now
+from memorive.documents.inbox.contracts import InboxError, InboxItemUnavailable, canonical_bytes, canonical_sha256, utc_now
 
 
 Mutator = Callable[[dict[str, Any]], None]
@@ -160,7 +160,7 @@ class InboxStore:
         with closing(self._connect()) as connection:
             row = connection.execute("SELECT record_json FROM items WHERE item_id=?", (item_id,)).fetchone()
         if row is None:
-            raise InboxError("INBOX_ITEM_NOT_FOUND")
+            raise InboxItemUnavailable("INBOX_ITEM_NOT_FOUND")
         return self._decode(row["record_json"])
 
     def list_items(self) -> list[dict[str, Any]]:

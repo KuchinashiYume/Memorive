@@ -31,6 +31,11 @@ class InboxError(RuntimeError):
         self.retryable = retryable
 
 
+class InboxItemUnavailable(InboxError, ApplicationError):
+    """The service can tell a caller that one inbox item has gone away."""
+    category = "validation"
+
+
 class WorkflowNotReady(ApplicationError):
     """A file dispatched while a workflow step has no model. No intent is written, so it stays queued and
     starts once models are set; an intent frozen with this workflow would fail in the worker and be

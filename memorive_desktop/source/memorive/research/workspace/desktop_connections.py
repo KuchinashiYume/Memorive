@@ -17,6 +17,7 @@ from memorive.documents.card_distillation import reading
 from memorive.documents.library.card_versions import card_version_id
 from memorive.documents.library.product_controller import paper_row_id
 from memorive.research.workspace.library_bridge import add_files
+from memorive.research.workspace.library_intake import visible_item
 from memorive.research.workspace.store import digest, now
 
 # The products a connected device is shown when its document has been processed.
@@ -193,7 +194,9 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
         previous = document.get('processing')
         if not previous:
             return None
-        item = desktop_call('inbox.item_detail', {'item_id': previous['item_id']})
+        item = visible_item(desktop_call, previous['item_id'])
+        if item is None:
+            return None
         job_id = item.get('job_id')
         results, control_state, refs = [], None, None
         if job_id:
@@ -250,7 +253,9 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
     def analysis_status(action):
         """What became of an analysis an app asked: its task, and once it succeeded the analysis and its version record
         (read with the library's hash check; reading opens nothing for a person and confirms nothing)."""
-        item = desktop_call('inbox.item_detail', {'item_id': action['result']['item_id']})
+        item = visible_item(desktop_call, action['result']['item_id'])
+        if item is None:
+            return None
         job_id, control_state, results, version = item.get('job_id'), None, [], None
         if job_id:
             job = service.call('get_job', {'job_id': job_id})
@@ -348,7 +353,9 @@ def bind(workspace, *, library, service, desktop_call, stage_inbox_paths, local_
                 library.register_card_versions()
         # Analyses apps asked of cards, until their tasks end (memo.job_status reads what is kept).
         for action in workspace.connections.asked_analyses():
-            workspace.connections.observe_action(action['id'], analysis_status(action))
+            seen = analysis_status(action)
+            if seen is not None:
+                workspace.connections.observe_action(action['id'], seen)
 
     def pump():
         parted = False
