@@ -2351,7 +2351,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d6caf63daa2e817154999b5dc19ea9e0abd81919b89f11d8b5db4f751f6cca9d",
+      "sha256": "84b7dc64daf99a303f76d2873bfa94abd0a907b5a9310467a26fea957eddef3f",
       "bytes": 274241
     },
     {
@@ -6816,8 +6816,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/query_dimensions.py",
-      "sha256": "b56a4c82abd48ff9329be0351f8098d79e2cf941577cc44175d571aa3c8cc00c",
-      "bytes": 8138
+      "sha256": "85f7e2caf1c65cb7a725b57857fa9c41df988b6725d0a1ebd15d3e2904750292",
+      "bytes": 8044
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_bibliometrics.py",
@@ -6826,8 +6826,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_fields.py",
-      "sha256": "68296a89e0589602154f0706faa5a79c22caf1c69383d8fc5d182072cc2f9ef9",
-      "bytes": 15868
+      "sha256": "505b39a2072692d53d7d214da6c877b635b08c53b5cd790bd1149bd53b4aea77",
+      "bytes": 15891
     },
     {
       "path": "memorive_desktop/source/memorive/research/ranking/research_interests.py",

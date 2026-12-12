@@ -6077,8 +6077,8 @@
     },
     {
       "path": "source/memorive/research/ranking/query_dimensions.py",
-      "sha256": "b56a4c82abd48ff9329be0351f8098d79e2cf941577cc44175d571aa3c8cc00c",
-      "bytes": 8138
+      "sha256": "85f7e2caf1c65cb7a725b57857fa9c41df988b6725d0a1ebd15d3e2904750292",
+      "bytes": 8044
     },
     {
       "path": "source/memorive/research/ranking/research_bibliometrics.py",
@@ -6087,8 +6087,8 @@
     },
     {
       "path": "source/memorive/research/ranking/research_fields.py",
-      "sha256": "68296a89e0589602154f0706faa5a79c22caf1c69383d8fc5d182072cc2f9ef9",
-      "bytes": 15868
+      "sha256": "505b39a2072692d53d7d214da6c877b635b08c53b5cd790bd1149bd53b4aea77",
+      "bytes": 15891
     },
     {
       "path": "source/memorive/research/ranking/research_interests.py",

@@ -160,7 +160,6 @@ def validate_query_dimension_profile(
                 context={"field_id": field_id},
             )
     require_non_empty_string(result["policy_version"], "query_dimension_profile.policy_version")
-    validate_hash_descriptor(result["content_hash"], "query_dimension_profile.content_hash")
     return verify_hashed_payload(result, "query_dimension_profile")
 
 

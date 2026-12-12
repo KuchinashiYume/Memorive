@@ -221,8 +221,9 @@ def dimension_profile(query,fields):
         families[p.split('/')[0]]=families.get(p.split('/')[0],0)+1
     raw={p:v/families[p.split('/')[0]] for p,v in raw.items()}
     total=sum(raw.values())
+    evidence='query:'+digest(query)
     allocations=[{'field_id':p,'allocation':raw[p]/total,'reason_code':'SOFT_QUERY_DIMENSION',
-                  'evidence_ref':'query:'+digest(query)} for p in paths]
+                  'evidence_ref':evidence} for p in paths]
     registry=get_field_registry()
     return build_query_dimension_profile(query_hash=typed_payload_hash({'query':query}),
         field_registry_hash=registry['content_hash'],allocations=allocations,allocation_method='RESEARCH_SOFT_LEXICAL_DIMENSION_V1',
