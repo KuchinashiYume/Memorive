@@ -456,6 +456,8 @@ def finalize_card_after_repair(
             raise ValueError("comparison_credibility must name every comparison")
         for entry, check in zip(comparisons, comparison_credibility):
             if isinstance(entry, dict):
+                if "additional_anchor" in check:
+                    entry.setdefault("anchors", []).append(dict(check["additional_anchor"]))
                 entry.update(credibility=check["credibility"], credibility_note=check.get("note"),
                              danger=check.get("danger"))
     fm["field_credibility"] = field_credibility

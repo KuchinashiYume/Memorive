@@ -183,6 +183,57 @@ class RepairFlowTest(unittest.TestCase):
             },
         ]
 
+    def test_repair_cannot_change_the_requested_measure(self):
+        original = _frontmatter(self.card)["key_data"][0]
+        proposal = dict(original, metric="another metric")
+        repair = {"location": "key_data[0]", "item_index": 0, "action": "replace",
+                  "replacement": proposal, "reason": "different column",
+                  "anchors": [{"chunk_id": original["chunk_id"], "quote": original["quote"], "section_page": "p1"}]}
+        missing = {"location": "key_data[0]", "item_index": 0, "rule": "R8", "card_quote": "11",
+                   "source_quote": None, "evidence_relation": "missing_from_given_chunks"}
+        result = repair_and_admit(self.card, call_verify=lambda prompt: _batch_response(self.initial_items, [missing]),
+                                  call_distill=lambda *a, **k: json.dumps({"repairs": [repair]}))
+        saved = _frontmatter(self.card)["key_data"][0]
+        self.assertEqual(result.outcome, "active")
+        self.assertEqual(saved["metric"], original["metric"])
+        self.assertIn("another metric", saved["credibility_note"])
+        self.assertEqual(saved["credibility"], "flagged")
+        self.assertEqual(result.verify_calls, 1)
+
+    def test_recomputing_an_explicit_delta_respects_precision_and_baseline(self):
+        from memorive.documents.card_review.comparison_checks import _delta
+        rows = [["Group", "Error", "compared to base"], ["A", "10.07%", "base"], ["B", "6.67%", "-3.45%"]]
+        group = ["B 6.67% (-3.45%)"]
+        self.assertEqual(_delta(rows, group), ("-3.45%", "6.67% − 10.07% = -3.40 pp"))
+        self.assertIsNone(_delta(rows, ["A 10.07%"]))
+        rows[-1][-1] = "-3.41%"
+        self.assertIsNone(_delta(rows, ["B 6.67% (-3.41%)"]))
+        rows[0][-1] = "relative change"
+        self.assertIsNone(_delta(rows, group))
+
+    def test_condition_belongs_to_the_table_with_the_number(self):
+        from memorive.documents.card_review.comparison_checks import _mixed
+        entry = dict(groups=["X"], condition="10-crop testing", applicability="top-5 error 4.49%")
+        header = ["model", "top-5 error"]
+        tables = [("s", "t1", "cap1", "Table 1. 10-crop (%)", [header, ["X", "5.71"]]),
+                  ("s", "t2", "cap2", "Table 2. single model (%)", [header, ["X", "4.49"]])]
+        self.assertIn("5.71%", _mixed(entry, tables)[1])
+        self.assertIsNone(_mixed(entry, tables[1:]))
+        self.assertIsNone(_mixed(dict(entry, applicability="top-5 error 5.71%"), tables))
+
+    def test_extra_evidence_must_match_the_missing_condition_in_the_same_section(self):
+        from memorive.documents.card_review.comparison_checks import definition
+        from types import SimpleNamespace
+        comparison = dict(condition="200 classes with 50% overlap")
+        subject = SimpleNamespace(chunk_ids=["t"])
+        rows = [dict(section_path="a", chunk_id="d", text="For 200 classes require 50% overlap.", block_type="paragraph"),
+                dict(section_path="a", chunk_id="t", text="| result |", block_type="table")]
+        self.assertEqual(definition(comparison, subject, rows)["chunk_id"], "d")
+        rows[0]["section_path"] = "b"
+        self.assertIsNone(definition(comparison, subject, rows))
+        rows[0].update(section_path="a", text="For 200 classes require 40% overlap.")
+        self.assertIsNone(definition(comparison, subject, rows))
+
     def test_public_grade_and_admit_is_the_repair_flow(self) -> None:
         self.assertIs(card_review.grade_and_admit, repair_and_admit)
         self.assertIsNot(card_review.legacy_grade_and_admit, repair_and_admit)

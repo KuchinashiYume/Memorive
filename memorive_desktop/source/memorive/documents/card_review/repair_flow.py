@@ -1084,6 +1084,78 @@ def _final_payload(
     return fields, by_field, key_data, field_credibility
 
 
+def _review_comparisons(card_path, fm, subjects, problems, checked, chunk_texts, call_verify, bypass_cache, counts):
+    """A failed extra check leaves the original warning intact. Never rewrite a comparison."""
+    from .comparison_checks import check_tables, definition
+
+    comparisons = fm.get("comparison_context")
+    if not isinstance(comparisons, list) or not comparisons:
+        return [], []
+    chunks = _tx._load_chunks(card_path)
+    flags, checks, anchors = [], [], {}
+    for index, entry in enumerate(comparisons):
+        location = f"comparison_context[{index}]"
+        if location not in checked or location not in subjects:
+            continue
+        subject = subjects[location]
+        found = _grading._r_problems([p for p in problems if p.location == location])
+        table_flags = list(check_tables(entry, subject, chunks))
+        if table_flags:
+            flags.extend(table_flags)
+            checks.extend(dict(location=location, rule=p.kind, **json.loads(p.quote)) for p in table_flags)
+            continue
+        if not found or not all(_grading._is_anchor_uncertain(p) for p in found):
+            continue
+        extra = definition(entry, subject, chunks)
+        if not extra:
+            continue
+        extended = subject._replace(chunk_ids=subject.chunk_ids + [extra["chunk_id"]])
+        batch = _tx._build_batch_input([extended], chunk_texts)
+        prompt = _tx._build_batch_initial_prompt(batch)
+        call, retry = _counted_verify_calls(call_verify, [location], bypass_cache, counts, "targeted_verify")
+        record = dict(location=location, added_source=extra["chunk_id"],
+                      prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest())
+        checks.append(record)
+        try:
+            _, reviewed = _tx._run_batch_stage_with_one_contract_retry(
+                prompt, stage="comparison evidence", expected_locations=[location], expected_items={location: [0]},
+                subjects_by_location={location: extended}, chunk_texts=chunk_texts, call=call, retry_call=retry)
+        except (BatchContractExhausted, DecisionError):
+            record["status"] = "unconfirmed"
+            continue
+        record["status"] = "violation" if reviewed else "supported"
+        problems = [p for p in problems if p not in found] + reviewed
+        if not reviewed:
+            anchors[index] = extra
+    grades = _comparison_credibility(fm, flags + problems, checked)
+    for index, anchor in anchors.items():
+        grades[index]["additional_anchor"] = anchor
+    return grades, checks
+
+
+def _changed_targets(fm, repairs):
+    """A corrected value must still answer the same question. Keep the proposal in the repair trace."""
+    changes = {}
+    for repair in repairs:
+        location = repair["location"]
+        match = _KEY_DATA_LOCATION_RE.fullmatch(location)
+        if not match or repair["action"] != "replace":
+            continue
+        original = fm["key_data"][int(match.group(1))]
+        proposal = repair["replacement"]
+        for key in ("metric", "sample", "stat"):
+            before, after = (str(row.get(key) or "").strip() for row in (original, proposal))
+            # A corrected number of observations can keep the same statistic.
+            if key == "stat":
+                before, after = (re.sub(r"(^|\|)\s*n\s*:[^|]*", "", text) for text in (before, after))
+            if "".join(before.casefold().split()) != "".join(after.casefold().split()):
+                changes[location] = Problem("transcription", "warn", "R4", location, "Repair changed " + key,
+                                            "key_data", original.get("chunk_id"),
+                                            json.dumps({"original": before, "proposed": after, "field": key}))
+                break
+    return changes
+
+
 def _comparison_credibility(fm: dict, problems: list[Problem], checked_locations: set[str]) -> list[dict]:
     """Each comparison's credibility, in comparison_context order, from the first review as grading.py grades a
     field: flagged with what the review found, verified, or unknown when it was not checked."""
@@ -1117,6 +1189,12 @@ def _review_note(found: list[Problem]) -> str | None:
             evidence = json.loads(problem.quote or "{}")
         except ValueError:
             evidence = {}
+        if "proposed" in evidence:
+            parts.append(f'[{evidence["field"]}] {evidence["original"][:130]} → {evidence["proposed"][:130]} ?')
+            continue
+        if "checked" in evidence:
+            parts.append(f'[{problem.kind}] {problem.detail}')
+            continue
         words = [" ".join(str(evidence[key]).split())[:160] for key in ("card_quote", "source_quote") if evidence.get(key)]
         parts.append(f"[{problem.kind}] " + " ≠ ".join(f"«{text}»" for text in words))
     return " ‖ ".join(parts) or None
@@ -1383,7 +1461,10 @@ def repair_and_admit(
         suffix="initial",
     )
     _report.write_report(initial_report)
-    # A comparison is not repaired: what the review found stays on it for a person (_comparison_credibility).
+    comparison_grades, comparison_checks = _review_comparisons(
+        card_path, fm, subjects_by_location, initial_problems, set(checked_locations),
+        chunk_texts, call_verify, bypass_cache, counts)
+    changed_targets = {}
     repair_rows = [row for row in initial_rows if row.get("rule") in _VALID_RULES
                    and not _COMPARISON_LOCATION_RE.fullmatch(str(row.get("location")))]
     repairs = []
@@ -1402,7 +1483,9 @@ def repair_and_admit(
             card_path, fm, repair_rows, chunk_texts, distill_call, counts
         )
         if repairs:
-            working, dropped = _apply_repairs_in_memory(fm, repairs)
+            changed_targets = _changed_targets(fm, repairs)
+            accepted = [r for r in repairs if r["location"] not in changed_targets]
+            working, dropped = _apply_repairs_in_memory(fm, accepted)
         dropped.update(failed_targets)
         if repair_batch_failures:
             technical_repair_failure = "; ".join(
@@ -1413,7 +1496,7 @@ def repair_and_admit(
         repair_targets = {
             (row["location"], row["item_index"])
             for row in repairs
-            if row["action"] != "drop"
+            if row["action"] != "drop" and row["location"] not in changed_targets
         }
         if repair_targets:
             (final_problems, final_report, final_review_batch_count, final_review_batch_failures,
@@ -1442,7 +1525,7 @@ def repair_and_admit(
         omissions,
         set(checked_locations),
         retained_clauses,
-        _conflicts_with_tables(card_path, working, set(checked_locations)),
+        _conflicts_with_tables(card_path, working, set(checked_locations)) | changed_targets,
     )
     if not any(value for value in fields.values()) and not key_data:
         return RepairAdmitResult(
@@ -1459,7 +1542,7 @@ def repair_and_admit(
         card_path, initial_report_id=initial_report.report_id, final_report_id=final_report_id,
         fields=fields, by_field=by_field, key_data=key_data, field_credibility=field_credibility,
         omissions=omissions,
-        comparison_credibility=_comparison_credibility(fm, initial_problems, set(checked_locations)),
+        comparison_credibility=comparison_grades,
     )
 
     verify_provider, verify_model = _tx._verify_slot()
@@ -1478,6 +1561,8 @@ def repair_and_admit(
         "final_review_batch_count": final_review_batch_count,
         "final_review_batch_failures": final_review_batch_failures,
         "repairs": repairs,
+        "unapplied_target_changes": {loc: json.loads(p.quote) for loc, p in changed_targets.items()},
+        "comparison_checks": comparison_checks,
         "omissions": omissions,
         "completion_status": completion_status,
         "pre_repair_card": str(pre_repair_path),
