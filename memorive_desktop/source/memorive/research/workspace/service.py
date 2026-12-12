@@ -66,6 +66,12 @@ THREAD_RECORDS=('answer_history','answer_save','answer_review','coverage_probe',
                 'desktop_handoff','agent_return','skill_return')
 
 
+def preference_readers(service):
+    """Read current preferences for both desktop and connected agents, including during workspace startup."""
+    return dict(user_preferences_get=lambda: service.call('settings.user_get', {}),
+                language_settings_get=lambda: service.call('settings.get_state', {}))
+
+
 class ResearchWorkspace:
     def __init__(self, root, *, model=None, catalog=None, recover=False, interest_get=None, interest_set=None, vision=None,
                  user_preferences_get=None, language_settings_get=None, lifecycle_clock=None):

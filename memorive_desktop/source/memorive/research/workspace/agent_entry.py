@@ -17,7 +17,7 @@ def main(*, own_profile=None):
         source=Path(__file__).resolve().parents[3]
     if str(source) not in sys.path:
         sys.path.insert(0,str(source))
-    from memorive.research.workspace.service import ResearchWorkspace
+    from memorive.research.workspace.service import ResearchWorkspace, preference_readers
     from memorive.research.workspace.agent_protocol import serve,validate_arguments
     from memorive.research.workspace.skill_install import AGENTS,APPS
     parser=argparse.ArgumentParser(description='Memorive research tools: read evidence and propose drafts')
@@ -53,10 +53,11 @@ def main(*, own_profile=None):
         sys.stdout.reconfigure(encoding='utf-8')
     if hasattr(sys.stdin,'reconfigure'):
         sys.stdin.reconfigure(encoding='utf-8')
-    ws=ResearchWorkspace(args.workspace)
+    from memorive.research.workspace.headless_models import bind, settings_for
+    profile,service=settings_for(args.workspace)
+    ws=ResearchWorkspace(args.workspace, **(preference_readers(service) if service else {}))
     try:
-        from memorive.research.workspace.headless_models import bind
-        bind(ws)
+        bind(ws,settings=(profile,service))
         switched=args.agent_connect or args.agent_disconnect
         if args.agent_detect or switched:
             # The settings page's own calls, so the page shows each switch as it is left here.

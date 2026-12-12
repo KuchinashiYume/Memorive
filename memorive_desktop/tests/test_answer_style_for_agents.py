@@ -67,6 +67,12 @@ def test_the_program_an_agent_starts_reads_the_style_saved_on_the_settings_page(
     try:
         headless_models.bind(agent)
         assert agent.developer.call(reader, "memo.capabilities")["answer_style"]["id"] == "expansive"
+        for language in ("en-US", "ja-JP"):
+            state = settings.call("settings.revert", {})
+            state["settings"]["preferences"]["language"] = language
+            settings.call("settings.save", {"settings": state["settings"], "expected_revision": state["revision"]})
+            thread = agent.thread_create("default")
+            assert thread["title"] == {"en-US": "New conversation", "ja-JP": "新しい会話"}[language]
     finally:
         agent.close()
 

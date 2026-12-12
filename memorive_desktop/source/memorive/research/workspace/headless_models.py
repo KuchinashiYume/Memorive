@@ -16,17 +16,27 @@ def desktop_profile(workspace_root):
         raise ValueError('MEMO_PROFILE_NOT_INITIALIZED')
     return profile
 
-def bind(workspace):
-    profile=desktop_profile(workspace.store.root)
+def settings_for(root):
+    profile=desktop_profile(root)
+    if profile is None:
+        return None, None
+    from memorive.desktop.service.service_main import build_settings_controller
+    from memorive.desktop.settings.service_adapter import SettingsServiceAdapter
+    return profile, SettingsServiceAdapter(build_settings_controller(profile))
+
+def bind(workspace, *, settings=None):
+    profile,service=settings if settings is not None else settings_for(workspace.store.root)
     if profile is None:
         return
+    if settings is None:  # binding an already open workspace
+        from memorive.research.workspace.service import preference_readers
+        readers=preference_readers(service)
+        workspace.user_preferences_get=readers['user_preferences_get']
+        workspace.language_settings_get=readers['language_settings_get']
     from memorive.platform.folders.policy import ProfileFolderManager
     folders=ProfileFolderManager(profile)
-    from memorive.desktop.service.service_main import build_settings_controller,LocalModelProductController
-    from memorive.desktop.settings.service_adapter import SettingsServiceAdapter
+    from memorive.desktop.service.service_main import LocalModelProductController
     from memorive.research.reports.models import processing_embedding,processing_enabled,profiles_offered
-    controller=build_settings_controller(profile)
-    service=SettingsServiceAdapter(controller)
     local_models=LocalModelProductController(profile.parent/'local_models')
     def catalog(capability='CHAT'):
         # The same saved settings and local models the desktop reads, without the desktop host.
@@ -41,8 +51,6 @@ def bind(workspace):
         return service.call('settings.research_embedding_execute',{'snapshot_id':snap['snapshot_id'],'inputs':inputs})
     workspace.catalog=lambda:catalog()
     workspace.embedding_catalog=lambda:catalog('EMBEDDING')
-    # The answer style the user picked, as the desktop reads it (desktop.py): what memo.capabilities and a hand-off tell an Agent.
-    workspace.user_preferences_get=lambda:service.call('settings.user_get',{})
     workspace.processing_enabled=lambda: processing_enabled(service)
     from memorive.desktop.settings.first_card import has_writer
     workspace.has_card_writer=lambda: has_writer(service.call('settings.revert',{})['settings'])

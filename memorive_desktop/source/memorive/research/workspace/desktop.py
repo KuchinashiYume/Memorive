@@ -1,5 +1,5 @@
 """Trusted desktop binding; external agents receive the read/propose surface."""
-from memorive.research.workspace.service import ResearchWorkspace
+from memorive.research.workspace.service import ResearchWorkspace, preference_readers
 
 ANSWER_SCHEMA={'type':'object','properties':{'answer':{'type':'string'},'citations':{'type':'array','items':{'type':'string'}},'needs_agent':{'type':'boolean'}},'required':['answer','citations','needs_agent'],'additionalProperties':False}
 
@@ -45,8 +45,7 @@ def create(*, service, library, local_models, profile_root, workspace_root, desk
             'image_base64':base64.b64encode(image_bytes).decode('ascii'),'mime_type':mime_type})
     workspace=ResearchWorkspace(workspace_root,model=model,catalog=catalog,recover=True,
         interest_get=interest_get,interest_set=interest_set,vision=vision,
-        user_preferences_get=lambda:service.call('settings.user_get',{}),
-        language_settings_get=lambda:service.call('settings.get_state',{}))
+        **preference_readers(service))
     def embedding_catalog():
         return [r for r in profiles_offered(service,local_models,'EMBEDDING') if r['profile_kind'] in {'API','LOCAL'}]
     def embedding(*,profile_ref,inputs,job_id):
