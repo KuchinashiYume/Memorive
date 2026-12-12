@@ -317,7 +317,7 @@
         stepHidden:step.hidden,
         stepDataset:{ ...step.dataset },
         nodeDataset:{ ...node.dataset },
-        nodeHtml:node.innerHTML
+        nodeChildren:[...node.childNodes]
       };
     });
     let documentWorkflowSnapshots = captureDocumentWorkflow();
@@ -845,7 +845,8 @@
         Object.entries(snapshot.stepDataset).forEach(([key, value]) => { step.dataset[key] = value; });
         Object.keys(node.dataset).forEach((key) => { delete node.dataset[key]; });
         Object.entries(snapshot.nodeDataset).forEach(([key, value]) => { node.dataset[key] = value; });
-        node.innerHTML = snapshot.nodeHtml;
+        // The translator keeps the original label on each text node, including after a language change.
+        node.replaceChildren(...snapshot.nodeChildren);
       });
       flowList.classList.remove('is-session-refinement');
       workflowFlow?.setAttribute('aria-label', flowMessage('path'));
