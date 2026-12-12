@@ -2351,7 +2351,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "72898e84ef3733544c5ce1772a39e6f3c065077d84c7ea0c06ac51ba3e943f4b",
+      "sha256": "8b9935ecc4ca3e0db85865f134c512cb542fa0f9db9e7b54fb347e395cf6fe91",
       "bytes": 274241
     },
     {
@@ -5486,8 +5486,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/agent_cards.py",
-      "sha256": "ee2b0b8dadd649e530a93a31623a86cc966ec417bede7f911f09e3fda5efadde",
-      "bytes": 11126
+      "sha256": "6abb5fbfb40f1b1f50a152965b8ba777f28a31248079860924c1a2f278af77ef",
+      "bytes": 12060
     },
     {
       "path": "memorive_desktop/source/memorive/documents/library/card_current.py",

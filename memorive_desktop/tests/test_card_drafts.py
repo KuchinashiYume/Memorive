@@ -18,7 +18,7 @@ import pytest
 from memorive.desktop.service.control_store import ControlStore
 from memorive.documents.card_distillation.entries import card_fields
 from memorive.documents.card_review.errors import ChunkStoreError
-from memorive.documents.library import LibraryProductController, LibraryProductError
+from memorive.documents.library import LibraryProductController, LibraryProductError, agent_cards
 from memorive.documents.library.bibliography import PaperBibliography
 from memorive.documents.library.card_versions import FOLDER, CardVersions
 from memorive.documents.library.product_controller import paper_row_id
@@ -167,6 +167,41 @@ def test_a_draft_without_its_places_in_the_paper_is_kept_as_a_lead(bench, change
     found = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])
     assert (found['state'], [(g['code'], g['at']) for g in found['gaps']]) == (state, gaps)
     assert 'card_version_id' not in found and versions_of(bench) == []
+
+
+@pytest.mark.parametrize('value, quote', [
+    ('1.43', CARD['key_data'][0]['quote']), ('21', CARD['key_data'][0]['quote']),
+    ('43', CARD['key_data'][0]['quote']), ('5.7', CARD['key_data'][0]['quote']),
+    ('   ', CARD['key_data'][0]['quote']), ('1.43', '1.43 | 5.71 |'), ('21', '| ResNet-152 | 21'),
+])
+def test_a_partial_value_never_registers_a_version_even_if_the_quote_was_cut(bench, value, quote):
+    _, call = bench.agent()
+    draft = bench.draft(card=dict(CARD, key_data=[dict(CARD['key_data'][0], value=value, quote=quote)]))
+    receipt = call('memo.card_draft_submit', **draft)
+    bench.pump()
+    status = call('memo.card_draft_status', project='default', draft_id=receipt['draft_id'])
+    assert status['state'] == 'LEAD' and versions_of(bench) == []
+    assert status['gaps'] == [{'code': 'value_not_in_quote', 'at': '/card/key_data/0'}]
+    assert call('memo.card_draft_submit', **draft)['draft_id'] == receipt['draft_id']
+
+
+@pytest.mark.parametrize('text, quote, value, accepted', [
+    ('−3.2', '3.2', '3.2', False), ('−3.2', '−3.2', '−3.2', True),
+    ('1.2e-3', '1.2e-3', '1.2', False), ('1.2e-3', '1.2e-3', '1.2e-3', True),
+    ('1,200', '200', '200', False), ('1,200', '1,200', '1,200', True),
+    ('21.43%', '21.43%', '21.43', True), ('Result\n21.43.', 'Result 21.43.', '21.43', True),
+    ('1.2-3.4', '1.2-3.4', '3.4', True), ('1.2-3.4', '1.2-3.4', '1.2-3.4', True),
+    ('21.43 kg and 1.43 kg', '1.43 kg', '1.43', True), ('21.43 kg and 1.43 g', '1.43 kg', '1.43', False),
+])
+def test_a_number_must_be_whole_inside_one_occurrence_of_the_quote(text, quote, value, accepted):
+    row = {'chunk_id': 'chunk', 'text': text, 'page_start': 1, 'paper_id': 'paper'}
+    card = {'key_data': [dict(CARD['key_data'][0], quote=quote, value=value)]}
+    try:
+        agent_cards.build(card, [row], title='Results', made_by='agent', at='2026-01-01')
+    except agent_cards.DraftGaps as error:
+        assert not accepted and error.gaps == [{'code': 'value_not_in_quote', 'at': '/card/key_data/0'}]
+    else:
+        assert accepted
 
 
 def test_a_text_that_changed_since_it_was_read_sends_the_draft_back(bench):

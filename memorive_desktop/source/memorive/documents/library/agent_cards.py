@@ -63,12 +63,27 @@ def chunks_of(library, job_id):
     return rows, raw
 
 
-def locate(quote, page, rows):
-    """(row, the words as the paper writes them) of the first passage that holds the quote, those on the given page
-    first; spaces and line breaks may differ. None when no passage holds it."""
+# Evaluate boundaries in the source passage. A quote itself can start halfway through a number.
+# A dash between digits separates range endpoints. An exponent's sign belongs to its number.
+_NUMBER = re.compile(r'(?:(?<!\d)[+−-])?(?:(?:\d{1,3}(?:[,\u00a0\u202f]\d{3})+|\d+)(?:\.\d+)?|\.\d+)(?:[Ee][+−-]?\d+)?')
+
+
+def _contains_value(text, start, end, value):
+    """Keep the exact spelling of values, including compound ones, without splitting a number at either end."""
+    if not value:
+        return False
+    pos = text.find(value, start, end)
+    while pos >= 0:
+        stop = pos + len(value)
+        if not any(n.start() < pos < n.end() or n.start() < stop < n.end() for n in _NUMBER.finditer(text)):
+            return True
+        pos = text.find(value, pos + 1, end)
+    return False
+
+
+def _places(quote, page, rows):
+    """Passages holding these words, preferred page first. Spaces and line breaks may differ."""
     words = quote.split()
-    if not words:
-        return None
     loose = re.compile(r'\s+'.join(map(re.escape, words)))
 
     def on_page(row):
@@ -76,12 +91,12 @@ def locate(quote, page, rows):
         return isinstance(page, int) and first <= page <= (row.get('page_end') or first)
     for row in [r for r in rows if on_page(r)] + [r for r in rows if not on_page(r)]:
         text = str(row.get('text') or '')
-        if quote in text:
-            return row, quote
-        found = loose.search(text)
-        if found:
-            return row, found.group(0)
-    return None
+        exact = text.find(quote)
+        if exact >= 0:
+            yield row, text, exact, exact + len(quote)
+        for found in loose.finditer(text):
+            if found.start() != exact:
+                yield row, text, found.start(), found.end()
 
 
 def build(card, rows, *, title, made_by, at):
@@ -89,17 +104,23 @@ def build(card, rows, *, title, made_by, at):
     place in the paper."""
     gaps = []
 
-    def anchor(given, at_path, items=None):
+    def anchor(given, at_path, items=None, *, number=None):
         quote = str(given.get('quote') or '').strip()
         if not quote:
             gaps.append({'code': 'no_quote', 'at': at_path})
             return None
-        found = locate(quote, given.get('page'), rows)
-        if found is None:
-            gaps.append({'code': 'not_located', 'at': at_path, 'quote': quote[:160]})
+        located = False
+        for row, text, start, end in _places(quote, given.get('page'), rows):
+            located = True
+            if number is None or _contains_value(text, start, end, number):
+                break
+        else:
+            if located:
+                gaps.append({'code': 'value_not_in_quote', 'at': at_path})
+            else:
+                gaps.append({'code': 'not_located', 'at': at_path, 'quote': quote[:160]})
             return None
-        row, words = found
-        made = {'chunk_id': row['chunk_id'], 'quote': words, 'section_page': _section_page(row)}
+        made = {'chunk_id': row['chunk_id'], 'quote': text[start:end], 'section_page': _section_page(row)}
         if items is not None:
             made['items'] = items
         return made
@@ -124,9 +145,7 @@ def build(card, rows, *, title, made_by, at):
                 by_field[name].append(made)
     key_data = []
     for i, number in enumerate(card.get('key_data') or []):
-        made = anchor(number, f'/card/key_data/{i}')
-        if made and str(number.get('value') or '').strip() not in made['quote']:
-            gaps.append({'code': 'value_not_in_quote', 'at': f'/card/key_data/{i}'})
+        made = anchor(number, f'/card/key_data/{i}', number=str(number.get('value') or '').strip())
         key_data.append({**{k: number.get(k) for k in KEY_DATA_PARTS},
                          'quote': made['quote'] if made else number.get('quote'),
                          'chunk_id': made['chunk_id'] if made else None, 'needs_review': True})

@@ -2837,8 +2837,8 @@
     },
     {
       "path": "source/memorive/documents/library/agent_cards.py",
-      "sha256": "ee2b0b8dadd649e530a93a31623a86cc966ec417bede7f911f09e3fda5efadde",
-      "bytes": 11126
+      "sha256": "6abb5fbfb40f1b1f50a152965b8ba777f28a31248079860924c1a2f278af77ef",
+      "bytes": 12060
     },
     {
       "path": "source/memorive/documents/library/bibliography.py",
