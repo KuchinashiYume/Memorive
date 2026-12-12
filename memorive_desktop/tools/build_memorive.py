@@ -236,14 +236,16 @@ datas = '''+repr(data)+'''
 binaries = []
 hiddenimports = '''+repr(sorted(hidden))+'''
 for package in ('chromadb','pypdfium2','pypdfium2_raw','markitdown','docx'):
-    d,b,h = collect_all(package)
+    d,b,h = collect_all(package,filter_submodules=lambda name: name != 'chromadb.test' and not name.startswith('chromadb.test.'))
     datas += d; binaries += b; hiddenimports += h
 for name in '''+repr(sorted({d.metadata['Name'] for d in md.distributions() if d.metadata['Name']}))+''':
     try: datas += copy_metadata(name)
     except Exception: pass
-a = Analysis(['''+repr(str(app))+'''], pathex='''+repr([str(stage/'source'),str(stage/'product/desktop')])+''', binaries=binaries, datas=datas, hiddenimports=hiddenimports, hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=['private_test_bootstrap','automated_acceptance','tkinter','PyQt5','PyQt6','PySide2','PySide6','pytest'], noarchive=False, optimize=0)
+a = Analysis(['''+repr(str(app))+'''], pathex='''+repr([str(stage/'source'),str(stage/'product/desktop')])+''', binaries=binaries, datas=datas, hiddenimports=hiddenimports, hookspath=[], hooksconfig={}, runtime_hooks=[], module_collection_mode={name:'py' for name in ('chromadb','chromadb_rust_bindings','onnxruntime','grpc')}, excludes=['chromadb.test','private_test_bootstrap','automated_acceptance','tkinter','PyQt5','PyQt6','PySide2','PySide6','pytest'], noarchive=False, optimize=0)
 from pathlib import Path
 import os, json, hashlib
+if any(item[0]=='chromadb.test' or item[0].startswith('chromadb.test.') for item in a.pure):
+    raise ValueError('CHROMA_TESTS_IN_PYZ')
 a.datas = [item for item in a.datas if not item[0].replace(chr(92),'/').startswith('chromadb/test/')
            and not item[0].endswith('direct_url.json')]   # where pip took a wheel from: a path of this computer
 system32 = (Path(os.environ['WINDIR'])/'System32').resolve()
@@ -295,6 +297,8 @@ coll = COLLECT(exe,a.binaries,a.datas,strip=False,upx=False,name='Memorive')
             path=out/'dist/Memorive/_internal'/row['path']
             if not path.is_file() or digest(path)!=row['sha256']:
                 raise ValueError('PACKAGED_RELEASE_UI_MISMATCH:'+row['path'])
+        from vector_package import split_runtime
+        receipt['optional_vectors']=split_runtime(out,a.candidate_id)
         from package_companions import package
         receipt['companion_files'] = len(package(out/'dist/Memorive/integrations'))
         # COMPATIBILITY (兼容): the memo-research Skill's console program for computers without Python

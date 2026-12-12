@@ -403,3 +403,25 @@ def test_removing_the_bound_vector_service_resets_the_switch_before_the_receipt(
     assert receipt["settings_sha256"] == reopened["settings_sha256"]
     node = _node(reopened["settings"], "chunk_embedding")
     assert node["enabled"] is False and node["profile_ref"] is None and node["test_score"] is None
+
+
+def test_missing_vector_component_falls_back_without_changing_saved_choice(monkeypatch):
+    from memorive.documents.processing import vector_component
+    from memorive.documents.workflow.executor import CorePipelineExecutor
+
+    settings = default_settings()
+    _add_api_model(settings, config_id="vec", model_name="bge-m3")
+    _node(settings, "chunk_embedding").update(enabled=True, profile_ref="vec")
+    original = deepcopy(settings)
+    monkeypatch.setattr(vector_component, "available", lambda: False)
+    without = build_core_execution_snapshot(settings, settings_revision=1)
+    nodes = without["workflow_config"]["nodes"]
+    assert not nodes["02_CHUNK_EMBEDDING"]["enabled"]
+    assert nodes["06_CONTEXT_PACK"]["configuration_source"] == "SOURCE_CHUNKS"
+    assert without["embedding_status"] == "OFF"
+    assert CorePipelineExecutor.keep_earlier_vectors(None) == 0
+    monkeypatch.setattr(vector_component, "available", lambda: True)
+    restored = build_core_execution_snapshot(settings, settings_revision=1)
+    assert restored["embedding_status"] == "READY"
+    assert restored["workflow_config"]["nodes"]["06_CONTEXT_PACK"]["profile_ref"] == "vec"
+    assert settings == original and restored["settings_sha256"] == without["settings_sha256"]

@@ -172,6 +172,7 @@
       'assistant.status.enabled': 'Enabled; the navigation logo and these controls stay in sync.',
       'assistant.status.disabled': 'Disabled; settings are retained, but the assistant will not appear automatically.',
       'assistant.saved.toast': 'Desktop assistant settings saved and synchronized.',
+      'vectors.help': 'Vector component missing or incompatible. Processing uses source text and keeps your settings. Extract the matching vectors ZIP beside Memorive.exe and restart.',
       'assistant.action.shown': 'Desktop assistant shown.',
       'assistant.action.hidden': 'Desktop assistant hidden.',
       'shortcut.name.placeholder': 'Up to 20 characters'
@@ -238,6 +239,7 @@
       'assistant.status.enabled': '有効です。ナビゲーションロゴとここでの操作は同期します。',
       'assistant.status.disabled': '無効です。設定は保持されますが、助手は自動表示されません。',
       'assistant.saved.toast': 'デスクトップ助手の設定を保存し、同期しました。',
+      'vectors.help': 'ベクトル機能が未導入か、バージョンが一致しません。設定を保持し、原文を使用します。同じ版の vectors ZIP を Memorive.exe と同じフォルダーに展開して再起動してください。',
       'assistant.action.shown': 'デスクトップ助手を表示しました。',
       'assistant.action.hidden': 'デスクトップ助手を非表示にしました。',
       'shortcut.name.placeholder': '20 文字以内'
@@ -268,6 +270,7 @@
       none ? '请先添加可用模型' : '只列出已保存、可用的模型。');
   };
   const applySettingsLocale = () => {
+    setText('#settings-vectors-help', 'vectors.help', '向量组件未安装或版本不匹配。当前按原文处理，保留向量设置。将同版本 vectors 压缩包解压到 Memorive.exe 所在目录，重启后生效。');
     setText('#settings-local-model-custom-title', 'local.custom.title', '添加其他本机服务');
     const protocolHelp = q('#settings-local-model-protocol-help');
     if (protocolHelp) protocolHelp.setAttribute('aria-label', uiText('local.protocol.aria', '查看支持的本机模型服务协议'));
@@ -1784,6 +1787,7 @@
 
   const applySettings = (nextState) => {
     if (!nextState?.settings) return;
+    q('#settings-vectors-download').hidden = nextState.vector_component_available !== false;
     applyingState = true;
     const settings = nextState.settings;
     const preferences = settings.preferences;

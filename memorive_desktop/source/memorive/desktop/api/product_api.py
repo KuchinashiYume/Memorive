@@ -622,6 +622,9 @@ class ProductApi(
                             "SETTINGS_SCOPE_RESET_ASSISTANT_ROLLBACK_FAILED"
                         ) from rollback_error
                 raise
+            if method == "settings.get_state" and getattr(sys, "frozen", False):
+                from memorive.documents.processing import vector_component
+                result = {**result, "vector_component_available": vector_component.available()}
             if method == "inbox.set_auto_run":
                 self._sessions.sync_refinement_queue()
             if method in {

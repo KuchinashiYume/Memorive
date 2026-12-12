@@ -472,6 +472,9 @@ class CorePipelineExecutor:
 
     def prepare_vector_store(self):
         # Before the first reader (including a resumed 06), never for a source-only task.
+        from memorive.documents.processing import vector_component
+        if not vector_component.available():
+            raise RuntimeError("VECTOR_COMPONENT_REQUIRED")
         from memorive.documents.processing.chroma_durability import ensure_chroma_writable
         with _EXECUTION_LOCK:
             if self.chroma_startup_recovery is None:
@@ -481,6 +484,9 @@ class CorePipelineExecutor:
     def keep_earlier_vectors(self, stopped=lambda: False) -> int:
         """Keep the vectors of papers an earlier version processed for the research search (chunk_vectors.py). A store
         that cannot be read is left as it is; those papers are searched by their words."""
+        from memorive.documents.processing import vector_component
+        if not vector_component.available():
+            return 0
         from memorive.documents.processing.chunk_vectors import copy_from_chroma
         from memorive.platform.logs import log_error
 

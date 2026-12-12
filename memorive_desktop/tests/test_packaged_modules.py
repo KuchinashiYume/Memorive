@@ -189,3 +189,31 @@ def test_the_update_engine_is_compiled_once_for_each_role_under_its_own_name(tmp
     assert seen == [("Memorive.Update.exe", "Memorive Update"), ("Memorive.Launcher.exe", "Memorive Launcher"),
                     ("Memorive-Setup-2.00-x64.exe", "Memorive Setup")]
     assert receipt["launcher_sha256"] != receipt["helper_sha256"]
+
+
+def test_optional_vectors_require_the_matching_complete_companion(tmp_path):
+    import vector_package
+    from zipfile import ZipFile
+    sys.path.insert(0, str(DESKTOP / "source"))
+    try:
+        from memorive.documents.processing.vector_component import matches
+    finally:
+        sys.path.pop(0)
+
+    internal = tmp_path / "dist/Memorive/_internal"
+    for name in (*vector_package.MODULES, "shared"):
+        (internal / name).mkdir(parents=True)
+        (internal / name / "__init__.py").write_text(name, encoding="utf8")
+    receipt = vector_package.split_runtime(tmp_path, "test")
+    manifest = internal / "vector-files.json"
+    folder = internal.parent / "Memorive-vectors"
+    assert not matches(folder, manifest)
+    assert (internal / "shared").is_dir() and not (internal / "chromadb").exists()
+    with ZipFile(tmp_path / receipt["archive"]) as package:
+        package.extractall(internal.parent)
+    assert matches(folder, manifest)
+    client = folder / "chromadb/__init__.py"
+    client.write_bytes(b"wrong")
+    assert not matches(folder, manifest)
+    client.unlink()
+    assert not matches(folder, manifest)

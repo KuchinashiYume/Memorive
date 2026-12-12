@@ -250,6 +250,10 @@ def _core_node_definitions(accepted, services, cli_service_enabled):
                         "model": dict(fallback.get("_execution_model") or {}),
                     },
                 }
+        if settings_id == "chunk_embedding" and row["enabled"]:
+            # The installed companion can change independently of the saved model and switch.
+            from memorive.documents.processing import vector_component
+            execution_nodes[runtime_id]["enabled"] = vector_component.available()
         if settings_id == "context_pack":
             bind_context_profile(execution_nodes[runtime_id], execution_nodes["02_CHUNK_EMBEDDING"])
             definitions[-1]["model"] = execution_nodes[runtime_id]["model"]
