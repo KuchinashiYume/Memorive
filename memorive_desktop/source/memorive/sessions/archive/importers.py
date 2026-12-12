@@ -313,8 +313,6 @@ class DeepSeekOfficialImporter:
                         role, content_kind = "assistant", "text"
                     elif fragment_type == "THINK":
                         role, content_kind = "assistant", "thinking"
-                    elif fragment_type in {"SEARCH", "READ_LINK"}:
-                        role, content_kind = "assistant", "tool"
                     else:
                         role, content_kind = "assistant", "tool"
                     result.append(
