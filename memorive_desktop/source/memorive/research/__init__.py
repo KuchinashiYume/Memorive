@@ -7,7 +7,7 @@
   analysis/           the analysis of a question against a paper's cards (AnalysisResult)
   retrieval/          finding the cards and chunks for a question (ContextPack)
   ranking/            field vectors, candidate indexes and the weights that rank candidates
-  opportunities/      research opportunities found in answers
+  opportunities/      earlier results read by periodic reports
   knowledge_feedback/ knowledge drafts from answers, and their review
   briefing/           the AI briefing: its jobs, the official sources it reads, its prompt
 

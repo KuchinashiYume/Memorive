@@ -36,6 +36,9 @@ COMPARISON = re.compile(r'比较|对比|异同|差异|张力|矛盾|冲突|比�
 CROSS_DOCUMENT = re.compile(r'跨篇|跨文献|不同文献|两篇|多篇|这些研究|这些文献|这些论文|2本の(?:論文|文献|研究)|複数の(?:論文|文献|研究)|これらの(?:研究|文献|論文)|文献間|論文間|between\s+(?:the\s+)?(?:papers|documents|studies)'
                             r'|across\s+(?:papers|documents|studies)', re.I)
 # Added when some excerpts are the reader's own.
+# The opening sentence also identifies past and present research tasks in the sessions view.
+AGENT_INSTRUCTIONS = ('You are the user-selected research agent. Complete the research question using the supplied versioned evidence and conversation. '
+                      'Synthesize the cited evidence, explain conflicting findings and state what remains uncertain.')
 READERS_OWN = ("\nAn excerpt whose material is note or annotation holds the reader's own words; of an annotation, the highlighted "
                "part is the paper's. Say whose words they are, and do not present the reader's view as a finding of a paper.")
 KNOWLEDGE = re.compile(r'回流|保存.*知识|整理.*结论|知識に保存|保存.*知識|結論をまとめ|残せる結論|結論を残|save.*knowledge', re.I)
@@ -427,11 +430,7 @@ class AnswerJob:
                 from memorive.research.workspace import no_material
                 base_schema, rules = no_material.SCHEMA, no_material.RULES
             if self.job.get('kind') == 'agent':
-                # An agent job answers in the agent's format: its own instructions, then the chat rules
-                # (citation marks, language, knowledge draft).
-                from memorive.research.opportunities.research_opportunities import instructions, schema
-                base_schema = schema()
-                rules = instructions() + '\n' + CHAT_RULES + own
+                rules = AGENT_INSTRUCTIONS + '\n' + rules
             self.response_schema = bind_evidence(base_schema, evidence_ids)
             response_contract = {'revision': REVISION, 'schema_sha256': digest(self.response_schema), 'evidence_ids': evidence_ids}
         with self.store.tx() as db:
@@ -532,14 +531,13 @@ class AnswerJob:
 
     def save_agent_handoff(self):
         """An agent job: save the hand-off pack the agent works from (its prompt is made in build_request)."""
-        from memorive.research.opportunities.research_opportunities import instructions
         context, thread = self.context, self.thread
         pack = {
             'schema_version': 'MemoAgentHandoff-v2', 'project': thread['project'], 'thread_id': thread['id'],
             'question': self.question, 'agent': self.settings['agent'], 'evidence': self.refs,
             'conversation_summary': [{'role': m['role'], 'text': m.get('text', m.get('excerpt', ''))}
                                      for m in context['extractive_summary'] + context['recent_messages']],
-            'instructions': instructions(), 'language_context': copy.deepcopy(self.request_context['language_context']),
+            'instructions': AGENT_INSTRUCTIONS, 'language_context': copy.deepcopy(self.request_context['language_context']),
             'expression_preference': self.job['answer_style'],
             'expression_scope': 'User preference only; does not replace receiving agent permissions or task instructions',
             'created_at': now(), 'external_transmission': True, 'artifact_ids': self.artifact_ids,
@@ -589,7 +587,6 @@ class AnswerJob:
             answer = self.answer_message()
             latest.pop('sent_request', None)  # it served a restart before the answer was saved
             if job.get('kind') == 'agent':
-                answer['opportunities'] = self.checked_opportunities(answer, db)
                 answer['agent_result'] = True
                 answer['needs_agent'] = False
             self.propose_knowledge(answer, db)
@@ -663,26 +660,6 @@ class AnswerJob:
             # recorded here were gathered again and may differ from what the model was given.
             answer['generation']['request_gathered_again_after_restart'] = True
         return answer
-
-    def checked_opportunities(self, answer, db):
-        """The agent's research opportunities that pass their check. One that fails (an excerpt the agent
-        was not given, a missing field) is left out and noted on the answer; the answer itself is kept, as
-        with a knowledge draft, so the user does not have to run the agent again."""
-        from memorive.research.opportunities.research_opportunities import MAX_OPPORTUNITIES, validate
-        items = self.value.get('opportunities', [])
-        if not isinstance(items, list):
-            items = [items]
-        kept, issues = [], ['OPPORTUNITY_RESULT_INVALID'] * max(0, len(items) - MAX_OPPORTUNITIES)
-        items = items[:MAX_OPPORTUNITIES]
-        for row in items:
-            try:
-                kept += validate([row], self.admitted)
-            except ValueError as exc:
-                issues.append(str(exc))
-        if issues:
-            answer['opportunity_issues'] = issues
-            self.store.event('OPPORTUNITY_WITHHELD', self.job_id, {'reasons': issues, 'answer_preserved': True}, db)
-        return kept
 
     def propose_knowledge(self, answer, db):
         """A comparison, knowledge or agent answer may carry a knowledge draft: propose it for review,

@@ -599,15 +599,16 @@ class ResearchWorkspace:
 
     def prepare_tension(self, project, evidence_ids):
         """A pack for comparing excerpts of at least two papers (memo.prepare_tension)."""
-        from memorive.research.opportunities.core import CONCEPT_ORDER
         if not isinstance(evidence_ids, list) or not 2 <= len(set(evidence_ids)) <= 12:
             raise ValueError('TENSION_NEEDS_TWO_SOURCES')
         refs = [self.index.read(i, project) for i in evidence_ids]
         if len({answer_coverage.document_key(r) for r in refs}) < 2:
             raise ValueError('TENSION_NEEDS_TWO_PAPERS')
         return {'schema_version': 'DesktopAgentTensionPack-v1', 'project': project, 'evidence': refs,
-                'comparison_facets': list(CONCEPT_ORDER), 'classification': 'NOT_ASSESSED',
-                'instructions': 'Compare each facet with quoted evidence. Distinguish incomparable conditions from conflicting findings. Return a proposed interpretation with limitations; never declare novelty from missing search results.',
+                'comparison_facets': ['research_object', 'intervention_factor', 'comparator', 'method', 'metric',
+                                      'boundary_condition', 'scale_context', 'claim_type'],
+                'classification': 'NOT_ASSESSED',
+                'instructions': 'Compare the supplied excerpts. Cite the source for each claim and state any limits on comparability.',
                 'source_snapshot_hash': digest([{k: r[k] for k in ('id', 'artifact_id', 'content_hash', 'chunk_hash')} for r in refs])}
 
     def ask(self, thread_id, question, request_id, artifact_ids=None, agent_profile_ref=None, path_token=None, output_language=None,

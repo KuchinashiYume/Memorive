@@ -401,6 +401,7 @@ class Agent:
     def __call__(self, *, profile_ref, prompt, job_id, response_schema):
         self.prompts.append(prompt)
         first = example.EXCERPT_ID.search(prompt).group(0)
+        assert "opportunities" not in response_schema["properties"]
         opportunities = [dict(row, evidence_ids=[first if i == "FIRST" else i for i in row["evidence_ids"]])
                          for row in self.opportunities]
         answer = {"answer": "Growth doubles from 25 C to 37 C.", "citations": [first], "needs_agent": False,
@@ -410,7 +411,7 @@ class Agent:
 
 def test_an_agent_job_works_from_the_agent_instructions_and_leaves_a_handoff_pack(tmp_path):
     from memorive.models.gateway.research_prompt_cache import CHAT_RULES
-    from memorive.research.opportunities.research_opportunities import instructions
+    from memorive.research.workspace.answering import AGENT_INSTRUCTIONS
 
     library = tmp_path / "library"
     library.mkdir()
@@ -432,20 +433,20 @@ def test_an_agent_job_works_from_the_agent_instructions_and_leaves_a_handoff_pac
         # never prints excerpt IDs in its answer); the saved hash is of that prompt. The sessions view
         # recognizes a research task by the first sentence.
         [prompt] = agent.prompts
-        assert prompt.startswith(instructions() + "\n" + CHAT_RULES)
+        assert prompt.startswith(AGENT_INSTRUCTIONS + "\n" + CHAT_RULES)
+        assert "opportunit" not in prompt.lower()
         assert prompt.startswith("You are the user-selected research agent. Complete the research question")
         [answer] = _answers(workspace, thread["id"])
         assert answer["generation"]["prompt_sha256"] == digest(prompt.encode())
-        assert answer["agent_result"] is True and answer["opportunities"] == []
+        assert answer["agent_result"] is True and "opportunities" not in answer
         handoff = workspace.store.get("handoff", job["handoff_id"])
-        assert (handoff["question"], handoff["instructions"]) == (example.QUESTION, instructions())
+        assert (handoff["question"], handoff["instructions"]) == (example.QUESTION, AGENT_INSTRUCTIONS)
     finally:
         workspace.close()
 
 
-def test_an_agent_answer_is_kept_when_one_of_its_opportunities_cites_an_excerpt_it_was_not_given(tmp_path):
-    from memorive.research.opportunities.research_opportunities import FIELDS
-    good = {field: "Temperature above 37 C" for field in FIELDS}
+def test_an_agent_returning_retired_fields_cannot_create_new_opportunities(tmp_path):
+    good = dict(question="q", hypothesis="h", rationale="r", limitations="l")
     good.update(classification="missing_evidence", evidence_ids=["FIRST"])
     bad = dict(good, evidence_ids=["ev_not_given"])
     library = tmp_path / "library"
@@ -465,8 +466,6 @@ def test_an_agent_answer_is_kept_when_one_of_its_opportunities_cites_an_excerpt_
         assert workspace.job_status(job_id)["status"] == "COMPLETE"
         [answer] = _answers(workspace, thread["id"])
         assert answer["text"].startswith("Growth doubles") and len(agent.prompts) == 1
-        [kept] = answer["opportunities"]
-        assert kept["evidence_ids"] != ["ev_not_given"] and kept["state"] == "draft"
-        assert answer["opportunity_issues"] == ["OPPORTUNITY_CITATION_INVALID"]
+        assert "opportunities" not in answer and "opportunity_issues" not in answer
     finally:
         workspace.close()

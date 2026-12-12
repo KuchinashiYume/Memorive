@@ -23,7 +23,7 @@ from memorive.research.ranking.query_dimensions import build_query_dimension_pro
 from memorive.platform.jcs import typed_payload_hash
 from memorive.research.ranking.errors import ContractViolation
 from memorive.documents.card_distillation.entries import ENTRY_PROJECTION_VERSION,card_entries
-from memorive.research.opportunities.facts import CONTEXT_PARTS,EMPTY
+from memorive.research.common import CONTEXT_PARTS,EMPTY
 from memorive.documents.card_distillation.card import _KEY_DATA_LABELS
 
 LABELS={'method':'方法','research_question':'研究问题','research_object':'研究对象','key_results':'结果',

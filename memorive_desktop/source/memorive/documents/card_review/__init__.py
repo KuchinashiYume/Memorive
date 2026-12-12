@@ -5,8 +5,7 @@
 - mechanical.py, atomic_review.py: research recommendations
 - ownership_binding.py: the research analysis
 Not reached from the app (tests call them): review_orchestration/ (an operator API), the
-fact_identity_* modules, decision_adapter.py, research_handoff_cross_analysis_review.py, and
-opportunity_verification.py, which recomputes research opportunities independently of their producer.
+fact_identity_* modules, decision_adapter.py and research_handoff_cross_analysis_review.py.
 """
 from memorive.documents.card_review.errors import CardParseError, CardUnreadable, ChunkStoreError, EvidenceReviewError, OwnershipFailClosed
 from memorive.documents.card_review.parser import parse_violations
@@ -107,6 +106,5 @@ from memorive.documents.card_review.atomic_repair import prune_unresolved_target
 from memorive.documents.card_review.atomic_repair import route_full_review_to_closure
 from memorive.documents.card_review.atomic_repair import validate_atomic_repair_gateway_response
 from memorive.documents.card_review.atomic_repair import validate_atomic_repairs
-from memorive.documents.card_review.opportunity_verification import verify_opportunity_candidate
 from memorive.documents.card_review.ownership_binding import compute_analysis_binding_hash
-__all__ = [*__all__, 'mechanical_check', 'verify_and_drive', 'make_evidence_review_source', 'read_report', 'compute_analysis_binding_hash', 'build_claim_evidence_view', 'apply_fact_verdicts', 'field_credibility_summaries', 'repair_evidence_occurrence', 'render_reviewed_field', 'build_quality_axes', 'compare_numeric_facts', 'assess_numeric_plausibility', 'route_full_review_to_closure', 'build_atomic_repair_bundle', 'build_atomic_repair_prompt', 'build_atomic_repair_request', 'validate_atomic_repair_gateway_response', 'validate_atomic_repairs', 'apply_atomic_repairs', 'build_atomic_delta_view', 'classify_delta_resolution', 'governed_omission_precheck', 'prune_unresolved_targets', 'verify_opportunity_candidate']
+__all__ = [*__all__, 'mechanical_check', 'verify_and_drive', 'make_evidence_review_source', 'read_report', 'compute_analysis_binding_hash', 'build_claim_evidence_view', 'apply_fact_verdicts', 'field_credibility_summaries', 'repair_evidence_occurrence', 'render_reviewed_field', 'build_quality_axes', 'compare_numeric_facts', 'assess_numeric_plausibility', 'route_full_review_to_closure', 'build_atomic_repair_bundle', 'build_atomic_repair_prompt', 'build_atomic_repair_request', 'validate_atomic_repair_gateway_response', 'validate_atomic_repairs', 'apply_atomic_repairs', 'build_atomic_delta_view', 'classify_delta_resolution', 'governed_omission_precheck', 'prune_unresolved_targets']

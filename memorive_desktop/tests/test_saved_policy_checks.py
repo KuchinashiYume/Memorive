@@ -10,7 +10,6 @@ import pytest
 
 from memorive.platform.language import policy as language
 from memorive.research.reports import schedule as report_schedule
-from memorive.research.opportunities.research_opportunities import validate as opportunities
 from memorive.research.reports.errors import WindowContractError
 from memorive.research.reports.policy import validate_window
 from memorive.research.ranking import research_policy
@@ -91,38 +90,6 @@ def test_report_due_times_need_every_field():
     value.pop("monthly_day")
     with pytest.raises(ValueError, match="REPORT_SCHEDULE_FIELDS_INVALID"):
         report_schedule.validate(value)
-
-
-# Research-opportunity drafts returned by a model
-
-def _opportunity(**changes):
-    value = {"question": "Does temperature matter?", "hypothesis": "Higher is faster.", "rationale": "Two papers differ.",
-             "limitations": "Small samples.", "evidence_ids": ["e1", "e2"], "classification": "condition_difference"}
-    value.update(changes)
-    return value
-
-
-def test_opportunities_citing_given_evidence_are_kept_as_unassessed_drafts():
-    rows = opportunities([_opportunity()], {"e1", "e2"})
-    assert (rows[0]["state"], rows[0]["scientific_verdict"]) == ("draft", "NOT_ASSESSED")
-
-
-@pytest.mark.parametrize("items, code", [
-    ({"question": "q"}, "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity()] * 7, "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity(extra="x")], "OPPORTUNITY_RESULT_INVALID"),
-    ([{k: v for k, v in _opportunity().items() if k != "limitations"}], "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity(hypothesis=" ")], "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity(rationale=None)], "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity(classification="proven_fact")], "OPPORTUNITY_RESULT_INVALID"),
-    ([_opportunity(evidence_ids=[])], "OPPORTUNITY_CITATION_INVALID"),
-    ([_opportunity(evidence_ids="e1")], "OPPORTUNITY_CITATION_INVALID"),
-    ([_opportunity(evidence_ids=["e1", "e9"])], "OPPORTUNITY_CITATION_INVALID"),
-])
-def test_opportunities_outside_the_form_or_citing_other_evidence_are_refused(items, code):
-    with pytest.raises(ValueError) as caught:
-        opportunities(items, {"e1", "e2"})
-    assert str(caught.value) == code
 
 
 # Retrieval weights

@@ -32,7 +32,7 @@ from pathlib import Path
 from memorive.documents.library.card_versions import FOLDER, CardVersionDamaged, CardVersions
 from memorive.documents.library.product_controller import paper_row_id
 from memorive.platform.folders.policy import ProfileFolderManager
-from memorive.research.opportunities.facts import CONTEXT_PARTS, EMPTY
+from memorive.research.common import CONTEXT_PARTS, EMPTY
 from memorive.research.ranking.word_search import words
 from memorive.research.workspace.entry_evidence import SEPARATOR, TEXT_LAYERS, EntryEvidence
 from memorive.research.workspace.evidence import checking_each_file_once, material_layer, source_document_hash

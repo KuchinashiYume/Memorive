@@ -17,7 +17,7 @@ def bind_evidence(schema, evidence_ids):
     allowed.sort()
     value = copy.deepcopy(schema)
 
-    # Only the answer's own references are held to the list. Those of opportunities, knowledge drafts and
+    # Only the answer's own references are held to the list. Those of knowledge drafts and
     # notes are checked once the answer is kept: held here, one wrong one made command-line tools that
     # check this schema reject the whole answer.
     def visit(node, own):

@@ -6,6 +6,11 @@ from datetime import datetime, timezone
 import json, hashlib, os, uuid
 from threading import RLock
 
+# Parts of a paper card shared by reading and search.
+CONTEXT_PARTS = (('object', '对象'), ('condition', '条件'), ('groups', '分组'), ('scale', '尺度'),
+                 ('time', '时间'), ('scenario', '场景'), ('applicability', '适用'))
+EMPTY = {'未给', 'None', 'null', 'Not given', 'not given', 'n/a', 'N/A'}
+
 # Windows readers do not share delete access. Keep our brief local reads and
 # atomic replacements mutually exclusive; never retry a finished research run.
 _FILE_IO_LOCK = RLock()
