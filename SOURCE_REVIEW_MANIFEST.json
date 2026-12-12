@@ -1,6 +1,6 @@
 {
   "schema": "MemoriveSourceExportReview-v1",
-  "version": "2.01",
+  "version": "3.00",
   "public_release_authorized": false,
   "scope": "desktop, multilingual console and research skill",
   "files": [
@@ -1171,8 +1171,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/release_identity_binding.json",
-      "sha256": "50900edde1d2da1398c41ae3b9f8ebb38b8e573020250a845060993ff80ceb62",
-      "bytes": 1364
+      "sha256": "bf3d8a00f32c12408def669eac50aae0fd70da632fc0e2d99c6605a546daa419",
+      "bytes": 1358
     },
     {
       "path": "memorive_desktop/product/desktop/update_maintenance.py",
@@ -1181,8 +1181,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_release.json",
-      "sha256": "e15f404751b2f1308d1da069e23b4638eed09fed0eeaa1d5b5ec6cfdb295f90e",
-      "bytes": 2677
+      "sha256": "9e436c85d9ec54377df59919c3520cc20d15926de6c95bad16bc762c403d2914",
+      "bytes": 469
     },
     {
       "path": "memorive_desktop/product/desktop/update_service.py",
@@ -2341,18 +2341,18 @@
     },
     {
       "path": "SOURCE_VERSION.json",
-      "sha256": "c3db69d6f589a83b024e91ca46518bbe21d5e50da1be2173983ec709b8067d65",
-      "bytes": 832
+      "sha256": "3ea9cb07f242cbcc051a03c2d05c2d9cfc37126b8f7b8ab66eabe5b84d55bcac",
+      "bytes": 682
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "26f9648e9a8bbf642a8f3a481527c6556dcad8bfeb12bf48df1ac80fc4bfa465",
+      "sha256": "e3966104e4ac68104e92c8bdcec19ed962a32e74a88dd8c6e11e0b745bcff3d8",
       "bytes": 69151
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "638e54d50e8a733116aa22ad542766ae1fbca2971752a207319a17b2758712d7",
-      "bytes": 273043
+      "sha256": "995a02c77bd2a38ae03e0ec1808b017e7c09495768a35b0e0233e2bc1d540ebe",
+      "bytes": 273030
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -10606,7 +10606,7 @@
     },
     {
       "path": "memorive_desktop/source/memorive/platform/records/authors.py",
-      "sha256": "591f824446e938256839c61cdbbb5b06bd106ed6cc4f1efefaedf14a2c277ab6",
+      "sha256": "4a43799445911ba1dd54cdaf9b7dd55d2a255172ceb8a5b24f698246ce84454c",
       "bytes": 641
     },
     {

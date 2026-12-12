@@ -1,19 +1,19 @@
 {
   "schema_version": "MemoriveUpdateRelease-v1",
-  "release_version": "2.01",
-  "display_version": "v2.01",
+  "release_version": "3.00",
+  "display_version": "v3.00",
   "version_tuple": [
-    2,
-    1,
+    3,
+    0,
     0,
     0
   ],
-  "package_id": "Memorive-2.01-release001",
-  "source_commit": "SOURCE_ARCHIVE_v2.01_release001",
+  "package_id": "Memorive-3.00-rc01",
+  "source_commit": "SOURCE_ARCHIVE_v3.00_rc01",
   "release_authorized": false,
   "notes": {
-    "zh-CN": "修好了 v2.00 的两个已知问题：论文处理完、程序在收尾那一刻退出后，下次打开会把任务记成失败；导入的 API 配置重填 Key 也连不上。英文、日文界面不再出现中文。文献分析的引文显示页码，分析要求模型最多列 40 条回答问题的要点，转述结论时保留作者的推测语气；双栏 PDF 里跨栏的句子连成一段。设置里可以把研究项目接到你自己的文件夹，见指南 8.4。v2.01 直接用 v2.00 的资料目录，设置不变。Obsidian 和 Zotero 插件仍是 2.0.0。测试控制台不随本版提供。",
-    "en-US": "Fixes the two known issues of v2.00: a paper whose processing finished as the app closed was recorded as failed at the next start, and an imported API configuration did not connect after its key was entered again. The English and Japanese interface no longer shows Chinese. Analysis citations show pages, Analysis asks the model for at most 40 points that answer the question, and the authors' hedges are kept when their conclusions are reported. In a two-column PDF, a sentence continued in the next column stays in one paragraph. In Settings, you can connect a research project to a folder of your own (User Guide 8.4). v2.01 uses a v2.00 data folder as it is, and your settings stay as they were. The Obsidian and Zotero plugins stay at 2.0.0. The test console is not included in this release.",
-    "ja-JP": "v2.00の既知の問題2件を直した。論文の処理が終わった直後にアプリが終了すると次の起動時に失敗として記録される問題と、取り込んだAPI設定でキーを入れ直しても接続できない問題。英語と日本語の画面に中国語が出なくなった。文献分析の引用にページを示し、分析ではモデルに問いに答える要点を最大40件求め、著者の結論を伝えるときは推測の言い方を残す。2段組みのPDFで次の段に続く文を一つの段落にする。研究プロジェクトを自分のフォルダーにつなぐ入口を設定に加えた（ユーザーガイド8.4）。v2.01はv2.00のデータフォルダーをそのまま使い、設定も変わらない。ObsidianとZoteroのプラグインは2.0.0のまま。この版にテストコンソールは含まれない。"
+    "zh-CN": "本地候选版，尚未发布。",
+    "en-US": "Local release candidate.",
+    "ja-JP": "ローカルのリリース候補版です。"
   }
 }
