@@ -255,7 +255,12 @@ class DeveloperAPI:
             value['result']=result
             if action['kind'] in {'process','process_retry'}:
                 d=self.store.get('connector_document',action.get('source_id',''))
-                processing=(d or {}).get('processing') or result
+                # A reimport can reuse the source id. Only follow this action's inbox item and task.
+                processing=(d or {}).get('processing') or {}
+                if (not result.get('item_id') or processing.get('item_id')!=result['item_id']
+                        or result.get('job_id') and processing.get('job_id') and result['job_id']!=processing['job_id']):
+                    return dict(value,processing=result,status='UNAVAILABLE',error='PROCESSING_STATUS_UNAVAILABLE',
+                                stage='unavailable',waits_for=None,next=[])
                 value['processing']=processing
                 # DISPATCHED means handed to the mainline, never completed.
                 value['status']={'SUCCEEDED':'COMPLETE','FAILED':'ERROR','CANCELLED':'CANCELLED','RUNNING':'RUNNING','PAUSED':'PAUSED','CANCEL_REQUESTED':'CANCELLING'}.get(processing.get('control_state'),

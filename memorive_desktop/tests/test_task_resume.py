@@ -206,6 +206,29 @@ def test_agent_process_finishes_when_its_card_can_be_read_in_the_project():
     assert done["next"][-1] == {"method": "memo.card_entries", "arguments": {"project": "p", **processing["project_card"]}}
 
 
+@pytest.mark.parametrize("item, job, original_job, live", [
+    ("old", "first", None, True), ("old", "first", "first", True),
+    ("old", "replacement", "first", False), ("new", "replacement", None, False),
+])
+def test_process_status_only_follows_the_task_originally_started(desk, item, job, original_job, live):
+    request = "original-process-01"
+    sent = desk.submit(desk.agent, "new", request)
+    store = desk.ws.store
+    action = store.get("connector_action", sent["id"])
+    original = {"item_id": "old", "job_id": original_job, "state": "QUEUED"}
+    store.put("connector_action", sent["id"], "default", dict(action, status="DISPATCHED", result=original))
+    doc = store.get("connector_document", desk.ids["new"])
+    current = {"item_id": item, "job_id": job, "control_state": "SUCCEEDED"}
+    store.put("connector_document", doc["id"], "default", dict(doc, processing=current))
+    for status in (desk.status(desk.agent, sent), desk.lookup(desk.agent, request)["job"],
+                   desk.submit(desk.agent, "new", request)):
+        assert status["processing"] == (current if live else original)
+        if live:
+            assert status["status"] == "COMPLETE"
+        else:
+            assert status["status"] == "UNAVAILABLE" and status["next"] == []
+
+
 def test_a_desktop_that_stopped_while_handing_on_reads_back_what_it_did(desk):
     first, second = desk.submit(desk.agent, "new", "paper-new-0001"), desk.submit(desk.agent, "also", "paper-also-0001")
     # The desktop took the first paper, the inbox imported and started it, and the desktop stopped before it kept that.
