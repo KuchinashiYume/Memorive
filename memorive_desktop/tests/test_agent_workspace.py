@@ -86,14 +86,21 @@ def test_run_from_source_agents_are_told(tmp_path):
     assert all("--workspace" in arguments for arguments in given_to_agents(tmp_path / "workspace"))
 
 
-def opened(*arguments, monkeypatch):
+def opened(*arguments, monkeypatch, own=True):
     """The arguments the agent's entry gets when the program is started with these."""
-    from memorive.research.workspace import agent_entry
+    from memorive.research.workspace import agent_entry, evidence_links
+    # This fixture supplies a placeholder launcher, without a PyInstaller bundle.
+    listeners = []
+    monkeypatch.setattr(evidence_links, "start_packaged_listener", listeners.append)
     seen = []
     monkeypatch.setattr(agent_entry, "main", lambda: seen.extend(sys.argv[1:]) or 0)
     monkeypatch.setattr(integrated_agent, "attach_stdio", lambda: None)
     monkeypatch.setattr(sys, "argv", ["Memorive.exe", *arguments])
     assert integrated_agent.main() == 0
+    if own:
+        assert [p.resolve() for p in listeners] == [integrated_agent.own_workspace().resolve()]
+    else:
+        assert listeners == []
     return seen
 
 
@@ -136,7 +143,9 @@ def test_the_old_place_is_not_opened_while_it_is_still_there(installed, monkeypa
 def test_another_workspace_is_opened_where_it_is(installed, monkeypatch, tmp_path):
     moved(installed)
     for other in (tmp_path / "mine", installed.former.with_name("Memorive-Data 2") / "workspace", installed.workspace):
-        assert opened("--memo-agent", "--workspace", str(other), "--mcp", monkeypatch=monkeypatch)[1] == str(other)
+        args = opened("--memo-agent", "--workspace", str(other), "--mcp",
+                      monkeypatch=monkeypatch, own=other == installed.workspace)
+        assert args[1] == str(other)
 
 
 def test_a_record_that_cannot_be_read_opens_nothing(installed, monkeypatch, capsys):
