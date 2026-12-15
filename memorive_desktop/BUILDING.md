@@ -18,7 +18,7 @@ G:\Memorive-build-env\Scripts\python.exe -X utf8 .\memorive_desktop\tools\build_
 
 `py -3.13` must resolve to the required patch version. `SOURCE_MANIFEST.json` binds source and resource bytes; `BUILD_RESOURCES.json` maps repository-relative inputs into the package. Keep the `contracts/` directory. `--stage-only` validates and stages inputs without compiling an EXE.
 
-The output is `dist/Memorive/Memorive.exe` together with its required `_internal/` directory. The receipt records input hashes, dependency versions and the EXE hash. The build reads no user profile and includes no private test capsule. The released packages also contain exam packs, which are not in the repository (`release_materials/EXAM_PACKS.md`); `--exam-packs <folder>` adds them, and a package without them has no model exams. It uses only the selected Python and Windows directories for native dependency lookup. Windows Visual C++ runtime libraries are prerequisites; unrelated DLLs from developer tools are not build inputs.
+The output is `dist/Memorive/Memorive.exe` together with its required `_internal/` directory. The build also writes `<candidate id>-vectors.zip`, the vector component: Chroma, ONNX Runtime and gRPC, taken out of the main package. The program loads it only when its files are those of the same build. The receipt records input hashes, dependency versions and the EXE hash. The build reads no user profile and includes no private test capsule. The released packages also contain exam packs, which are not in the repository (`release_materials/EXAM_PACKS.md`); `--exam-packs <folder>` adds them, and a package without them has no model exams. It uses only the selected Python and Windows directories for native dependency lookup. Windows Visual C++ runtime libraries are prerequisites; unrelated DLLs from developer tools are not build inputs.
 
 ## After changing files
 
@@ -61,7 +61,7 @@ The installer checks missing Microsoft prerequisites in System Check, including 
 
 ## Revision and verification
 
-This source targets **v2.01**. Build receipts identify the exact source, resources and output bytes. A successful build does not by itself establish acceptance on every Windows machine or byte-for-byte reproducibility.
+This source targets **v3.00**. Build receipts identify the exact source, resources and output bytes. A successful build does not by itself establish acceptance on every Windows machine or byte-for-byte reproducibility.
 
 Public names use functional responsibilities, grouped by area under `source/memorive/`, such as `memorive.documents.processing`, `memorive.models.gateway`, `memorive.research.retrieval`, `memorive.documents.card_review` and `memorive.research.workspace`. Original third-party implementation bytes and licenses are preserved. Configurations store opaque credential references; new bindings use the Memorive namespace.
 
@@ -71,7 +71,7 @@ Public names use functional responsibilities, grouped by area under `source/memo
 
 `tools/export_source_candidate.py --output <new directory outside the repository>` produces a source review candidate from the declared inputs. Review the exact file set before upload. `SOURCE_REVIEW_MANIFEST.json` describes the current reviewed checkout; a Git commit and source archive identify a particular source version.
 
-Follow PUBLISHING.md and RELEASE_CHECKS.md before publication. v2.01 publishes no update index or signature. Do not substitute test trust for production trust, alter an existing installation or library, or remove retained test files as part of a build.
+Follow PUBLISHING.md and RELEASE_CHECKS.md before publication. v3.00 publishes no update index or signature. Do not substitute test trust for production trust, alter an existing installation or library, or remove retained test files as part of a build.
 
 ## Companion packages
 

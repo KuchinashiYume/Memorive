@@ -2,9 +2,9 @@
 
 [中文](README.md) · [日本語](README.ja.md)
 
-Use your Memorive research project in Obsidian and Zotero: add notes, papers and annotations to it, find excerpts and go back to where they are, ask about one paper or the whole project, and keep answers and results as notes. The companions talk only to Memorive on this computer and store no model keys. Searching happens on this computer; questions go to the chat model set in Memorive and may cost money.
+Use your Memorive research project in Obsidian and Zotero: add notes, papers and annotations to it, find excerpts and go back to where they are, ask about one paper or the whole project, and keep answers and results as notes. The companions talk only to Memorive on this computer and store no model keys. Searching and checking numbers happen on this computer; questions go to the chat model set in Memorive and may cost money.
 
-For Windows, Obsidian 1.5 or newer and Zotero 10.0, with Memorive 2.00 or newer.
+This version is 2.1.0, for Windows, Obsidian 1.5 or newer and Zotero 10.0. Use it with Memorive 3.00.
 
 ## Install
 
@@ -21,6 +21,8 @@ The companions find Memorive and their connection by themselves. For a portable 
 - **Add to the project**: the paper or note at hand is added in the panel. Several Zotero items, a whole collection or a large Obsidian folder go to Memorive, where you look through them once and confirm. A damaged file or one that is not downloaded is listed with the reason and does not stop the others.
 - **Search**: type and press Enter. Each excerpt says whether it is the paper, your note or your annotation; its title opens the page, the annotation or the note.
 - **Ask**: Ctrl+Enter, about this paper or the whole project. Every source in an answer opens in its place. Longer work goes to the agent. Questions need Memorive to be open.
+- **Check the numbers**: select a sentence of an answer and click Check the numbers. It shows the table, row, column and page of each number and whether it matches the sentence. Click to read the original.
+- **Submit a knowledge draft**: select a sentence and click Submit as a knowledge draft. Only the sources that sentence cites go with it; if they cannot be told, tick them yourself. Review the draft under Knowledge in Memorive, where Back to the answer leads to the answer it came from.
 - **Marked text**: search or ask from the editor's menu in Obsidian, or from the popup of the Zotero reader.
 - **Card and analysis**: shown in the panel once the paper is processed; they can be written into a results note.
 - **Writing back**: answers are saved as notes, results go into the note Memorive keeps. Your own text stays. If you edited the part Memorive keeps, it is not overwritten: a new note is made.
@@ -34,6 +36,8 @@ choose the folder under "Open another vault → Open folder as vault" in Obsidia
 - What you forget in Memorive cannot be taken out on Obsidian's side: `.obsidian/workspace.json`, which Obsidian makes when the folder is opened as a vault, lists recently opened files (their paths carry conversation titles), and a vault that is synced or kept in git keeps copies. Delete there what you do not want kept; better not to sync this folder or put it in git.
 
 Notes, attachments and annotations that were added are read again when they change, and followed when they are renamed or moved. What you no longer want can be removed from the project; the file stays.
+
+By default, an agent connected to Memorive cannot read the highlights, comments and child notes you write in Zotero. To let it, turn on Zotero private notes in Memorive under Settings → Agent Access.
 
 If Zotero's attachments are kept elsewhere (linked files), add that folder to the connection. Group libraries work. Notes the companion writes have the tag `Memorive` and are not read in again; when a whole folder is added in Obsidian, the folder that answers are kept in is left out. Pictures from outside that an answer names are not shown, only linked.
 

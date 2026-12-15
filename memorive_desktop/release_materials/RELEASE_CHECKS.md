@@ -1,3 +1,3 @@
-# v2.01 validation scope
+# v3.00 validation scope
 
-The v2.01 source passed the full automated test suite in an isolated environment. Installers built from the same code were installed in a sandbox, both as a new install (pages, offline exam packs, Skill, portable build, uninstall keeping data, reinstall) and over v2.00 (the data folder, conversations, attached papers, Library and settings unchanged, and every page opens). Upgrades from v1.03 and other earlier versions, and in-app updates and rollbacks, were not tested; v2.01 publishes no update index, so users upgrade by installing the new package. Scientific acceptance remains unassessed.
+〔待定：最终安装包验收后写。要写：源码测试跑了什么；新装、覆盖 v2.01、便携版、向量组件、卸载和重装各测到哪一步；哪些没有测〕

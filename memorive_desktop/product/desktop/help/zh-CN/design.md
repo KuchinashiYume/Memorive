@@ -1,6 +1,6 @@
 # Memorive 设计文档
 
-v2.10 · 2026 年 12 月
+v3.00 · 2026 年 12 月
 
 写给要读懂、改动或评审这套代码的人。怎么用，看使用指南；改哪个文件、跑哪些测试，看随源码的 [DEVELOPING.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DEVELOPING.md)。路径从 `memorive_desktop/` 算起，`memorive/` 指 `source/memorive/`。
 
@@ -8,16 +8,16 @@ v2.10 · 2026 年 12 月
 
 | 目标 | 落在哪里 |
 |---|---|
-| 追溯 | 卡片字段 → `chunk_id` → 页；回答 → `evidence_id` 加内容哈希；研究机会 → 事实编号 `P2.5`。链上任何一环的哈希对不上，读取就失败，不降级显示 |
+| 追溯 | 卡片字段 → `chunk_id` → 页；回答 → `evidence_id` 加内容哈希；卡片条目 → `card_version_id` 加 `entry_id`，换了新卡还能打开旧的那一版。链上任何一环的哈希对不上，读取就失败，不降级显示 |
 | 成长 | 人确认过的结论作为派生资料进同一个索引，带父片段；父片段失效，它跟着失效 |
-| 给 Agent 用 | MCP stdio 接入，授权到项目；查资料、交草稿、项目工作记忆（[第 11 章](#11-给-agent-用)）。2026 年 11 月定为主方向，v2.00 是第一步 |
+| 给 Agent 用 | MCP stdio 接入，按接入授权；查资料、读卡片条目、制卡、交草稿、项目工作记忆（[第 11 章](#11-给-agent-用)）。2026 年 11 月定为主方向 |
 
 到处都守的约束：
 
 1. **状态在本机。** 出站只发生在[第 13 章](#13-边界)说的那些步骤（表在[使用指南 11.3](manual.md#113-隐私什么会发给谁)），每一步由用户选的模型决定去向。
 2. **原件只读，产物只增。** 处理不覆盖前一步，重做产生新任务。
 3. **引用闭包。** 回答的 `citations` 由 JSON schema 的 `enum` 绑在这次给出的片段编号上，越界整份不收。
-4. **数字闭包。** 研究机会里的每个数字必须出现在它所引论文的事实里；没有资料时，含数字的句子整句去掉。
+4. **数字闭包。** 卡片里的关键数字带原文引文，数字要在引文里；没有资料时，回答里含数字的句子整句去掉。
 5. **人工准入。** 知识、精炼、卡片终审都停在待确认。Agent 的工作记录例外：即写即用，只算“某个 Agent 说的”。
 6. **改动留版本和作者。** 回答、精炼、知识、工作记录都一样。
 7. **先落盘，再出站。** 模型调用前写 `pre` 记录并 fsync，回来写 `post`；记录里没有正文、请求头和密钥。
@@ -37,7 +37,7 @@ v2.10 · 2026 年 12 月
 | 步 | 产物 | 存在哪 |
 |---|---|---|
 | 读 | 原件副本；连接里的笔记登记 | `inbox/`，研究库 `connector_document` |
-| 理 | RawMD、CleanMD、段、向量、卡片、分析 | 任务的产物文件夹，Chroma，`chunk_vectors.sqlite3` |
+| 理 | RawMD、CleanMD、段、向量、卡片、分析；卡片的版本和条目 | 任务的产物文件夹，Chroma，`chunk_vectors.sqlite3`；`library/card_versions/` |
 | 证 | 片段、回答、引用 | `research_workspace_v1.sqlite3` |
 | 存 | 知识笔记（派生资料） | 同上，另有一份 Markdown |
 
@@ -52,13 +52,14 @@ v2.10 · 2026 年 12 月
 | Agent、插件 | `--memo-agent` | MCP stdio，或插件的逐行 JSON | 由对方启动和结束 |
 | Skill | `--memo-bridge`、`--memo-sources` | 给没有 Python 的电脑跑 Skill 脚本 | 一次一条命令 |
 | PDF 转换 | 内部 | 隔离的 PDFium 转换，崩溃不带走服务 | 一篇一次 |
+| 引用链接 | 启动器带 `--memo-evidence-links` | 在 `127.0.0.1` 上等 Agent 回答里的页码链接，窗口关着就先打开窗口 | 打包版的 Agent 接入带起，窗口退出后仍在 |
 | 更新、自检 | 内部 | 离线维护，不构造 `ProductApi` | 一次 |
 
 **窗口和服务之间**是回环连接（`desktop/service/`）：服务把端口写进端点文件，口令由窗口从环境变量给，不落盘；连上先过一次性 HMAC-SHA256 挑战（32 字节随机数，30 秒有效，用过作废，对端必须是回环地址）。帧是带长度的规范 JSON，上限 1 MiB，拒绝 NaN 和多余字段。断线后只有名单里的只读方法自动重连重发，写操作绝不发第二次。发模型请求的 6 个方法不设超时。
 
 **页面和 Python 之间**只有 `window.pywebview.api.call(方法, 参数)`。每个方法要在 `desktop/api/common.py` 的名单里，由 `ProductApi` 转给管它的区。
 
-论文处理放服务里，因为耗时长、占模型；研究问答放窗口里，因为它随时读写对话。两边的模型请求都从服务的同一个出口发（[第 7 章](#7-模型怎么调用)），排队、计费、密钥只有一处。
+论文处理放服务里，因为耗时长、占模型；研究问答放窗口里，因为它随时读写对话。两边的模型请求都从服务的同一个出口发（[第 7 章](#7-模型怎么调用)），排队、调用记录、密钥只有一处。
 
 ### 2.3 七个区
 
@@ -66,9 +67,9 @@ v2.10 · 2026 年 12 月
 |---|---|---|
 | `desktop` | 窗口、服务、设置、当前任务、消息、工作日志 | 设置、窗口状态、消息 |
 | `documents` | 收件箱、处理流程、卡片、核对、资料库、存储位置 | 论文产物、任务文件夹、存储登记簿 |
-| `research` | 研究问答、检索、研究机会、文献发现、报告、AI 近况 | 研究库、研究向量、运行文件夹 |
+| `research` | 研究问答、检索、给 Agent 的接口、文献发现、报告、AI 近况 | 研究库、研究向量、运行文件夹 |
 | `sessions` | 对话的导入、录制、精炼 | 会话档案 |
-| `models` | 每一次模型调用：三条路、命令行、计费、排队 | 调用记录、模型快照 |
+| `models` | 每一次模型调用：三条路、命令行、调用记录、排队 | 调用记录、模型快照 |
 | `exams` | 模型考试 | 考试计划、结果、成绩 |
 | `platform` | 文件夹、任务、锁、日志、语言、密钥、PDF | 任务库、日志 |
 
@@ -92,7 +93,7 @@ v2.10 · 2026 年 12 月
 |---|---|---|
 | `01_DOCUMENT_INGEST` | 原件 → RawMD → CleanMD → Chunks | 需要读图的页才用 |
 | `E2_DATA_REVIEW` | RawMD → 数值核查报告 | 无 |
-| `02_CHUNK_EMBEDDING` | Chunks → 向量 | 向量模型 （可选，默认关闭） |
+| `02_CHUNK_EMBEDDING` | Chunks → 向量 | 向量模型（可选，默认关闭；要有向量组件，见 [9.5](#95-安装卸载再装)） |
 | `03_CARD_DISTILL` | Chunks → 卡片 | 对话模型 |
 | `04_CARD_CROSS_CHECK` | 卡片 + 段 → 逐项核对 | 对话模型，最好另一家 |
 | `05_CARD_ADMISSION` | 核对 → 卡片状态、每项可信程度 | 无 |
@@ -142,7 +143,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 **清理**：只删每页首尾 2 行内、不超过 80 字、跨页重复的行；只在普通段落内接行，不跨页标记、标题、表、列表、图注、公式；每类删了多少写进 `clean_report`。**切段**（schema 7）：按节、段、表、图注切，不限长度，不切进表和句子；相邻两页列相同、后一半重复表头的表合成一段，带页区间；`10<sup>15</sup>` 写成 `10^15`。每段带编号、哈希、节路径、页码。
 
-**向量**：整篇在内存里算完、查完再写，中途失败不留半篇。同一个集合不许混两种向量模型。写两处：Chroma 给 06 用；`chunk_vectors.sqlite3` 给研究检索用（单位长度、半精度，连同段文字，这样查询不碰 Chroma，也不用打开可能在别的盘上的产物）。
+**向量**：整篇在内存里算完、查完再写，中途失败不留半篇。同一个集合不许混两种向量模型。写两处：Chroma 给 06 用，库在单独下载的向量组件里（[9.5](#95-安装卸载再装)）；`chunk_vectors.sqlite3` 给研究检索用（单位长度、半精度，连同段文字，这样查询不碰 Chroma，也不用打开可能在别的盘上的产物）。
 
 ### 3.3 卡片
 
@@ -151,13 +152,13 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 部分 | 结构 |
 |---|---|
 | 核心 | `research_question`、`research_object[]`、`method[]`、`key_results`、`author_conclusion`、`boundary_conditions[]` |
-| 锚点 | `source_anchor.by_field[字段] = [{chunk_id, quote, section_page}]` |
+| 锚点 | `source_anchor.by_field[字段] = [{chunk_id, quote, section_page, items}]`；列表字段的锚点用 `items` 写明它支持哪几项（卡片格式 v7） |
 | `key_data[]` | `{value, unit, metric, sample, stat, quote, chunk_id, needs_review}` |
-| 附加 | 比较的条件、作者说的局限和展望、术语、引文 |
+| 附加 | 比较（每组带自己的锚点）、作者说的局限和展望（带原文引文）、术语、引文 |
 
-`chunk_id` 由模型写，`section_page` 由程序从段的元数据查。编号不存在时发一次定向修复，还错就去掉那个锚点；一个字段一个锚点都不剩，整张卡不收。`key_data` 失败同样不收。附加块失败只丢附加块。长论文按模型容量分段，最多 64 段、两层拆分，各段的事实合并后再成卡。
+`chunk_id` 由模型写，`section_page` 由程序从段的元数据查。编号不存在时发一次定向修复，还错就去掉那个锚点；一个字段一个锚点都不剩，整张卡不收。每个锚点都要有原文引文，缺的回到那一段再抄一次；一句原话支持不了的留空，写明原因（`quote_gap`）。`key_data` 失败同样不收。附加块失败只丢附加块。长论文按模型容量分段，最多 64 段、两层拆分，各段的事实合并后再成卡。
 
-**核对（04）** 整卡两次调用，首查和终查，回复格式不合格各最多再问两次，所以一张卡 2 到 6 次。规则：
+**核对（04）** 分首查和终查两遍，回复格式不合格各最多再问两次，内容多的卡分批查。列表的每一项只对着自己的锚点查；关键数字和“论文没写”的说法对着全篇查；比较对着列出这几组的表查，表题和列名一起给。规则：
 
 | | 违规 | | 违规 |
 |---|---|---|---|
@@ -167,7 +168,9 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | R4 | 对象、阶段、样本、对照的范围变了 | R9 | 明确改写或编造 |
 | R5 | 条件、限定变了 | | |
 
-每条违规要归到 `direct_conflict`、`explicit_omission`、`missing_from_given_chunks` 之一，前两种必须给卡和原文的逐字引文，程序再核对引文确实存在。第三种只算 R8，表示锚点可疑，不表示全篇没有。发现的问题合成一份白名单修复，发回原模型一次，再由同一个核对者只看差异；不重写整卡。
+每条违规要归到 `direct_conflict`、`explicit_omission`、`missing_from_given_chunks` 之一，前两种必须给卡和原文的逐字引文，程序再核对引文确实存在。第三种只算 R8，表示锚点可疑，不表示全篇没有。发现的问题合成一份白名单修复，发回原模型一次，再由同一个核对者只看差异；不重写整卡。修复把一项改成了回答别的问题（比如换了指标），就不采用，原来的一项带着疑问留给人看。
+
+**比较的表内核对**（`card_review/comparison_checks.py`）不调用模型，只标记，不改数字。比较项写的是一种条件、数却在另一种条件的表里时标成待核，写明两边的数和表号（`card_review/table_conditions.py`）。条件没有词表，从两张表的表题和同一列表头的差别里得出，数字要连着旁边的词认，如 pH 7、ESI(−)；数值看单位和舍入。看的是全文有编号的表，行名和列名要相同。表里自己写明的差值也重新算一遍。怎样认行名、列名和表题，和单句核对共用 `documents/processing/table_words.py`。
 
 **准入（05）** 把结果变成每项的可信程度：`verified`（真核过且无违规，唯一可以直接引用的）、`anchor_uncertain`、`flagged`、`unknown`。核对有误报，所以违规只改标记，不删卡；只有核对本身反复失败，或人拒绝，卡才隔离。写卡和核对是同一家时，可信度记低，页面一直挂提醒。
 
@@ -218,7 +221,17 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 删掉失败的任务 | `current_task.delete_failed` 先调 `inbox.release_failed`：条目回到 `QUEUED`、不派发，下一次打开自动执行时按当时的设置开始；重做链上有成功过的任务，条目记 `HANDED_OFF` 并指回那一个 |
 | 资料库 | 只投影核查报告（`partial_result`），状态写执行异常、已取消、已暂停或处理中，没有确认 |
 
-**代码和测试。** `memorive/documents/`；`tests/modules/document_processing/`、`tests/test_pdf_reading.py`、`tests/test_storage_moves.py`、`tests/test_literature_review_flow.py`、`tests/test_logic_review_checks.py`。
+### 3.7 卡片版本、条目和旁边的取舍
+
+**版本**（`documents/library/card_versions.py`）。任务每交付一张卡，就登记成这篇论文的一个版本，存在 `library/card_versions/<原件哈希>/`：`paper.json` 列版本和当前的一版，`v/` 里一版两份文件。版本号是卡片引用的哈希，同一张卡交两次还是一版。登记在任务成功以后做，失败不影响卡片，任务标「登记待补」，刷新资料库时补上，不调用模型。3.00 以前做的卡在第一次正常启动时登记一次，也不调用模型。项目读的是它收进来的那张卡对应的一版，后来的新卡不替换它。
+
+**条目**（`documents/card_distillation/entries.py`）。一个关键数字、一条局限、一组比较是一个条目，编号在第一次出现的那一版定下。后来的卡只在两边都恰好有一个条目落在原文同一处时沿用编号：关键数字看同一张表的同一格，文字条目看引的是不是同一段。对不上的给新编号，并列出可能对应的旧条目。
+
+**取舍**（`research/workspace/entry_notes.py`）。人写在条目旁边的话，属于一个项目，存成 `records/entry_note.jsonl`。新卡里还有那个编号，取舍就跟过去；没有就放在卡片最后等人重新关联，程序不猜。卡片、索引和 Agent 的方法都不读它。
+
+**Agent 交回的卡**（`documents/library/agent_cards.py`、`research/workspace/card_drafts.py`）。每一项要带论文原话，桌面端在这篇的段里逐条找；数字还要完整出现在自己的引文里。全找到才准入，可信程度全部是 `unknown`，登记成一版而不设为当前。人打开看过、采用以后（`library.confirm_card_version`），才成为当前卡，并进入那个项目；换下的一版留着，能换回去。全程不调用模型。
+
+**代码和测试。** `memorive/documents/`；`tests/modules/document_processing/`、`tests/test_pdf_reading.py`、`tests/test_storage_moves.py`、`tests/test_literature_review_flow.py`、`tests/test_logic_review_checks.py`、`tests/modules/evidence_review/test_repair_flow.py`、`tests/test_card_entries.py`、`tests/test_card_entry_versions.py`、`tests/test_entry_notes.py`、`tests/test_card_drafts.py`。
 
 ## 4 一个问题怎么回答
 
@@ -234,6 +247,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 片段按整行切，到 1800 字收口，遇页标记断开。编号是 `ev_` 加 SHA-256（资料、文档哈希、页、起止行）的前 32 位，所以文件一变，编号就变。`EvidenceIndex.read` 是唯一的读法：资料在用、连接开着、文件和原件的哈希没变、父片段递归有效，`expected_hash` 给了就要相等。失败的种类：`EVIDENCE_NOT_FOUND`、`EVIDENCE_INACTIVE`、`EVIDENCE_STALE`、`EVIDENCE_VERSION_CONFLICT`、`EVIDENCE_CYCLE`。一次任务里每个文件只哈希一次。
 
 临时对话的资料只在那个对话里，不进别的对话、不给 Agent、不写公开事件。
+
+项目连着的文件夹不用人去刷新（`memo.index_refresh`）：打开资料栏、窗口回到前台、Memorive 自己改了项目资料以后，都会重看一遍。大小和修改时间没变的文件不重读，片段被读到时照旧核哈希。读不了的用固定的代码列出来（`ENCRYPTED`、`TOO_LARGE`、`NEEDS_OCR` 等），页面写成话，旁边能重试。
 
 ### 4.2 七步
 
@@ -284,7 +299,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 相关 | 合并后的名次 `.45`、语义打分 `.20` |
 | 权威 | 手动 `.15`、来源规则 `.10`、笔记 `.07`、被引 `.03` |
 
-缺失的信号只在组内重新归一；权威组全缺取中性 `.5`。派生资料乘 `.65`（综合）、`.8`（概念）、`.95`（批注）。近期兴趣最多加 8%，半衰 7 天。语义打分可选，只看前 32 个。命中反例且排在外面的，换进最后一个位置。一次给回答 24 段，每份文档至多 6 段；四词串重合超过 60% 的算重复。权重只改顺序。
+缺失的信号只在组内重新归一；权威组全缺取中性 `.5`。派生资料乘 `.65`（综合）、`.8`（概念）、`.95`（批注）。项目打开「记录近期问题」时，最近 30 天问过的词最多加 8%，半衰 7 天。语义打分可选，只看前 32 个。命中反例且排在外面的，换进最后一个位置。一次给回答 24 段，每份文档至多 6 段；四词串重合超过 60% 的算重复。权重只改顺序。
 
 **预设和范围**（`research/ranking/research_policy.py`）：普通模式给四个预设，六个数依次是名次、语义、手动、来源规则、笔记、被引的百分比。
 
@@ -296,6 +311,8 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 积累复用 | 35 / 25 / 20 / 10 / 7 / 3 |
 
 高级配置里自己调，合计要 100，每项有上下限：名次 30–60、语义 10–30、手动 5–25、来源规则 5–20、笔记 0–15、被引 0–10，相关组合计 60–85。全局一份，项目可以另存一份，也可以跟随全局。每次保存记一版历史和一条 `DECISION_LOG_WEIGHT_POLICY_CHANGED` 事件。
+
+**一个项目的论文检索**（`research/workspace/search_preferences.py`）。Agent 按论文查时（[11.4](#114-查资料)）另有四项：`paper_limit`（默认 8）、`excerpts_per_paper`（默认 2）、`preset`、`use_recent_interests`。项目只存自己定过的，其余现查现继承。改动先预览改前改后，带着预览给的依据才能存；依据变了拒绝（`PREVIEW_STALE`）。每次改动留一行，可以撤销；同一项后来又改过的，撤销不写，两个值都给出来。在设置页改了项目的权重，预设在同一个事务里让位。研究问答不受这四项影响。
 
 ### 4.4 装填
 
@@ -313,33 +330,27 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 草稿：标题、主张、适用范围、限制，1 到 24 个片段。状态 `review_pending → active / rejected`，`active → retracted`。接受时写一份 Markdown，登记它和所引来源，加进索引。修订是指向前任的新草稿，接受后前任退下。片段或来源变了，它在检索里即时失效；默认 180 天提醒复核。
 
-**代码和测试。** `memorive/research/workspace/`、`research/ranking/`；`tests/test_research_qa_flow.py`、`tests/test_research_search.py`、`tests/test_answer_saves.py`、`tests/test_answer_followups.py`。
+每一版存着提出的理由、提出者和人的每次决定（采用、驳回、撤回，带时间和理由）。`judgment_history.py` 按一条知识把各版串起来读给「知识」栏和 Agent，所引的片段当场重读；没写过理由的就是 `null`，不补。
+
+**代码和测试。** `memorive/research/workspace/`、`research/ranking/`；`tests/test_research_qa_flow.py`、`tests/test_research_search.py`、`tests/test_answer_saves.py`、`tests/test_answer_followups.py`、`tests/test_evidence_index.py`、`tests/test_search_preferences.py`、`tests/test_judgment_history.py`。
 
 ## 5 怎么找到新东西
 
-3.00 预览版起，界面拿掉了研究机会、文献发现和 AI 近况的入口，周期报告照旧。文献发现、AI 近况的代码和已有的结果留着，下面照代码写；查找研究机会的代码 3.00 删掉了，5.1 记的是早先版本的做法。
+周期报告照常使用。文献发现和 AI 近况从 3.00 起没有界面入口，代码和已有的结果留着，下面照代码写。
 
-四种运行由研究运行时（`memorive/research/runtime.py`）一次跑一件。每次一个文件夹 `research/runs/<id>/`：`request.json`、`state.json`、`result.json`、`result.md`；完成后进资料库、发消息。阶段是 `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。投递失败只修复投递，不重新检索、不重新调用模型。
+三种运行由研究运行时（`memorive/research/runtime.py`）一次跑一件。每次一个文件夹 `research/runs/<id>/`：`request.json`、`state.json`、`result.json`、`result.md`；完成后进资料库、发消息。阶段是 `QUEUED → COLLECTING → COMPOSING → PUBLISHING → NOTIFYING`。投递失败只修复投递，不重新检索、不重新调用模型。
 
-| | 研究机会 | 文献发现 | 周期报告 | AI 近况 |
-|---|---|---|---|---|
-| 谁触发 | 只有人 | 人，或每 1–365 天 | 有成果的周期 | 人 |
-| 输入 | 处理过的论文的卡片和段 | 确认过的方向的检索式 | 一个日、周、月里的变化 | 三个固定的官方地址 |
-| 模型 | 每组一次 | 无 | 一次，只有失败时不调用 | 一次 |
-| 程序核什么 | 事实编号、篇数、每个数字 | 书目身份、上限 | 变化先由程序列出 | 来源编号、链接 |
-| 部分失败 | 别的组继续，`PARTIAL` | 收到的留下 | 错过的下次补 | 链接没通过不发布 |
+| | 文献发现 | 周期报告 | AI 近况 |
+|---|---|---|---|
+| 谁触发 | 人，或每 1–365 天 | 有成果的周期 | 人 |
+| 输入 | 确认过的方向的检索式 | 一个日、周、月里的变化 | 三个固定的官方地址 |
+| 模型 | 无 | 一次，只有失败时不调用 | 一次 |
+| 程序核什么 | 书目身份、上限 | 变化先由程序列出 | 来源编号、链接 |
+| 部分失败 | 收到的留下 | 错过的下次补 | 链接没通过不发布 |
 
-### 5.1 研究机会
+### 5.1 以前找到的研究机会
 
-3.00 起不再查找研究机会。早先版本写下的账本 `research/opportunities.json` 照旧读取，周报列出其中的来源分歧（`opportunities/runs.py`）。下面是早先版本的做法。
-
-1. 每篇的卡片和段做成事实表（`facts.py`）：研究问题、对象、方法、比较的条件、数值（指标、值、单位、样本、统计）、结果、结论、边界、局限和展望。事实编号 `P{篇}.{条}`，连着卡片字段、`chunk_id`、页码、引文。只写卡片说过的，不推断。
-2. 按问题、对象、方法、`key_data` 的用词重合分组，每组至多 12 篇；或只用人选的比较组（至少 2 篇准入的）。
-3. 每组一次请求，三种 `divergence`、`condition_difference`、`gap`，按 `object / method / sample / metric / condition / result` 逐项比较。
-4. 核对（`finder.checked`）：引的事实都在本组；前两种至少两篇；标题、问题、理由、建议、局限、逐项备注里的每个数字都能在所引论文的事实里找到，找到的是没引的那条就补进证据。不合格的丢弃并记原因。
-5. 合格的按种类和所依据事实取指纹，进账本 `research/opportunities.json`；再找到时保留 `new / kept / asked / dismissed`。
-
-取消在下一组发出前生效。论文变了，用到它的机会提示重找。
+3.00 起不再查找研究机会，回答和交给 Agent 的任务也不再索取，查找用的代码和指令已经删掉。以前版本写下的账本 `research/opportunities.json` 照旧读取（`opportunities/runs.py`），周报列出其中的来源分歧和条件差异，忽略过的不列；读取不改原件。
 
 ### 5.2 文献发现
 
@@ -349,7 +360,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 报告按 Asia/Shanghai 切日、周（周一到周一）、自然月。成果是处理、精炼、失败、分歧；读过、点过、收到题录不算。AI 近况只取 OpenAI、Google DeepMind 的 RSS 和 Claude Code 的 GitHub 发布，单个正文不超过 2,000,000 字节，不搜索、不带密钥；每条必须引来源编号。
 
-**代码和测试。** `memorive/research/opportunities/`、`discovery/`、`recommendations/`、`reports/`、`briefing/`；`tests/test_research_opportunities.py`、`tests/modules/research_opportunities/`、`tests/test_research_discovery_feedback.py`、`tests/modules/literature_discovery/`、`tests/test_receiving_schedule_and_report_windows.py`、`tests/test_briefing_sources.py`。
+**代码和测试。** `memorive/research/opportunities/`、`discovery/`、`recommendations/`、`reports/`、`briefing/`；`tests/test_research_discovery_feedback.py`、`tests/modules/literature_discovery/`、`tests/test_receiving_schedule_and_report_windows.py`、`tests/test_briefing_sources.py`。
 
 ## 6 对话怎么整理
 
@@ -413,7 +424,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 回复里写着模型名，且与填的一致 | `STRUCTURED_CHAT_RETURNED_MODEL_MISMATCH`、`…_MISSING` |
 | 回复带 token 用量（处理、问答、报告、考试都要） | `STRUCTURED_CHAT_TOKEN_EVIDENCE_MISSING` |
 
-第二条挡得住“报了别的名字”，挡不住“名字照写、模型换了”。后一种靠考试看（[第 8 章](#8-模型考试)）。费用按公开价目估计，中转站自己的倍率程序不知道，以它的账单为准。发给中转站的内容经过它；它把请求转给谁，程序看不到，收据里的去向写 `PROVIDER_MANAGED_UNDISCLOSED`。
+第二条挡得住“报了别的名字”，挡不住“名字照写、模型换了”。后一种程序看不出来。费用以它的账单为准。发给中转站的内容经过它；它把请求转给谁，程序看不到，收据里的去向写 `PROVIDER_MANAGED_UNDISCLOSED`。
 
 **三种设置模式。**「模型服务与 API」的普通、高级、开发者模式改的是 `model_services` 里同一条记录，模式只决定露出哪些字段（`desktop/settings/contracts.py`）。高级模式多三个字段和「预览请求」（只拼不发）：推理强度 `api_reasoning`（空着跟随模型；on、off、强度词，或当作思考预算的数字）、最大输出 `user_max_output_tokens`、认证方式 `api_auth_mode`（`AUTO` 按接口格式，`BEARER` 用 `Authorization`，`API_KEY` 用 `x-api-key`）。开发者模式再多两样：额外请求头 `api_header_refs`，值只能是凭据引用，`authorization`、`x-api-key`、`host` 这类请求头不许填；请求模板 `api_request_template`（`models/validation/request_template.py`），一个 JSON 请求体，占位符是双花括号包住的 `model`、`prompt`、`schema`、`messages`、`max_output_tokens` 五个，只替换整个值，可加 `text_pointer`（JSON Pointer）指出回复里的文字在哪。模板里的模型名必须等于所选模型，输出上限取模板与程序中的较小值；Anthropic 必须有 `max_tokens`。用了模板，推理强度不再另加，请求体以模板为准。这些字段从下一个任务起生效，已排队的任务用排队时的快照。
 
@@ -438,23 +449,21 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 间隔 1、2、4……秒，至多 30 秒，等待中可取消。研究问答最多三次，内容不合格也算在内，并把问题告诉模型，不把错的原文发回去。处理步骤 0–10 次，默认 2。规则只有 `execution/retry.py` 一处。
 
-### 7.5 记录和费用
+### 7.5 调用记录
 
-每次调用两层记录（`models/calls/ledger.py`）：`executions/` 一次逻辑执行，`transport/` 每次物理请求，各有 `pre`、`post`。`pre` 用独占新建加 fsync，写不下去就不发送。内容是模型、用途、任务、节点、行为哈希、请求和回复的哈希、字节数、用量、状态、时间；没有提示词、请求头、输出。费用：DeepSeek 官方按公布的峰谷价，其余按排行榜用的公开价目估计，本机记 0，订阅和查不到的记未知。
+每次调用两层记录（`models/calls/ledger.py`）：`executions/` 一次逻辑执行，`transport/` 每次物理请求，各有 `pre`、`post`。`pre` 用独占新建加 fsync，写不下去就不发送。内容是模型、用途、任务、节点、行为哈希、请求和回复的哈希、字节数、用量、状态、时间；没有提示词、请求头、输出。记录和价格证据照旧保存，页面不显示费用和 tokens；工作日志从这些记录里数每个任务调用了几次（`desktop/work_log/call_counts.py`），读不全的标为不完整。
 
 ### 7.6 排队
 
-`task_scheduler/categories.sqlite3` 一条先来先做的队列，窗口、服务、Agent 进程共用：论文处理、问答、精炼、研究机会、报告、近况、考试、验证各是一类，一次只跑一类，只有论文处理的多条线能共占。每一行带进程号和启动时刻，进程没了或被复用就清掉。嵌套的调用不再排队。命令行另有资源闸：按可执行文件哈希和可选的账号组互斥，同一个工具同时只跑一个，总数不超过 9。代价是处理论文时提的问题要等。
+`task_scheduler/categories.sqlite3` 一条先来先做的队列，窗口、服务、Agent 进程共用：论文处理、问答、精炼、报告、近况、考试、验证各是一类，一次只跑一类，只有论文处理的多条线能共占。每一行带进程号和启动时刻，进程没了或被复用就清掉。嵌套的调用不再排队。命令行另有资源闸：按可执行文件哈希和可选的账号组互斥，同一个工具同时只跑一个，总数不超过 9。代价是处理论文时提的问题要等。
 
-### 7.7 汇率
+模型评分、价格目录和汇率从 3.00 起都不再抓取。设置里原来的外部来源照旧能读、校验、导出导入（`settings/external_sources.py`），旧的设置包能照常打开。
 
-3.00 起没有排行榜，也不再抓取模型评分和价格目录。每周只抓一次欧洲央行的参考汇率，固定地址，不带密钥（`external_sources.py`、`ecb_rates.py`）；底部用量面板用它把美元价格换成人民币和日元。没有可用的汇率时按原币显示，标出换算不可用。设置里其余三个外部来源的位置留着，读、校验、导出导入照旧，只是不再抓取。
-
-**代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_usage_panel_counts.py`、`tests/test_exchange_rates.py`。
+**代码和测试。** `memorive/models/`、`memorive/desktop/settings/`；`tests/test_model_execution.py`、`tests/test_cli_structured_chat.py`、`tests/test_local_openai_compatible_chat.py`、`tests/test_work_log_call_counts.py`、`tests/test_external_sources.py`。
 
 ## 8 模型考试
 
-3.00 预览版起，流程映射里不再有考试和分数，每一步只留「测试模型连接」，用这个服务原来的连接验证。考试代码留着，下面照代码写。
+3.00 起页面不再开考，也不显示分数，流程映射里每一步只有「测试模型连接」，用这个服务原来的连接验证。考试代码、题目和以前的成绩留着，服务启动时照旧装好执行器，下面照代码写。
 
 针对流程里的一步，用固定的题考一个模型：抽卡片、核对卡片、分析、读图、向量、重排、异常数据检出。核对分析有考试代码，题包没有发布，现在考不了。榜单分数是通用能力，这里考的是“把这一步做对”。
 
@@ -466,15 +475,15 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 冻结 | 计划带哈希，开考时设置变了就不跑；启动有幂等键；同时只有一场，用系统文件锁 |
 | 费用 | 开考前给最多调用次数和费用上限；取消在下一次调用前生效，已花的记入 |
 | 身份 | 成绩键是（节点、目标配置哈希、执行器）。目标配置含服务、地址、模型名、思考档；本机模型用模型摘要 |
-| 留存 | 每次考试一个运行文件夹（计划、逐题、结果）；全量成绩另存一份带时间的记录，只增不改。页面显示最近一次 |
+| 留存 | 每次考试一个运行文件夹（计划、逐题、结果）；全量成绩另存一份带时间的记录，只增不改 |
 
-**看模型有没有变差。** 题固定、成绩按时间留着，所以同一个模型隔一段时间再考一次同样的题，分数可以直接比：页面上的「测试」带 `force_exam`，每次都真的重新跑，不取旧分。例外是分析：三组答完就一直沿用（`_reuse_completed_cohort`），现在不能再考。用得上的地方：
+**看模型有没有变差。** 题固定、成绩按时间留着，所以同一个模型隔一段时间再考一次同样的题，分数可以直接比：`start_workflow_exam` 的 `force_exam` 默认开，每次都真的重新跑，不取旧分。例外是分析：三组答完就一直沿用（`_reuse_completed_cohort`），现在不能再考。用得上的地方：
 
 - 服务商悄悄换了版本或降了档：同一档位、同一题量，前后两次差很多。
 - 中转站：名字照写，底下换了便宜的模型，[7.2](#72-中转站) 的名字核对看不出来，分数看得出来。可以把官方和中转站各配一个服务，同一步各考一遍；两者的目标配置不同，成绩分开记。
 - 命令行工具升级以后。
 
-比的时候：节点、档位、思考程度要一样；模型有随机性，差几分不算，建议考全量，有疑问再考一次。历史成绩在 `model_validation/workflow_exam_scores/`，页面上还没有对比视图。
+比的时候：节点、档位、思考程度要一样；模型有随机性，差几分不算，建议考全量，有疑问再考一次。历史成绩在 `model_validation/workflow_exam_scores/`。
 
 **题目从哪来。** 题目、答案、评分规则和图片都是作者合成的，没有用别人的论文，按 MIT 发布，说明在 `release_materials/EXAM_PACKS.md`。异常数据检出的题在源码里（`memorive/exams/assets/data_anomaly/`）。另外六步（读图、向量、抽卡片、核对卡片、重排、分析）的题包只在发布的安装包和便携版里，位置是 `_internal/memorive_model_evaluation/assets`，源码仓库和源码包里没有。从源码打包时给 `build_memorive.py --exam-packs <文件夹>` 才带上，不给就没有这六步的考试；`memorive/exams/resources.py` 先找包里，再找 `source/memorive_model_evaluation/assets`（和 `memorive/` 同在 `source/` 下）。核对分析的考试代码在 `memorive/exams/analysis_reviewer/`，题包没有发布，所以考不了。题目是公开的，模型可能见过，成绩适合和自己以前的比。
 
@@ -484,7 +493,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 9.1 窗口和页面
 
-一张网页装在系统的 WebView2 里，源码在 `ui/integrated/`（每条路一个文件夹，`shared/` 共用），`tools/build_pages.py` 合成 `bundle_integrated.html`，源和成品不一致构建就停。运行时不取任何外部资源。选网页是为了三种语言、字号、表格和 PDF 预览的排版；代价是接口要写死成名单（[2.2](#22-进程和通道)）。
+一张网页装在系统的 WebView2 里，源码在 `ui/integrated/`（每条路一个文件夹，`shared/` 共用），`tools/build_pages.py` 合成 `bundle_integrated.html`，源和成品不一致构建就停。运行时不取任何外部资源。第一次打开是研究问答，以后回到上次的页面。选网页是为了三种语言、字号、表格和 PDF 预览的排版；代价是接口要写死成名单（[2.2](#22-进程和通道)）。
 
 ### 9.2 桌宠和表情包
 
@@ -506,13 +515,17 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 安装只放程序，资料另一个文件夹。卸载只删程序，列出资料所在的各处。再装时旧的更新记录改名放一边；自己的资料文件夹还没有、上次用的还在，就用那一份，不另开空的。资料身份对不上（损坏、结构版本不同）拒绝打开，不替换成空的。
 
+**向量组件**单独打包（`tools/vector_package.py`）：Chroma、ONNX Runtime、gRPC 从主程序里分出来，放进 `Memorive-vectors`，用户解压到 `Memorive.exe` 旁边。主程序带着这份文件夹每个文件的哈希，启动时全部对得上才加载（`documents/processing/vector_component.py`），因为它含原生库，要和主程序出自同一次构建。没有或对不上时，新任务按关着 02 走，保存的开关、模型和旧索引都不动；研究检索读的 `chunk_vectors.sqlite3` 不经过它，已有的向量照用。文件夹放在版本目录外面，更新和卸载核对程序文件时不受它影响。
+
+帮助的 PDF 不进安装包，网页版和 Markdown 随程序带着，PDF 按钮打开 GitHub 项目页。
+
 ### 9.6 任务和消息
 
-处理、精炼、报告、找文献、研究机会、考试都是任务，在「当前任务」可停可重来。结果记一条消息，红、黄要人确认；消息用稳定定位符（`locator.py`）指向任务、步骤或产物。
+处理、精炼、报告、找文献、考试都是任务，在「当前任务」可停可重来。结果记一条消息，红、黄要人确认；消息用稳定定位符（`locator.py`）指向任务、步骤或产物。
 
 **模型未配好。** 收件箱列表每次生成时问一次流程快照：`configuration_ready` 不为真，就把排队中、要走处理流程、还没派发的卡片标 `waiting_for_models`（`documents/inbox/controller.py`）。卡片显示「模型未配好」，自动执行开关旁出一个“!”，自动执行不取这些卡片。已经派发的照它派发时定下的流程跑，不算在内。快照读不出来时照旧显示「已排队」，错误留给派发时报。
 
-**代码和测试。** `memorive/desktop/`、`product/desktop/`、`installer/windows/`；`tests/test_desk_assistant_*.py`、`tests/test_update_startup.py`、`tests/test_updates.py`、`tests/test_private_test_state.py`、`tests/test_data_move*.py`、`tests/test_expressions_at_first_start.py`。
+**代码和测试。** `memorive/desktop/`、`product/desktop/`、`installer/windows/`；`tests/test_desk_assistant_*.py`、`tests/test_update_startup.py`、`tests/test_updates.py`、`tests/test_private_test_state.py`、`tests/test_data_move*.py`、`tests/test_expressions_at_first_start.py`、`tests/test_packaged_modules.py`。
 
 ## 10 公共底座
 
@@ -553,6 +566,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
     README.md  AGENTS.md           给人看的说明（界面语言）和给 Agent 的（英文），每次启动重写
     projects/[P-…] 项目名/         一个研究项目：资料、对话和回答、知识、记忆、工作记忆
     library/sessions/[S-…] 标题/   导入的 AI 对话；library/locations.json 是存储位置
+    library/card_versions/<哈希>/   一篇论文的卡片版本和条目（3.7）
     global/  ledger/               所有项目共用的记忆；忘掉过什么（无原文）
     index/                         记录在哪个文件的目录，每次启动重做
     inbox/  inbox_source/          留存的原件、登记、暂存批次
@@ -568,7 +582,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
     service/business.sqlite3       任务库；端点文件在旁边
     settings/  ui/  model_validation/  task_scheduler/
     workspace/research_workspace/  研究库、研究向量
-    workspace/research/            研究运行、研究机会账本、报告时间
+    workspace/research/            研究运行、以前的研究机会账本、报告时间
     expression_packs/  browser_companion/
 ```
 
@@ -689,7 +703,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 10.11 网络
 
-公开元数据（书目、价格、汇率）走 `public_http`，不带凭据，地址固定，用系统自带的 `curl.exe` 和用户选的代理。根证书是随包的 Mozilla 集（按 SHA-256 钉死，构建时核对）加系统证书，从不装进系统。Agent、插件通道没有网络。
+公开元数据（书目）走 `public_http`，不带凭据，地址固定，用系统自带的 `curl.exe` 和用户选的代理。根证书是随包的 Mozilla 集（按 SHA-256 钉死，构建时核对）加系统证书，从不装进系统。Agent、插件通道不联网；引用链接只在 `127.0.0.1` 上等本机的点击。
 
 ### 10.12 打开 PDF
 
@@ -715,29 +729,34 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 插件 | Obsidian、Zotero | `--connector-serve` | 按连接（[第 12 章](#12-和外面怎么连)） |
 | 交给 Agent | 研究问答 | 命令行 Agent 走[第 7 章](#7-模型怎么调用)的出口；桌面应用走文件夹 | 按对话 |
 
-没有端口、没有密钥：同一台电脑同一个用户之间用不着网络。信任边界在 `memo.capabilities` 里写作 `local_same_os_user`：授权是策略，挡不住同一用户下能直接读资料文件夹的程序。
+没有密钥，接入本身不开端口：同一台电脑同一个用户之间用不着网络。信任边界在 `memo.capabilities` 里写作 `local_same_os_user`：授权是策略，挡不住同一用户下能直接读资料文件夹的程序。
 
 写法里只有程序和编号，没有资料的位置：打包版自己找当前资料（`own_workspace`），旧写法里的路径按搬移记录换算（`workspace_now`）。程序的路径用安装时放的固定入口，更新换版本不用改写法。三种格式（TOML、JSON、YAML）是同一条命令，每种都由测试用对应的读取器读回来。
 
+**接上和断开**（`agent_connect.py`）。设置页「Agent 接入」的开关、`--agent-connect <编号>` 走同一段代码：开一个接入，把 Memorive 加进 Agent 的 MCP 服务器，装上 Skill；任何一步不成就退回关。有命令行的用它自己的 `mcp add`；没有的改它的配置文件，改前备份，只动 memorive 一项，改完按原格式读回来，读出来不对就不写。认得命令行，也认得 Codex、Claude、DeepSeek Harness、Antigravity 的桌面版；Claude Desktop 单列一行，没有 Skills 文件夹，不装 Skill。
+
+**接没接通看宿主**（`client_receipts.py`）。开关开着只说明配置写好了。Agent 启动 Memorive 以后，服务端替这个接入查一次能做什么，再打开一段它读得到的原文，结果存成回执；圆点照回执显示（等待、没有材料、读到证据、没有权限、没能打开）。关掉再打开，从那一刻重新算。
+
 ### 11.2 协议
 
-换行分隔的 JSON-RPC 2.0，UTF-8，一行至多 4 MiB。协议版本认 `2024-11-05`、`2025-03-26`、`2025-06-18`、`2025-11-25`，别的按最新回。`initialize` 没完成就调用报 `INITIALIZE_FIRST`。工具名把 `memo.search` 写成 `memo_search`；每个工具带 JSON schema（`additionalProperties: false`）、只读、破坏性、开放世界三个标记。有工作记忆权限时，`initialize` 的说明里多一段何时用它。
+换行分隔的 JSON-RPC 2.0，UTF-8，一行至多 4 MiB。协议版本认 `2024-11-05`、`2025-03-26`、`2025-06-18`、`2025-11-25`，别的按最新回。`initialize` 没完成就调用报 `INITIALIZE_FIRST`。工具名把 `memo.search` 写成 `memo_search`；每个工具带 JSON schema（`additionalProperties: false`）、只读、破坏性、开放世界三个标记。有工作记忆权限时，`initialize` 的说明里多一段何时用它。第一次用先调 `memo.capabilities`：带 `view: start` 给一份短指南和能看到的项目；不带参数给完整的方法、权限、缺什么和去哪里开，以及用户选的回答风格（`answer_style`，每次现读）。给 Agent 的完整指南随程序附带，是 `integrations/developer/MEMORIVE_AGENT.md`。
 
 业务错误走工具结果的 `isError`，协议错误走 JSON-RPC `error`，都只给代码，不给可能带路径或正文的消息；单次调用的退出码 0、1、2、130。进程随 Agent 起停，持有资料的共享锁；更新和更改位置要等它退出。
 
 ### 11.3 授权
 
-接入记录 `developer_client`：名字、是哪个 Agent、是否启用、项目（至少一个，至多 100）、连接、权限。权限九项，按方法查：
+接入记录 `developer_client`：名字、是哪个 Agent、是否启用、项目（`["*"]` 是全部，或至多 100 个）、连接、权限、Zotero 私注的授权。权限十项，按方法查：
 
 | 权限 | 方法 |
 |---|---|
-| `read` | `capabilities`、`projects`、`connections`、`search`、`read_evidence`、`prepare_tension`、`skill_context`、`outputs`、`job_status` |
+| `read` | `projects`、`connections`、`search`、`read_evidence`、`paper_search`、`card_entries`、`read_card_entry`、`read_entry_evidence`、`check_sentence`、`paper_notes`、`judgment_history`、`search_preferences`、`search_preferences_preview`、`prepare_tension`、`skill_context`、`outputs`、`job_status`、`job_lookup`；`capabilities` 不要权限 |
 | `events` | `events` |
 | `work` | `work_list`、`work_resume`、`work_update`、`work_search` |
-| `draft` | `submit_draft`、`skill_answer` |
+| `draft` | `submit_draft`、`skill_answer`、`card_draft_submit`、`card_draft_status` |
 | `import` | `import_preview`、`import_commit` |
 | `export` / `writeback` | `export` / `writeback_prepare`、`writeback_ack` |
 | `automation`（提交还要 `model`） | `job_submit`、`job_cancel` |
+| `preferences` | `search_preferences_apply`、`search_preferences_undo` |
 
 ![图 11](figures/d-call.jpg)
 
@@ -745,11 +764,24 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 每次调用现查，次序固定：参数 schema → 接入存在且启用（`CLIENT_DISABLED_OR_UNKNOWN`）→ 权限（`CLIENT_SCOPE_DENIED:<权限>`）→ 项目（`CLIENT_PROJECT_DENIED`）→ 连接，连接的项目也要在名单里（`CLIENT_CONNECTION_DENIED`）→ 临时对话的资料一律当不存在。关掉接入立刻生效，不用改 Agent 的配置；被关的 Agent 再连只看到一个工具，说明去哪里打开。
 
-提交任务另要两道：全局的「允许自动化提交任务」（默认关，队列 1–100，默认 20），和接入的 `model` 权限；任务记下当时的授权修订号，执行前再核，变了就不跑（`CLIENT_GRANT_CHANGED`）。一个接入只能查、取消自己提交的任务。
+提交任务另要两道：全局的「允许自动化提交任务」（默认开，队列 1–100，默认 20），和接入的 `model` 权限；任务记下当时的授权修订号，执行前再核，变了就不跑（`CLIENT_GRANT_CHANGED`）。一个接入只能查、取消自己提交的任务。
 
-没有 `model` 权限时的检索：不调用任何模型（本机的也不用）、不写检索词、不等书目服务、问题不发给任何向量服务；有本机向量时可用。
+**任务续接**（`task_progress.py`）。`job_status` 给出任务在哪一步（等桌面打开、排队、运行、在哪一步失败、卡片已存登记待补……）和接下来能做什么。没收到提交的回音，用同一个 `request_id` 调 `job_lookup`：收下了给任务，拒绝过给拒绝的代码，什么都没留下就说不知道，同一个请求再发一次也只收一次。桌面重启后，正在移交的处理任务重新排队；提问和重跑失败的步骤不自动再来，因为会再调用模型。
 
-预设三个：`read + events`、再加 `work`、再加 `draft`。开发者模式把对话、Agent、接入、自动化当一份文档改（`research_settings.py`）：带各部分的修订号，先全部检查，再一个事务写，任一处不合格就什么都不写。「Agent 接入」的开发者模式只改全部接入和自动化，删掉的接入保存时删除。
+没有 `model` 权限时的 `memo.search`：不调用任何模型（本机的也不用）、不等书目服务、问题不发给任何向量服务。有 `model` 权限时照项目的检索设置走，开了向量或语义打分的会用到那个模型。`memo.paper_search` 和读卡片、读原文始终只在本机。
+
+**Zotero 私注**（`private_notes.py`）。高亮、评论和子笔记按来源认，不按内容猜。授权单独存，按 Zotero 连接给，分 `read` 和 `model` 两项，全部项目的授权不包含它。没有授权的接入什么都看不到：没有命中、没有计数，拿着以前的编号也读不到，依据它们得出的知识也不给。关掉授权会留下记录，Agent 再读时得到 `PRIVATE_NOTES_REVOKED`。
+
+预设四个，新接入默认第一个：
+
+| 预设 | 权限 |
+|---|---|
+| 制卡 `cards` | `read`、`events`、`import`、`automation`、`model` |
+| 只读 `read` | `read`、`events` |
+| 接着做 `continue` | `read`、`events`、`work` |
+| 交草稿 `draft` | `read`、`events`、`draft` |
+
+以前版本建的接入保持原来的权限。开发者模式把对话、Agent、接入、自动化当一份文档改（`research_settings.py`）：带各部分的修订号，先全部检查，再一个事务写，任一处不合格就什么都不写。「Agent 接入」的开发者模式只改全部接入和自动化，删掉的接入保存时删除。
 
 ### 11.4 查资料
 
@@ -758,23 +790,36 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | `memo.projects` | 无 | 只列授权的 |
 | `memo.search` | `project`、`query`、`limit`（默认 8，至多 24）、`artifact_ids` | 与研究问答同一个排序器（[4.3](#43-检索)） |
 | `memo.read_evidence` | `evidence_id`、`project`、`expected_hash` | 重读一段，逐项核文件没变；哈希不符报 `EVIDENCE_VERSION_CONFLICT` |
+| `memo.paper_search` | `project`、`query`、`paper_limit`、`excerpts_per_paper` | 按论文给：卡片、命中的层、每篇几段；每段带一条能直接打开它的调用 |
+| `memo.card_entries`、`memo.read_card_entry` | `project`、`paper_id`，再加 `card_version_id`、`entry_id` | 项目收着的那一版卡片的条目（[3.7](#37-卡片版本条目和旁边的取舍)），原样给值、可信程度和锚点 |
+| `memo.read_entry_evidence` | 同上，加 `anchor_id` | 回到项目里的原文找这条引文：页、表、行、列、表题里的条件；`original_read` 说这次读没读到原文 |
+| `memo.check_sentence` | `sentence`、所引的片段或 `paper_id` | 句子里每个数字在原文哪一格，和句子点名的行、列、表对不对得上 |
+| `memo.judgment_history` | `project`、`entry_id` | 一条知识各版的理由和人的决定（[4.7](#47-知识)） |
+| `memo.paper_notes` | `project`、`paper_id` 或 `query` | Zotero 私注，要单独授权 |
 | `memo.prepare_tension` | 至少两篇的片段 | 只排出要比的维度，不作判断 |
 | `memo.events` | `cursor`、`limit`（至多 200） | 授权项目里的变化，游标超前报错 |
 
-一条结果带：正文、题名、页或行、`content_hash` 和片段哈希、资料层（原文、清理、卡片、分析、确认的知识、笔记、批注）、在源应用里打开的链接、版面位置、知识的准入状态，以及文件在本机的位置（能读文件的 Agent 靠它打开原件，代价是带出 Windows 用户名）。
+一条结果带：正文、题名、页或行、`content_hash` 和片段哈希、资料层（原文、清理、卡片、分析、确认的知识、笔记、批注）、在源应用里打开的链接、版面位置、知识的准入状态，以及文件在本机的位置（能读文件的 Agent 靠它打开原件，代价是带出 Windows 用户名）。读卡片和条目的几个方法不给本机路径。
 
-重读单独成一个工具，因为数字写进稿子之前该看的是原文，不是检索时的记忆。检索默认不用模型，因为 Agent 查资料是随问随查，要快、不花钱、不外发；按词找加上让 Agent 自己把词换成英文够用，要更准就给 `model`。
+`read_evidence` 的结果另带 `desktop_url`，是 `http://127.0.0.1:<端口>/evidence?…`，写着片段编号、项目和哈希。Agent 把它放在页码上，点开时桌面窗口核过哈希才显示那一段；窗口没开，由打包版的监听进程先打开窗口（[2.2](#22-进程和通道)）。
 
-### 11.5 写回的四种
+**核对一句话**（`sentence_check.py`）只比字面：先读句子所引的片段，再读项目里这篇的正文。一个数字有几处时，依次按所引片段、点名的行、点名的列、别的表题里的条件收窄，收不到一处就全部列为候选。哪张表里都没有时，看是不是两格之差。同一段代码给 Agent 和两个插件用。
+
+重读单独成一个工具，因为数字写进稿子之前该看的是原文，不是检索时的记忆。按论文查和读原文不用模型，因为 Agent 查资料是随问随查，要快、不外发；按词找加上让 Agent 自己把词换成英文够用。
+
+### 11.5 写回的五种
 
 | 写什么 | 落成什么 | 谁确认 |
 |---|---|---|
-| 知识草稿 | `review_pending` 的草稿，1–24 个片段 | 人 |
+| 知识草稿 | `review_pending` 的草稿，1–24 个片段，可带理由 | 人 |
+| 卡片（`card_draft_submit`） | 论文的一个卡片版本，未核、不是当前的一版（[3.7](#37-卡片版本条目和旁边的取舍)） | 人采用 |
 | 研究回答（`skill_answer`） | 对话里的一份新回答 | 人采纳 |
 | 导入 | 预览 → 按预览哈希提交，文件变了要重新预览 | 授权即可 |
 | 笔记写回 | 先给整份文本，宿主写完再回执哈希 | 授权即可，只动自己那一段 |
 
-没有一种能批准知识或改动卡片状态。
+没有一种能批准知识或改动当前的卡片。处理论文走任务（[11.3](#113-授权)），卡片照[第 3 章](#3-一篇论文怎么处理)的流程做。
+
+**第一张卡**（`desktop/settings/first_card.py`）。生成卡片这一步还没有模型时，Agent 征得用户同意后可以在本机运行 `Memorive.exe --memo-agent --setup-card-cli`：登记已登录的 Codex 里的 `gpt-5.6-luna`，验证通过才绑给 03；已经有模型的不动。没设过核对模型的，04 关掉。设好以后发一条蓝色消息，写明用了哪个模型、04 关了没有；设置页停在用户原来的模式。
 
 ### 11.6 项目工作记忆（测试版）
 
@@ -808,7 +853,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 **包**（`MemoAgentHandoff-v3`）：问题、对话、至多 24 个片段、语言记录、风格偏好，和一份绑定：对话修订、所选路径的哈希、研究主题快照、每份资料的内容哈希、记忆的修订。绑定整体取哈希；交出、打开、交回时各核一次，任何一项变了报 `HANDOFF_VERSION_CHANGED`。对话里引用已失效的消息不带。
 
-**命令行 Agent** 在后台跑一个回答任务，走[第 7 章](#7-模型怎么调用)的出口和[第 4 章](#4-一个问题怎么回答)的核对。**桌面应用** 得到一个文件夹：`handoff.json`、`transport.json`（怎么调回来）、`sources.md`、`materials/`（原件、提取的文字，一段一个片段编号）、`conversation*.md`（每个约 8 万字）、`START_HERE.md`、四处各一份 Skill（`.claude`、`.agents`、`.dsh`、`.codebuddy` 的 `skills`），以及列着每个文件哈希的 `manifest.json`。备包不发送、不调用模型；提示词放剪贴板，由人粘贴发送。
+**命令行 Agent** 在后台跑一个回答任务，走[第 7 章](#7-模型怎么调用)的出口和[第 4 章](#4-一个问题怎么回答)的核对。**桌面应用** 得到一个文件夹：`handoff.json`、`transport.json`（怎么调回来）、`sources.md`、`materials/`（原件、提取的文字，一段一个片段编号）、`conversation*.md`（每个约 8 万字）、`START_HERE.md`、四处各一份 Skill（`.claude`、`.agents`、`.dsh`、`.codebuddy` 的 `skills`），以及列着每个文件哈希的 `manifest.json`。备包不发送、不调用模型；提示词放剪贴板，由人粘贴发送。回答风格写的是备包那一刻的；接入没有私注授权的，包里不带 Zotero 私注。
 
 **交回**（`memo.skill_answer`）在一个事务里查完才写：绑定有效；对话没有在跑的任务；请求编号幂等，重复的返回原收据，内容不同报 `IDEMPOTENCY_CONFLICT`；`coverage` 必须恰好覆盖交出的每份资料，`partial / unread` 要写缺口；每条 `claim` 的文字要在回答里，`source_statement` 和 `inference` 必须有支持；每个支持按 `content_hash` 重读片段，引文逐字（空白归一）出现；正文里的 `[n]` 不越界。通过后成为对话的一份新回答，标 `semantic_support: NOT_ASSESSED`：程序核了出处，没有替人判断对错。
 
@@ -820,13 +865,13 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 ### 11.9 脚本接口
 
-接口版本 `1.0.0`，schema 在 `integrations/developer/api-v1.schema.json`，带 Python、JavaScript 客户端和例子。和 MCP 是同一组方法、同一套授权；任务提交的 `request_id` 幂等，格式 8–96 个词字符或连字符。
+接口版本 `1.9.0`，`1.0.0` 起的方法照旧可用；schema 在 `integrations/developer/api-v1.schema.json`，带 Python、JavaScript 客户端和例子。和 MCP 是同一组方法、同一套授权；任务提交的 `request_id` 幂等，格式 8–96 个词字符或连字符。
 
 ### 11.10 还没有的
 
 工作记忆的查看、修改和删除页面；按语义找工作记录；把会话管理里的一句原话直接作记录的出处；确认过的知识和工作记录互引；没走过的 Agent、WSL 里的 Agent、不装桌面程序单独用。什么时候做、做成什么样没有定。
 
-**代码和测试。** `memorive/research/workspace/` 的 `developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`agent_connect.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`；`integrations/skills/memo-research/`；`tests/test_agent_workspace.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
+**代码和测试。** `memorive/research/workspace/` 的 `developer_api.py`、`developer_protocol.py`、`agent_protocol.py`、`agent_entry.py`、`agent_forms.py`、`agent_connect.py`、`work_memory.py`、`handoffs.py`、`agents.py`、`skill_bridge.py`、`skill_contract.py`、`skill_install.py`、`research_settings.py`；`paper_reading.py`、`entry_evidence.py`、`sentence_check.py`、`private_notes.py`、`task_progress.py`、`client_receipts.py`、`evidence_links.py`；`integrations/skills/memo-research/`；`tests/test_agent_workspace.py`、`tests/test_agent_connect.py`、`tests/test_developer_access.py`、`tests/test_card_entry_access.py`、`tests/test_sentence_check.py`、`tests/test_private_notes.py`、`tests/test_task_resume.py`、`tests/test_client_receipts.py`、`tests/test_research_settings.py`、`tests/test_work_memory.py`、`tests/test_memo_research_skill.py`、`tests/test_skill_install.py`。
 
 ## 12 和外面怎么连
 
@@ -836,11 +881,15 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 加入分两步：`preview` 列新增、改过、没变、加不了和原因，`commit` 按预览哈希建索引，可断点续跑。一篇论文的文件、书目、批注、笔记是分开的资料，带种类；单文件至多 24 MB，`.pdf`、`.md`、`.txt`。加过的改了，插件通知重读；删了就搜不到。检索只在本机。
 
+**一次处理多篇**（`batch_processing.py`，在「连接与同步」里）分预览和提交。预览只读：每篇是沿用已有的卡、正在做、缺条件还是可以做，每一步的模型在哪里。提交带着预览的哈希，流程或模型变了就拒绝（`BATCH_PLAN_CHANGED`）；只排勾上的、现在仍能做的，同一次提交再来一遍不会多排。一次最多 200 篇。
+
+面板里的「核对数值」就是 [11.4](#114-查资料) 的核对一句话；知识草稿只带选中那几句所引的来源，并记着取自哪个回答的哪一版。
+
 写回只换 Memorive 自己那段：Markdown 用标记围住；Zotero 的编辑器会吃注释，改用一行正文分界。人改过那段就另存一份。插件没有网络和密钥，能做错的最坏的事是写坏用户的笔记、拿走不该给的内容，规则对着这两样定。
 
 **原件留在 Zotero、Obsidian。** 从插件加进来的 PDF 带一条 `held_elsewhere`：哪个程序、条目、路径、SHA-256、大小（`documents/storage/external.py`）。收件箱照常拿一份处理；成功以后这份和产物里的 `[PDF]` 去掉，原件就是那个程序里的文件，文字、卡片和分析照旧在 Memorive。资料库和收件箱预览按记录看原件，三种状态：在；不在（「原件丢失」，只剩存下的文字）；指纹对不上（「来源变化」，要不要重新处理由人定）。Zotero 的附件改名或挪动后按条目再找一次（定位由 `desktop_connections.py` 给），Obsidian 的只认路径。Zotero 的附件重新处理时，新的一版另成一篇，旧的那篇和卡片留着。
 
-**代码和测试。** `connections.py`、`companion.py`、`connected_notes.py`、`companion_setup.py`、`integrations/`；`tests/test_companion.py`、`tests/test_companion_plugins.py`、`tests/test_companion_setup.py`。
+**代码和测试。** `connections.py`、`batch_processing.py`、`companion.py`、`connected_notes.py`、`companion_setup.py`、`integrations/`；`tests/test_batch_processing.py`、`tests/test_companion.py`、`tests/test_companion_plugins.py`、`tests/test_companion_setup.py`。
 
 ### 12.2 浏览器插件
 
@@ -866,17 +915,17 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 - 识别、回答、引用都会错，重要数字回原文。
 - 中文回答对英文原文不能逐字核对，只核数字和单位，有一个对不上就是“需复核”。
 - 长论文分段看，跨段联系靠另一轮比较，可能漏。
-- 中转站换了模型而照写名字，只能靠重考看出来。
+- 中转站换了模型而照写名字，程序看不出来。
+- 没有拿真实的旧资料库试过升级到 3.00。
 - 更新每次多占一份资料的地方，要人自己清。
-- Agent 侧：没有给人看的页面；工作记录按字面找。
+- Agent 侧：工作记录没有给人看的页面，按字面找；核对一句话只比字面，「Table 2」单独占一行、标题写在下一行的表题读不到。
+- 比较项的条件核对认不出：条件只写在正文里，表没有编号，卡片和表题叫法不同。没有标记的，重要的数字照样对照原文。
 
 ## 附录 A　数据来源和许可
 
 | 内容 | 来源 |
 |---|---|
-| 模型价格 | OpenRouter、models.dev、LiteLLM 的公开目录 |
-| 汇率 | 欧洲央行 |
-| 书目和元数据 | arXiv、Crossref 的公开接口；Web of Science 要自己的凭据。列在「设置 → 外部数据来源」 |
+| 书目和元数据 | Crossref、OpenAlex、arXiv 的公开接口 |
 | PDF 渲染和取字 | PDFium、pypdfium2（BSD-3-Clause / Apache-2.0） |
 | 文档转换 | markitdown、Marker（可选，另装）、自己写的 PDFium 版面代码 |
 | 界面里的 PDF 预览 | PDF.js（Apache-2.0） |
@@ -890,10 +939,12 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 | 01–09、数据分析、逻辑分析 | `01_DOCUMENT_INGEST` … `09_HUMAN_FINAL`、`E2_DATA_REVIEW`、`E2_LOGIC_REVIEW` | `documents/workflow/contracts.py` |
 | 原始转换文档、清洗文档 | RawMD、CleanMD | `document_convert_convert.py`、`document_clean_clean.py` |
 | 段 / 片段 | chunk / excerpt（`evidence_id`） | `documents/processing` / `research/workspace/evidence.py` |
+| 卡片条目、卡片版本 | entry、card version | `documents/card_distillation/entries.py`、`documents/library/card_versions.py` |
+| 取舍 | entry note | `research/workspace/entry_notes.py` |
 | 知识草稿 | feedback | `research/knowledge_feedback` |
 | 接入 | developer client | `developer_api.py` |
 | 工作、工作记录 | work、work_record | `work_memory.py` |
 | 连接 | connection | `connections.py` |
 | 存储位置 | location | `platform/folders/storage.py` |
 | 可信程度 | `verified`、`anchor_uncertain`、`flagged`、`unknown` | `card_review/grading.py` |
-| 流程映射、测试 | workflow mapping、workflow exam | `desktop/settings`、`memorive/exams` |
+| 流程映射 | workflow mapping | `desktop/settings` |
