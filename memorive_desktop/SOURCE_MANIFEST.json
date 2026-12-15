@@ -307,18 +307,18 @@
     },
     {
       "path": "product/desktop/assets/illustrations/memorive-symbol.png",
-      "sha256": "e14b5bae634c8152c438d29ca59afe00a20e4cc3dfb403c462000a7152a5e9d0",
-      "bytes": 9994
+      "sha256": "85fd9b9edb8be54547a7b99723ab07f6116fcef3d7048a4b68e9708d85438874",
+      "bytes": 6449
     },
     {
       "path": "product/desktop/assets/illustrations/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7",
-      "bytes": 1137
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde",
+      "bytes": 775
     },
     {
       "path": "product/desktop/assets/illustrations/memorive.ico",
-      "sha256": "5af8fe1bf7c87c7194886427230437555d7ebe577bc3a34ec39e557f8b61a245",
-      "bytes": 27674
+      "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041",
+      "bytes": 11026
     },
     {
       "path": "product/desktop/assets/illustrations/neutral.svg",
@@ -1232,8 +1232,8 @@
     },
     {
       "path": "product/desktop/help/site/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7",
-      "bytes": 1137
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde",
+      "bytes": 775
     },
     {
       "path": "product/desktop/help/zh-CN/design.md",

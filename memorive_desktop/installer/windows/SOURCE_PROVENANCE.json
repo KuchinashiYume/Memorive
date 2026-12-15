@@ -14,7 +14,7 @@
     {
       "path": "install.html",
       "baseline_sha256": "deda0c5920f546496a190e1b9bb970ca3f56782b2fe356668e5ef87ac8e3f9f9",
-      "candidate_sha256": "36816b9301424ab1fe62ae0979925f3dfddfc907477f59e0b7fda8f61a8441a6"
+      "candidate_sha256": "d38852ea0e1b781ea5ce8811810908ef39693ff784e521af2edcc5fa65ce3000"
     },
     {
       "path": "install_bridge.js",
@@ -39,7 +39,7 @@
     {
       "path": "uninstall.html",
       "baseline_sha256": "3c8a97ed7a8b6d1c5ddefd98d6ff67459dedb90a8d41d144eaa7bedb2e6baa4f",
-      "candidate_sha256": "35b8aa8c881d08afda5d8fa27db94ab5f427d3101cdd215b9021240e2ae19bf0"
+      "candidate_sha256": "4cca0bf0d44c8b15a1fa6d45c7583c1442747f3efaec39d6867c89a196ba3dad"
     },
     {
       "path": "uninstall_bridge.js",
