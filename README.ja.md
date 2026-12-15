@@ -1,4 +1,4 @@
-# Memorive
+<h1><img src="docs/images/readme/memorive-logo.svg" alt="Memorive" width="320"></h1>
 
 出典を確かめ、前の作業を引き継げるローカルの研究作業台。
 

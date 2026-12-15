@@ -1,6 +1,6 @@
 # Memorive 设计文档
 
-v3.00〔待定：要不要写“预览版”〕 · 2026 年 12 月
+v3.00 · 2026 年 12 月
 
 写给要读懂、改动或评审这套代码的人。怎么用，看使用指南；改哪个文件、跑哪些测试，看随源码的 [DEVELOPING.md](https://github.com/KuchinashiYume/Memorive/blob/main/memorive_desktop/DEVELOPING.md)。路径从 `memorive_desktop/` 算起，`memorive/` 指 `source/memorive/`。
 

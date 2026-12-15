@@ -1,4 +1,4 @@
-# Memorive
+<h1><img src="docs/images/readme/memorive-logo.svg" alt="Memorive" width="320"></h1>
 
 可查证、可接续的本地研究工作台。
 
@@ -6,7 +6,7 @@
 
 ### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
 
-v3.00〔待定：要不要写“预览版”；文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+v3.00〔待定：文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 宣传片：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用指南视频：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -64,7 +64,9 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 ## 3 快速开始
 
-〔待定：图 5 原来是首页，首页已经拿掉，等重新拍图时换成研究问答的界面〕
+![图 5　Memorive 的研究问答](docs/images/readme/zh-CN/chat.jpg)
+
+*图 5　Memorive 的研究问答：左边是项目和对话，右边是带引用的回答。图中的文章是为演示编写的虚构文章。*
 
 ### 3.1 下载
 

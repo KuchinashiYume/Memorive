@@ -1,4 +1,4 @@
-# Memorive
+<h1><img src="docs/images/readme/memorive-logo.svg" alt="Memorive" width="320"></h1>
 
 A local research workspace where you can verify findings and pick up where you left off.
 

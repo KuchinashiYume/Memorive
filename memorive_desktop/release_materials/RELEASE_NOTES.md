@@ -1,6 +1,6 @@
-# Memorive v3.00 preview
+# Memorive v3.00
 
-[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) 〔待定：预览版的标签名和文件名，打包后补〕
+[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) 〔待定：重新打包后核对文件名〕
 
 ## What's new in v3.00 preview
 
@@ -58,7 +58,7 @@ v2.10 was not released on its own. Its changes come with v3.00 preview.
 - There is no new version of the test console.
 - The installer has no code signature. Windows may show a prompt.
 
-## v3.00〔待定：要不要写“预览版”〕新内容
+## v3.00 新内容
 
 v3.00 让 Agent 用上你在 Memorive 里的资料。Claude Code、Codex 这样的 Agent 接上以后，能在你的研究项目里找到论文，读它卡片里的一条（一个关键数字、一条局限、一组对比），回到原文核对，答案里的页码点开就是原文那一段；也能替你把论文做成卡片。桌面上能一次处理多篇论文，能在卡片旁边写取舍，每篇论文的旧卡片都留着。
 
@@ -120,7 +120,7 @@ v2.10 没有单独发布，它的改动随 v3.00 一起来。
 
 ### 升级前请看
 
-- **在用向量检索的，升级后要另外装向量组件。** 安装包不再带它，体积从约 160 MB 降到约 95 MB。在下面下载 `Memorive-3.00-vectors.zip`〔待定：最终文件名〕（约 36 MB），解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启就生效。没装时，新处理的论文按文字检索；已经算好的向量和选好的模型都留着。不用向量检索的，不用装。
+- **在用向量检索的，升级后要另外装向量组件。** 安装包不再带它，体积从约 160 MB 降到约 95 MB。在下面下载 `Memorive-3.00-vectors.zip`（约 36 MB），解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启就生效。没装时，新处理的论文按文字检索；已经算好的向量和选好的模型都留着。不用向量检索的，不用装。
 - 直接用 v3.00 覆盖安装 v2.01，不用先卸载。它照用原来的资料目录，在里面添这些东西：
   - **登记卡片版本。** 第一次正常启动时，Memorive 在后台把已有的卡登记成版本，只做一次，不调用模型。v3.00 以前做的卡不和别的卡对应，条目编号都是新的。放在没连上的存储位置里的卡，等你重新连上那个位置、刷新「资料库」时再登记。
   - **项目照旧用它收的那张卡。** 同一篇论文有了更新的卡，也不会换掉。
@@ -198,17 +198,20 @@ v2.10は単独では公開していない。その変更はv3.00 プレビュー
 
 ## Downloads
 
+〔待定：文件名和大小等重新打包后核〕
+
 | File | Use |
 | --- | --- |
-| `Memorive-Setup-3.00-x64.exe` (about 〔待定〕 MB) | Installer, recommended |
-| `Memorive-Portable-3.00-x64.zip` (about 〔待定〕 MB) | Portable package. Extract the whole folder, then run it |
+| `Memorive-Setup-3.00-x64.exe` (about 95 MB) | Installer, recommended |
+| `Memorive-Portable-3.00-x64.zip` (about 93 MB) | Portable package. Extract the whole folder, then run it |
+| `Memorive-3.00-vectors.zip` (about 36 MB) | Optional, for vector search only. Extract it into the folder of `Memorive.exe`, so that `Memorive-vectors` stands beside `Memorive.exe`, and restart. It must be of the same version as Memorive |
 | `Memorive-3.00-Documentation.zip` | User Guide and design document in Simplified Chinese, English, and Japanese, as PDF, Markdown, and web pages |
 | `Memorive-3.00-Expression-Pack.zip` | The author's expression pack, optional. Unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder |
-| `Memorive-Obsidian-Companion-〔待定〕.zip`, `Memorive-Zotero-Companion-〔待定〕.xpi` | Obsidian and Zotero plugins 〔待定：版本〕. Install them from **Connections & sync** |
+| `Memorive-Obsidian-Companion-2.1.0.zip`, `Memorive-Zotero-Companion-2.1.0.xpi` | Obsidian and Zotero plugins 2.1.0. Install them from **Connections & sync** |
 | `Memorive-Research-Skill-3.00.zip` | The memo-research Skill on its own. Memorive already includes it |
 | `Memorive-3.00-desktop-source.zip` | Desktop source code, including the research Skill. Third-party dependency source is the same as in v1.02: [Memorive-1.02-third-party-sources.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) |
-| `Memorive-PDF-3.00-x64.zip` (about 〔待定〕 MB) | Optional. See Memorive-PDF below |
-| `Memorive-PDF-3.00-source.zip` (about 〔待定〕 MB) | Source code of Memorive-PDF |
+| `Memorive-PDF-3.00-x64.zip` (about 91 MB) | Optional. See Memorive-PDF below |
+| `Memorive-PDF-3.00-source.zip` (about 194 MB) | Source code of Memorive-PDF |
 | `SHA256SUMS.txt` | Checksums. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.00-x64.exe` and compare the result with this file |
 
 ## Memorive-PDF (optional)
