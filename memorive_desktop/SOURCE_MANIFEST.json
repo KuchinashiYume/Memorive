@@ -22,8 +22,8 @@
     },
     {
       "path": "integrations/README.md",
-      "sha256": "4029ec061cb32d4af3b9206a945bf47bccefe59ab488efe051ffacc1f881dd25",
-      "bytes": 4755
+      "sha256": "5a5c1a67b3a850d987e8bc7038b3ddfbfe0b6b1bfbed9ccc448a717a9f9b95b3",
+      "bytes": 5380
     },
     {
       "path": "integrations/developer/MEMORIVE_AGENT.md",
@@ -1237,8 +1237,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/design.md",
-      "sha256": "ddb21f57b983175288d302c30f301f1ea906be74fd95d24f0c0afde47c955205",
-      "bytes": 87563
+      "sha256": "b605503d4f475db5528bffddb34e4a3ad0b1e61deafad41d072fef417cba0c12",
+      "bytes": 98377
     },
     {
       "path": "product/desktop/help/zh-CN/design.pdf",
@@ -1572,8 +1572,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "ce663e6120787d65f654b038331c71b30487c56a6fbdf2a96514ee167ff7aec0",
-      "bytes": 105227
+      "sha256": "356ba14b23419d3277d2dd609697559994c0c400ac011149bd61e90a3c995a42",
+      "bytes": 118509
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
