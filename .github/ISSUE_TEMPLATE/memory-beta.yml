@@ -14,7 +14,7 @@ body:
     id: version
     attributes:
       label: "Memorive version · 版本 · バージョン"
-      placeholder: "v2.01"
+      placeholder: "v3.00"
     validations:
       required: true
 

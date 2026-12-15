@@ -1181,8 +1181,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/release_identity_binding.json",
-      "sha256": "9f14de34414861cdd27ed38c0466d832be50573d5e2c9d721c335e38b7f4fa9b",
-      "bytes": 1358
+      "sha256": "428be88807947d0e32d4da2e3f4bbdccc9e3f3b90313095d2cdf041c9801699c",
+      "bytes": 1364
     },
     {
       "path": "memorive_desktop/product/desktop/update_maintenance.py",
@@ -1191,8 +1191,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/update_release.json",
-      "sha256": "7395980133386fcb1325bd408970837046f6f8f7b55150e061e8d05e0ad687c2",
-      "bytes": 469
+      "sha256": "551192e112aecdcbb42bf0c736ab9f9c68e9311c8e7afd5fddc1f7fc543c7cc5",
+      "bytes": 2421
     },
     {
       "path": "memorive_desktop/product/desktop/update_service.py",
@@ -2351,18 +2351,18 @@
     },
     {
       "path": "SOURCE_VERSION.json",
-      "sha256": "492692b07a9f5b5cc01bd219ee601d737624c499dd8c3519b1aa059a0789c9c0",
-      "bytes": 682
+      "sha256": "6d5f6d4ba4c3fb56becdb3e7990aeec0e85c795ee3d33e18e037959db70ed96e",
+      "bytes": 870
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "5cc84cbb958a1609794663599eec09f1f6d3f9b86273d365f9a2b3d2a32e61f1",
+      "sha256": "24566984a3ba78fa8dd156c132807c45ddff68db0d4d6ee89160713668237d4c",
       "bytes": 69659
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "d75e482fa6e273f90c50561bdc4e0a493677c4b2777bfe1d47bd48c0597ab2bc",
-      "bytes": 273807
+      "sha256": "837db98fdf049c2dac78fa3b661a551cb7d2a642ddb0c0fc092f5dc678e06878",
+      "bytes": 273820
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -10636,7 +10636,7 @@
     },
     {
       "path": ".github/ISSUE_TEMPLATE/memory-beta.yml",
-      "sha256": "dafcb45c45aeef87523c18b8fcae7ad75dfabb928a3edc7aaaa06d89eff1a08d",
+      "sha256": "fd40ba8f019db1b40fcc86450c0fb63cc41d8aa8b41e17c008da21970e291abc",
       "bytes": 4499
     },
     {
