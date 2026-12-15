@@ -108,3 +108,14 @@ def test_with_no_material_an_ordinary_answer_is_refused(ask):
 ])
 def test_sentences_with_values_are_left_out(text, question, kept, left_out):
     assert no_material.without_values(text, question) == (kept, left_out)
+
+
+@pytest.mark.parametrize("language", ["zh-CN", "en-US", "ja-JP"])
+def test_the_answer_sends_the_reader_only_to_what_the_window_has(language):
+    """Adding papers always; the whole project's search only when this conversation leaves it out."""
+    said = {scope: no_material.answer({"missing": "", "background": ""}, {"include_project": scope}, language)[1]["main_text"]
+            for scope in (True, False)}
+    for text in said.values():
+        assert not any(gone in text for gone in ("文献发现", "literature discovery", "文献探索"))
+    switch = {"zh-CN": "检索整个项目", "en-US": "searching the whole project", "ja-JP": "プロジェクト全体の検索"}[language]
+    assert switch in said[False] and switch not in said[True]
