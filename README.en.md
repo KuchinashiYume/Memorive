@@ -4,21 +4,25 @@ A local research workspace where you can verify findings and pick up where you l
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe)
+### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
 
-v2.01 · Windows 10 22H2 / Windows 11 · x64 · About 160 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
+v3.00〔待定：文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · About 95 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
 
 Promotional video: [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　User Guide video: [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
-## Before Upgrading to v2.00
+## Before Upgrading
 
-**v1.03 and other earlier versions cannot read a data folder upgraded to v2.00.** Upgrades from v1.03 and other earlier versions were not tested for v2.00. For this upgrade, we recommend downloading the new version again. Before upgrading, save a complete backup of your data folder separately. To keep using an earlier version, restore that backup to a separate data folder. Manually migrate any data added or changed after upgrading in a format the earlier version supports.
+**If you upgrade from v2.01 and use vector search, install the vector component separately afterward.** The installer no longer includes it. See [3.1](#31-download) for the download and how to install it. Without it, newly processed papers are searched by text. Vectors already computed and the models you chose are kept.
+
+To upgrade, run the new installer. You do not need to uninstall first. Before upgrading, exit Memorive and make a copy of the whole data folder.
+
+**v1.03 and other earlier versions cannot read a data folder upgraded to v2.00 or later.** Upgrading from them has not been tested either, so we recommend a fresh installation of the new version. To keep using an earlier version, restore your backup to a separate data folder.
 
 ## Summary
 
 Memorive is a local research workspace. Organize and compare material in a project, open citations to check the source, and save confirmed conclusions for the next study. When you import papers, web pages, and AI conversations, Memorive keeps the originals. AI prepares paper cards and conversation briefs, and analysis reports when you want them. Cards and analyses show the pages and passages they come from. Open a citation in an answer to check the original. Conclusions you confirm go into the knowledge base and are used alongside the originals in later searches and questions.
 
-**Project work memory (beta).** With access, Agents such as Claude Code and Codex can read a project's progress, conventions, and open issues to continue earlier work. When a record cites a source, you can check the corresponding evidence.
+**For Agents.** Once connected, Agents such as Claude Code and Codex can find papers in your material, read one entry of a card, and check it in the original. Click a page number in the answer to open that passage. They can also turn papers into cards for you. With permission, they read and write a project's progress, conventions, and open issues to continue earlier work (beta).
 
 Materials and settings stay on your computer. Projects, conversations, and knowledge are ordinary files you can open directly in the data folder. Use a cloud API, a command-line tool you are signed in to on this computer, or a local model. When a step uses a cloud model, it sends the relevant material to that provider.
 
@@ -40,9 +44,9 @@ An item goes through four steps from import to usable knowledge: Read, Organize,
 
 *Figure 2　The processing flow. Confirmed knowledge goes back into retrieval for future questions.*
 
-**Read.** Import materials into **Inbox**. Preview them, then choose when to process them. You can also add a PDF, image, Word document, Markdown, or TXT file directly in Research Chat and ask about it. Select **Add to library** to keep it, and it gets a card like a paper from Inbox. In **Sessions**, organize local Codex and Claude Code histories together with web conversations recorded by the browser extension. Refine them into key points, decisions, and tasks.
+**Read.** Import materials into **Inbox**. Preview them, then choose when to process them. You can also add a PDF, image, Word document, Markdown, or TXT file directly in Research Chat and ask about it. Select **Add to library** to keep it, and it gets a card like a paper from Inbox. You can select several papers from Zotero, Obsidian, or a folder and process them together. In **Sessions**, organize local Codex and Claude Code histories together with web conversations recorded by the browser extension. Refine them into key points, decisions, and tasks.
 
-**Organize.** Processing produces two full-text Markdown files, one converted and one cleaned, and a paper card. With analysis turned on in Settings, there is also an analysis report. New installs do not analyze by default; upgrades keep their earlier setting. For a paper with the card only, once 07 is on, **Ask an analysis** in the Library puts one question to that card and adds an analysis you review on its own. The card records subjects, methods, key numbers, results, and limitations. The report interprets the findings from the card. Compare both with the original in the Library. Processing has nine steps. If one fails, retry from that step. Current Tasks, Inbox, and Library mark papers with no analysis or a skipped review. Missing files are marked in Current Tasks and Library, and a failed delivery in Current Tasks.
+**Organize.** Processing produces two full-text Markdown files, one converted and one cleaned, and a paper card. With analysis turned on in Settings, there is also an analysis report. New installs do not analyze by default; upgrades keep their earlier setting. For a paper with the card only, once 07 is on, **Ask an analysis** in the Library puts one question to that card and adds an analysis you review on its own. The card records subjects, methods, key numbers, results, and limitations, and every entry opens its place in the original. You can write your own notes beside it, and earlier cards are kept when a paper is carded again. The report interprets the findings from the card. Processing has nine steps. If one fails, retry from that step. Current Tasks, Inbox, and Library mark papers with no analysis or a skipped review. Missing files are marked in Current Tasks and Library, and a failed delivery in Current Tasks.
 
 **Verify.** Select several papers in one conversation to compare methods, sample conditions, results, and limitations. A new conversation searches the whole project by default. You can limit it to material added to this conversation. Click a citation in an answer to open its passage and see the page or line number. Check the numbers and conclusions against the text (Figure 3).
 
@@ -50,7 +54,7 @@ An item goes through four steps from import to usable knowledge: Read, Organize,
 
 *Figure 3　Open a citation to see where it came from. The paper in the figure is fictional and was created for the demonstration.*
 
-**Keep.** Research Chat suggests conclusions to save. Check the claim, scope, and citations, then confirm it for the knowledge base. Later questions can use that background (Figure 4). Review progress with research records, conversation briefs, and daily, weekly, and monthly reports.
+**Keep.** Research Chat suggests conclusions to save. Check the claim, scope, and citations, then confirm it for the knowledge base. Later questions can use that background (Figure 4). When you confirm, reject, or retract it, you can write a reason to look up later. Review progress with research records, conversation briefs, and daily, weekly, and monthly reports.
 
 ![Figure 4　A confirmed conclusion goes into the knowledge base and supports a later answer](docs/images/readme/en-US/knowledge.jpg)
 
@@ -60,9 +64,7 @@ Memorive saves originals, versions, and generated results separately. Search to 
 
 ## 3 Quick Start
 
-![Figure 5　The Memorive home page](docs/images/readme/en-US/home.jpg)
-
-*Figure 5　The Memorive home page. The papers in the figure are fictional and were created for the demonstration.*
+〔待定：图 5 换成研究问答的英文截图，等重新出图〕
 
 ### 3.1 Download
 
@@ -70,25 +72,26 @@ For your first installation, download the installer. Pick other files as needed.
 
 | Purpose | Download |
 | --- | --- |
-| Install Memorive (recommended) | [Memorive-Setup-2.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Setup-2.01-x64.exe) |
-| Run without installing | [Full portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Portable-2.01-x64.zip). Extract the whole folder, then run the app. |
-| Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Documentation.zip) |
+| Install Memorive (recommended) | [Memorive-Setup-3.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) |
+| Run without installing | [Full portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip). Extract the whole folder, then run the app. |
+| Vector component (optional) | [Memorive-3.00-vectors.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-vectors.zip), about 36 MB. Needed only for vector search. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. It must be the same version as Memorive |
+| Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) |
 | Promotional video | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html) (one file. Open it in a browser to play.) |
 | User Guide video | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
+| Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
 | Browser extension | Included with Memorive. Connect the browser in **Settings** → **Conversation Refinement** → **Web recording**. |
-| Obsidian / Zotero plugins (2.0.0) | [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Obsidian-Companion-2.0.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Zotero-Companion-2.0.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
-| Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-Research-Skill-2.01.zip) |
-| Papers in old fonts (optional) | Memorive-PDF, on the [v2.01 Release page](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01). A few papers set in old fonts, and some damaged PDFs, need it to be read in full. Ordinary papers do not. Licensed under AGPL-3.0 |
-| Source code | [v2.01 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/Memorive-2.01-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
-| Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v2.01/SHA256SUMS.txt) |
+| Obsidian / Zotero plugins (2.1.0) | Included with Memorive. Install them in **Settings** → **Research Chat** → **Where papers come from**. Separate downloads: [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Obsidian-Companion-2.1.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Zotero-Companion-2.1.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
+| Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Research-Skill-3.00.zip) |
+| Papers in old fonts (optional) | Memorive-PDF, on the [v3.00 Release page](https://github.com/KuchinashiYume/Memorive/releases/tag/v3.00). A few papers set in old fonts, and some damaged PDFs, need it to be read in full. Ordinary papers do not. Licensed under AGPL-3.0 |
+| Source code | [v3.00 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
+| Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) |
 
 Find older versions on the [Releases page](https://github.com/KuchinashiYume/Memorive/releases). GitHub's automatic Source code archives contain only source. To install, use the installer in the table.
 
 ### 3.2 Install
 
 1. You need Windows 10 22H2 or later, or Windows 11 (x64).
-2. Run the installer. It has no Windows code signature, so you may see a security prompt. To verify the file, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-2.01-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
+2. Run the installer. It has no Windows code signature, so you may see a security prompt. To verify the file, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.00-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
 3. The installer's **System check** lists missing components (.NET Framework 4.8, WebView2 Runtime, and Visual C++ v14 x64). Follow the prompts to install them. Python is included.
 4. Choose a folder for the program and data, or choose separate folders. After the first start, check where your data is stored under **Settings** → **Documents & External Viewing**.
 
@@ -104,7 +107,7 @@ Each step can use a different model. For example, choose an image-capable model 
 
 ### 3.4 First Run
 
-1. In **Workflow Model Mapping**, choose models for writing and review. Embeddings are optional and off by default. Without them, Memorive still processes papers and searches the text. Analysis is off by default too, so processing makes the card only. For an analysis report, select 07, turn it on, and choose a model.
+1. In **Workflow Model Mapping**, choose models for writing and review. Embeddings are optional and off by default. Without them, Memorive still processes papers and searches the text. To use them, install the vector component first (3.1). Analysis is off by default too, so processing makes the card only. For an analysis report, select 07, turn it on, and choose a model.
 2. Drag a familiar paper into **Inbox**. Check its progress in **Current Tasks**.
 3. In **Library**, compare the Card with the original, and the Analysis report too when there is one. For a paper with the card only, turn 07 on and write a question in **Ask an analysis** to add an analysis.
 4. Start a research conversation and add papers. Ask a specific question, such as "Compare these two papers' methods, sample conditions, and main limitations. Cite the source for each point."
@@ -114,27 +117,27 @@ For the full illustrated guide, open **Settings** → **About & version** → **
 
 ## 4 Models, Data, and Extensions
 
-**Models.** Memorive supports official APIs, OpenAI-compatible endpoints, API relays, locally signed-in command-line tools, and local services such as Ollama. Assign separate models to embedding, Card generation, Analysis, review, and periodic reports. **Model Rankings** shows public data from Epoch AI and LMArena, along with prices and update times. Narrow your choices there, then try them on your materials.
+**Models.** Memorive supports official APIs, OpenAI-compatible endpoints, API relays, locally signed-in command-line tools, and local services such as Ollama. Assign separate models to embedding, Card generation, Analysis, review, and periodic reports.
 
-**Data and costs.** Materials and settings are stored locally. Cloud models, web reading, and external searches send the relevant material to the service you choose. Use a local model for sensitive material. API keys are stored in Windows Credential Manager and excluded from settings files. Check screenshots, logs, and exports before sharing them. The usage page groups requests, tokens, and costs by time and model. Costs are actual, estimated, or unknown. Use the provider's bill for the amount you paid.
+**Data and costs.** Materials and settings are stored locally. Cloud models, web reading, and external searches send the relevant material to the service you choose. Use a local model for sensitive material. API keys are stored in Windows Credential Manager and excluded from settings files. Check screenshots, logs, and exports before sharing them. Memorive does not show costs. See your provider's bill for what you spent.
 
 **Extensions.**
 
 - **Browser extension.** Record the conversation you are viewing on AI sites such as ChatGPT, Claude, Gemini, DeepSeek, and Kimi, then import it into **Sessions**. Supports Edge, Chrome, and Brave.
-- **Obsidian and Zotero plugins.** Connect notes and bibliography items. Search, ask questions, and write the results back to notes.
+- **Obsidian and Zotero plugins.** Connect notes and bibliography items. Search, ask questions, check the numbers in a sentence of an answer, and write the results back to notes.
 - **memo-research Skill.** Let Agent tools such as Codex and Claude Code read papers for you. Return results to Research Chat or use the Skill on its own.
-- **Let an Agent look up your material.** After you grant access in Settings, Codex and Claude Code can search the projects you choose, read original passages, and report page or line numbers. You can turn off access at any time.
+- **Let an Agent use your material.** Turn on the switch in **Settings** → **Agent Access**. It works with the command-line and desktop versions of Agents such as Codex, Claude Code, and Claude Desktop. They can search papers, read cards and originals, check the numbers in a sentence, and hand back cards they made for you to adopt. By default, a newly connected Agent can read every project, import papers, and make cards with the models you set, which calls those models. To let it only read, set its permission to **Read only** in Advanced Configuration. Highlights, comments, and notes you write in Zotero are not given by default. You can turn the switch off at any time.
 - **Expression packs.** The interface and desktop assistant get their expressions from packs. Ciallo, a set of kaomoji, is built in. The author provides another pack for optional download (3.1). You can also make one using the instructions.
 
 ## 5 Limitations
 
 Memorive's biggest limitation is that it has had far too little real-world testing. There are many features, and people use them with different materials and workflows. One author can test only so many cases. Send problems or suggestions to [kuchinashiyume01@Gmail.com](mailto:kuchinashiyume01@Gmail.com) or [GitHub Issues](https://github.com/KuchinashiYume/Memorive/issues).
 
-Memorive is currently Windows-only. OCR results, model answers, and citations can all be wrong. Open citations and check the original. The browser extension records only content displayed on the page, so scroll while recording long conversations. The installer has no code signature.
+Memorive is currently Windows-only. OCR results, model answers, and citations can all be wrong. Open citations and check the original. The browser extension records only content displayed on the page, so scroll while recording long conversations. The installer has no code signature. Upgrading to v3.00 has not been tried with a real older library.
 
 ## 6 Related Work and Acknowledgments
 
-Memorive's document parsing draws on Datalab's [Marker](https://github.com/datalab-to/marker), especially how it splits documents and preserves tables and layout. Thank you to its authors and contributors. You can also select Marker for local parsing. Set up its runtime and model weights separately and follow their respective licenses. **Model Rankings** data comes from [Epoch AI](https://epoch.ai) and [LMArena](https://lmarena.ai). For all projects used or consulted and their websites, see **About** → **Acknowledgments** on the help site.
+Memorive's document parsing draws on Datalab's [Marker](https://github.com/datalab-to/marker), especially how it splits documents and preserves tables and layout. Thank you to its authors and contributors. You can also select Marker for local parsing. Set up its runtime and model weights separately and follow their respective licenses. For all projects used or consulted and their websites, see **About** → **Acknowledgments** on the help site.
 
 ## 7 Development and Changes
 
@@ -154,7 +157,8 @@ Send usage questions, bug reports, and feature requests to [GitHub Issues](https
 
 ## Version History
 
-- **v2.01**: Fixed the two known issues of v2.00, removed the Chinese text left in the English and Japanese interface, improved Analysis, and added a settings entry for connecting a research project to a folder of your own. It uses a v2.00 data folder as it is.
+- **v3.00**: Agents can read each entry of a card, open the original, check a sentence, make cards, and hand cards back. One switch in Settings connects an Agent, desktop versions included. The Library opens on the card, where you can write notes and switch back to earlier cards. Several papers can be processed at once. New installations make cards only. The vector component is now a separate download, and the installer is 40% smaller. Home, Model Rankings, research opportunities, and cost displays are gone.
+- **[v2.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)**: Fixed the two known issues of v2.00, removed the Chinese text left in the English and Japanese interface, improved Analysis, and added a settings entry for connecting a research project to a folder of your own. It uses a v2.00 data folder as it is.
 - **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**: Data is now stored as ordinary files in the data folder. Obsidian and Zotero plugins and conversation refinement were rebuilt. The browser extension now records conversations. Added expression packs, storage on other drives, and the ability for an Agent to continue earlier work (beta). Model Rankings uses Epoch AI and LMArena. The project now uses the MIT License. Back up your materials and settings before upgrading.
 - **[v1.03](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.03)**: Added the memo-research Skill. Add papers an Agent has read directly to Research Chat or hand off the current question to an Agent. The test console supports Simplified Chinese, English, and Japanese, with a review and results page and a shareable summary.
 - **[v1.02.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v1.02.01)**: Fixed settings saves and version detection.

@@ -2,59 +2,85 @@
 
 [Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) 〔待定：重新打包后核对文件名〕
 
-## What's new in v3.00 preview
+## What's new in v3.00
 
-In v3.00 preview, an Agent is the main way to read your papers. An Agent such as Claude Code or Codex finds a paper in your research project, reads one entry of its card (a key number, a limitation, a comparison), and reads it back in the paper. Memorive ships a one-page guide that tells the Agent how. You only ask the Agent. It ends its answer with the paper's title, the page, and the original's words, which you can search for in the paper's own file.
+v3.00 lets Agents use the material you keep in Memorive. Once connected, an Agent such as Claude Code or Codex can find a paper in your research project, read one entry of its card (a key number, a limitation, a comparison), and check it in the original. Click a page number in its answer to open that passage. It can also make cards of your papers for you. On the desktop, you can process several papers at once and write notes beside a card, and the earlier cards of each paper are kept.
+
+If you upgrade from v2.01 and use vector search, read the first item of **Before Upgrading** first.
 
 ### Main Changes
 
-- **Agent Access in Settings.** Settings has a new section, **Agent Access**. Each Agent found has a switch. Turned on, the Agent reads every project, Memorive adds itself to the Agent's MCP servers, and the research Skill is installed for it. Access is no longer given per project, and the project menu no longer has **Agent access**. **Hand to an Agent** goes to the Agents connected; with several, choose one from its menu. Advanced Configuration sets each Agent's permission, and Developer Mode shows every access entry as JSON. In the list of Agents, Cursor is now Grok Build and Gemini CLI is replaced by Antigravity. **Research Chat & Connections** in Settings is now **Research Chat**.
-- **A one-page guide for Agents.** The guide is `MEMORIVE_AGENT.md`, in `integrations\developer` of the program folder, beside `Memorive.exe`. Connect the Agent in **Settings** → **Agent Access** (User Guide 8.2): click **Find agents** and turn on the Agent's switch, or tell the Agent "Connect yourself to Memorive". Then hand the guide to the Agent, for example: "Follow MEMORIVE_AGENT.md and tell me under what condition the 5.71% in Table 3 was measured." A connected Agent also finds the guide by itself: `memo_capabilities` names it. The guide gives the order of the tools (`memo_paper_search`, `memo_card_entries`, `memo_read_card_entry`, `memo_read_entry_evidence`), how to tell a result read back in the paper from one read only in the card, and what each error code means. It grants no access and holds no keys. The developer API is now 1.1.0, and the tools of 1.0.0 still work.
+#### Agents
 
-- **Reading cards layer by layer is the Agent's work.** Research Chat has no view that steps from a paper to its entries and to their places. The Agent finds the paper and the entry and checks it in the paper.
+- **Agent Access in Settings.** Each Agent found has a row with a switch. Turn it on to connect: Memorive adds itself to the Agent's MCP servers and installs the research Skill for it. Command-line and desktop versions are both found, including Codex in the ChatGPT desktop app, the Claude desktop app, and DeepSeek Harness Desktop. The dot tells what the Agent has actually seen: waiting for it to be reopened, no material in the project yet, or evidence read. You can also tell the Agent "Connect yourself to Memorive". Access is no longer set up per project.
+- **A newly connected Agent can make cards.** It reads every project, imports papers, and makes cards and analyses with the models you have set. This calls those models. To let it only read, go to **Settings** → **Agent Access**, switch to **Advanced Configuration**, open its row, and choose **Read only** under **Permissions**. Existing entries keep their permissions.
+- **Open the original from an answer.** The Agent finds the paper, reads the card entry, checks it in the original, and then gives the title, page, and original words. The page number is a link. On this computer, it opens that passage in Memorive, even when the window is closed.
+- **Check a sentence.** Give it a sentence, and it looks up each number in the paper's tables and says whether it matches, or belongs to another table's condition. It compares numbers and words only.
+- **Ask an Agent to make cards.** It imports PDFs and submits them for processing with the models you set in **Workflow Model Mapping**. If none is set, the Agent can ask whether to use the Codex signed in on this computer. A job whose reply was lost can be found by its request number and is not submitted twice.
+- **An Agent can hand back a card it made.** Every entry must carry the paper's own words. Memorive looks for each quote in the original and takes the card in as a version only when it finds them. That card is unchecked. It counts after you open it in the Library and click **Adopt as the current card**.
+- **Ask why.** You can write a reason when you confirm, reject, or retract a knowledge entry. Agents can later read the reason and your decision.
+- **Search preferences for each project.** Each project can set how many papers a search returns, how many excerpts of each, which preset it uses, and whether your recent questions count. Changes can be undone.
+- **Answer style.** Agents answer in the style you chose in **Settings** → **User**.
+- **What you write in Zotero is not given to Agents by default.** To give your highlights, comments, and child notes, turn on **Zotero private notes** in the Advanced Configuration of Agent Access.
+- **One guide for Agents.** `MEMORIVE_AGENT.md`, in `integrations\developer` of the program folder, covers how to use the tools, how to read their results, and what each error code means. A connected Agent finds it by itself. The developer API is 1.9.0, and methods from 1.0.0 on still work.
 
-- **Each card is a version of its paper, and its entries keep their ids.** Each card a task delivers becomes a version of the paper (version 1, version 2, …). A key number, a limitation, or a comparison in the card is an entry. A later card that keeps the entry keeps its id. The versions are kept in `library\card_versions` of the data folder. Paper folders and task files stay as they are.
+#### Research Chat and Library
+
+- **The card comes first in the Library.** Open a paper to see its research question, main findings, key numbers with their conditions, and limitations. Every entry opens its place in the original, and a PDF also shows the original page.
+- **Write notes beside the card.** Beside each entry, note whether you will use it and why. Notes are kept per project. When the card is made again, a note follows its entry if the entry is still there.
+- **Card versions.** Each card is a version of its paper, and you can switch back to an earlier one. An entry that is still in a later card keeps its ID, so references an Agent recorded still open.
+- **Stricter card checks.** Every entry of a new card carries a quote from the paper, or the reason it has none. Some comparison items that do not match are flagged for checking, with the other number and where it stands. The numbers from the paper are not changed.
+- **Process several papers at once.** In **Connections & sync**, click **Process several papers**. First preview which papers can be processed, which already have a card, and whose model each step uses, then submit. Up to 200 papers at a time.
+- **Find a paper or an earlier answer.** The box at the top of Research Chat searches the papers in the Library and earlier answers together, without calling a model.
+- **Material refreshes by itself.** When a project's connected folder changes, Memorive looks it over again. Files it cannot read are listed with the reason and **Retry**.
+
+#### Obsidian and Zotero plugins
+
+Both plugins are now 2.1.0:
+
+- Select a sentence of an answer and click **Check the numbers** to see the table and cell of each number.
+- Submit a selected sentence as a knowledge draft with only the sources it cites. The draft leads back to the answer it came from.
 
 ### Removed in This Version
 
-These entries are gone from the interface. The code and existing results remain.
-
-- **Model Rankings** in the left bar, and AI updates on Home.
-- Finding new literature: the **External Data Sources** and **Receive External Literature** sections of Settings, and **Literature Retrieval** in notifications.
-- Research opportunities: their entry in Research Chat and their settings.
-- **Prepare comparison** in the Citations panel of Research Chat.
-- **Recent research interests** in Research Chat settings, and the interest boost and journal and author metrics in Retrieval & Weights.
-- Model exams and their scores in Workflow Model Mapping. Each step keeps **Test model connection**.
-- Message stars.
-- The switches **Restore Last Page at Startup** and **Remember Panel State**. Memorive now always opens on the last page, with panels as you left them.
+- Home. The first start opens Research Chat. Later starts return to the last page, with panels as you left them.
+- Costs and tokens everywhere. The **Billing and usage** panel at the bottom is now empty, and exchange rates are no longer fetched. See your provider's bill for what you spent.
+- **Model Rankings** in the left bar, and AI updates.
+- Finding new literature: **External Data Sources** and **Receive External Literature** in Settings, and **Literature Retrieval** in notifications.
+- Research opportunities and **Prepare comparison**. Results found earlier remain, and the weekly report still lists their divergences.
+- Model exams and scores in Workflow Model Mapping. Each step keeps **Test model connection**.
+- The journal and author metrics in Retrieval & Weights, message stars, the switches **Restore Last Page at Startup** and **Remember Panel State**, and the **Refresh index** button of the materials panel.
 
 **Retrieval & Weights** and **Test Windows Notification** are only in Advanced Configuration. **Allow Console Access** is only in Developer Mode.
 
 ### Changes from v2.10
 
-v2.10 was not released on its own. Its changes come with v3.00 preview.
+v2.10 was not released on its own. Its changes come with v3.00.
 
-- **New installations make cards only.** Analysis (07) is off in a new installation, so processing stops at the card and goes to your review (09). A paper processed this way shows **Base card** in **Current Tasks**, the Inbox and the Library.
-- **Ask an analysis of a card later.** A paper processed without analysis has **Ask an analysis** below **Card** in its details. Write one question in **Ask the card one question**. It runs 06 to 08 as a new task, and each question makes an analysis version with its own Analysis.md, which you confirm on its own.
-- **Keep an attachment in the Library.** Under a file attached in Research Chat, select **Add to library** in the materials panel. It gets a card like a paper from the Inbox and stays in the conversation. Without a model to make the card it shows **No card yet**, and the original can still be read.
-- **The card comes first in the Library.** A paper's card opens in the right panel with its research question, main findings, key numbers with their conditions, and limitations, each with the places in the paper it comes from. The other fields are under **More fields**.
+- **New installations make cards only.** Analysis (07) is off in a new installation, so processing stops at the card and goes to your review (09). A paper processed this way shows **Base card** in **Current Tasks**, the Inbox, and the Library.
+- **Ask an analysis of a card later.** A paper without analysis has **Ask an analysis** below **Card** in its details. Write a question in **Ask the card one question**. It runs 06 to 08 as a new task. Each question makes an analysis version with its own Analysis.md, which you confirm on its own.
+- **Keep a chat attachment in the Library.** Under an attachment in the materials panel on the right, click **Add to library**. It gets a card like a paper from the Inbox and stays in the conversation. Without a model to make the card it shows **No card yet**, and the original can still be read.
 - **Choose which numbers are checked automatically.** In **Workflow Model Mapping**, select D. Under **Automatic checks**, turn off the kinds you do not want and set **Automatic checks per paper at most** (1 to 200).
 
 ### Before Upgrading
 
-- Install v3.00 preview over v2.01 or v2.10, without uninstalling first. It uses the existing data folder and adds to it:
-  - **Card versions are registered.** At the first normal start, Memorive registers the cards you already have as versions, once, in the background, without asking a model. Each card is read from its task's files and checked against its hash. A card made before v3.00 is not matched to any other card, so its entries get new ids. A card in a storage location that is not connected is registered when you refresh the **Library** after connecting the location again.
-  - **Each project keeps the card it holds.** A research project reads the version of the card it took in. A newer card of the same paper does not replace it.
-  - **The entry index is built when an Agent first searches.** A project's index of card entries is built the first time an Agent searches its papers (`memo_paper_search`), and again when the project takes in material or the workspace is rebuilt.
-- From v2.01, analysis (07) stays on and processing works as before. For cards only, turn off 07 in **Workflow Model Mapping**.
+- **If you use vector search, install the vector component after upgrading.** The installer no longer includes it and is now about 95 MB instead of about 160 MB. Download `Memorive-3.00-vectors.zip` (about 36 MB) below. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. Without it, newly processed papers are searched by text. Vectors already computed and the models you chose are kept. If you do not use vector search, you do not need it.
+- Install v3.00 over v2.01, without uninstalling first. It uses the existing data folder and adds to it:
+  - **Card versions are registered.** At the first normal start, Memorive registers the cards you already have as versions, once, in the background, without calling a model. Cards made before v3.00 are not matched to other cards, so all their entries get new IDs. A card in a storage location that is not connected is registered when you connect that location again and refresh the **Library**.
+  - **Each project keeps the card it took in.** A newer card of the same paper does not replace it.
+  - **The entry index is built when an Agent first searches papers.** It is built again when the project takes in material.
+- Analysis (07) stays on, and processing works as before. For cards only, turn off 07 in **Workflow Model Mapping**.
+- If you let Agents read your Zotero annotations and notes, turn that on again in **Agent Access** after upgrading.
 - If you are upgrading from v1.03 or an earlier version, read **Before Upgrading** in the [v2.00 release notes](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00) first. Everything there applies.
-- 〔待定：Obsidian、Zotero 插件和浏览器插件的版本〕
+- The Obsidian and Zotero plugins of this version are 2.1.0. Use them with v3.00. The browser extension has not changed.
+- The help PDFs are no longer installed with the program, and the PDF buttons open the GitHub project page. The web and Markdown versions still come with it.
 
 ### Known Limitations
 
-- The upgrade was tested with a sample v2.10 data folder: one sample paper with two cards, one project, and one Agent, started twice and rebuilt twice. Cards from real libraries have not been tested yet.
-- When a paper's list of card versions cannot be read, `memo_paper_search` marks the paper `card_unavailable` and `memo_card_entries` answers `CARD_VERSION_NOT_FOUND`. How such a paper is given, with `card_version_id` empty, is not settled and may change in the full release.
-- Each `memo_paper_search` first checks whether the project's entry index must be built again. When nothing changed it writes nothing but reads the files again. While the text of a place is in a storage location that is not connected, every search builds the project's index again.
+- Installing over v2.01 was tried only with sample material written for the test, not with a real older library. Before upgrading, exit Memorive and make a copy of the whole data folder.
+- The check of comparison items flags only some errors. Compare important numbers with the original.
+- When a paper's list of card versions cannot be read, `memo_paper_search` marks the paper `card_unavailable` and `memo_card_entries` answers `CARD_VERSION_NOT_FOUND`.
+- While the storage location that holds a passage's original is not connected, every paper search by an Agent builds the project's entry index again and takes longer.
 - There is no new version of the test console.
 - The installer has no code signature. Windows may show a prompt.
 
@@ -140,59 +166,85 @@ v2.10 没有单独发布，它的改动随 v3.00 一起来。
 - 测试控制台没有新版。
 - 安装包没有代码签名，Windows 可能弹出提示。
 
-## v3.00 プレビュー版の新機能
+## v3.00の新機能
 
-v3.00 プレビュー版では、論文を読む主な入口がAgentになる。Claude CodeやCodexなどのAgentが研究プロジェクトの論文を探し、そのカードの項目（重要な数値、限界、比較）を一つ読み、原文に戻って確かめる。Memoriveには、その手順をAgentに伝える1ページのガイドが付く。ユーザーはAgentに聞くだけでよい。Agentは回答の最後に論文のタイトル、ページ、原文の言葉を書くので、その言葉で論文のファイルを検索すれば該当箇所が見つかる。
+v3.00では、Memoriveにある資料をAgentが使えるようになった。接続したClaude CodeやCodexなどのAgentは、研究プロジェクトの論文を探し、カードの項目を一つ（主要な数値、限界、比較）読み、原文に戻って確かめる。回答のページ番号をクリックすると、その箇所の原文が開く。論文のカード作りを頼むこともできる。デスクトップでは、複数の論文をまとめて処理でき、カードの横に取捨を書け、論文ごとの古いカードも残る。
+
+v2.01から更新し、ベクトル検索を使っている場合は、先に「アップグレード前に確認する」の最初の項目を読む。
 
 ### 主な変更
 
-- **設定の「Agent 接続」。** 設定に「Agent 接続」が加わった。見つかったAgentが1行ずつ並び、それぞれにスイッチがある。オンにするとAgentはすべてのプロジェクトを読め、MemoriveはそのAgentのMCPサーバーに自分を加え、研究Skillも入れる。プロジェクトごとの接続はなくなり、プロジェクトのメニューの「Agent アクセス」もなくなった。「Agent に任せる」は接続したAgentに渡し、複数あればメニューから選ぶ。詳細設定でAgentごとの権限を選び、開発者モードではすべてのアクセスをJSONで見られる。Agentの一覧では、CursorがGrok Buildになり、Gemini CLIはAntigravityに替わった。設定の「研究チャットと接続」は「研究チャット」になった。
-- **Agent向けの1ページのガイド。** ガイドは`MEMORIVE_AGENT.md`で、プログラムフォルダーの`integrations\developer`、`Memorive.exe`と同じ場所にある。Agentは「設定」→「Agent 接続」で接続する（ユーザーガイド8.2）。「Agent を検出」をクリックし、そのAgentの行のスイッチをオンにする。Agentに「Memoriveに接続して」と頼んでもよい。そのうえでガイドをAgentに渡し、たとえば「MEMORIVE_AGENT.mdに従って、表3の5.71%がどの条件で測られたか調べて」と頼む。接続済みのAgentはガイドを自分で見つけることもできる。`memo_capabilities`がその場所を示す。ガイドには、ツールを呼ぶ順序（`memo_paper_search`、`memo_card_entries`、`memo_read_card_entry`、`memo_read_entry_evidence`）、原文で確かめた結果とカードだけで読んだ結果の見分け方、各エラーコードの意味が書いてある。ガイド自体は権限を与えず、キーも含まない。開発者APIは1.1.0になり、1.0.0のツールはこれまでどおり使える。
+#### Agent
 
-- **カードを階層ごとにたどるのはAgentの仕事。** 研究チャットには、論文から項目へ、項目から原文の箇所へと順にたどる画面はない。論文と項目を探し、原文で確かめるのはAgentである。
+- **設定の「Agent 接続」。** 見つかったAgentが1行ずつ並び、それぞれにスイッチがある。オンにすると接続する。MemoriveはそのAgentのMCPサーバーに自分を加え、研究Skillも入れる。コマンドライン版とデスクトップ版の両方を見つけ、ChatGPTデスクトップアプリのCodex、Claudeデスクトップアプリ、DeepSeek Harnessのデスクトップ版も含む。丸は、そのAgentが実際に何を見たかを示す。開き直すのを待っている、プロジェクトに資料がまだない、根拠を読めた、のどれかが出る。Agentに『Memoriveに接続して』と頼んでもよい。プロジェクトごとの接続はなくなった。
+- **新しく接続したAgentは、既定でカードを作れる。** すべてのプロジェクトを読み、文献を取り込み、設定済みのモデルでカードと分析を作る。このときモデルを呼び出す。読み取りだけにするには、「設定」→「Agent 接続」で「詳細設定」に切り替え、その行を開き、「権限」で「読み取りのみ」を選ぶ。以前からの接続は元の権限を保つ。
+- **回答から原文を開く。** Agentは論文を探し、カードの項目を読み、原文で確かめてから、題名、ページ番号、原文の言葉を書く。ページ番号はリンクで、このPCでクリックするとMemoriveがその箇所の原文を開く。ウィンドウが閉じていても開く。
+- **一文を確かめる。** 文を渡すと、原文の表で数値を一つずつ調べ、合うか、合わないか、別の表の条件かを答える。比べるのは数値と語だけである。
+- **Agentにカードを作らせる。** PDFを取り込み、「現在のフローモデル割り当て」で設定したモデルで処理に出す。まだ設定がなければ、このPCでログイン済みのCodexを使うかどうかをAgentが尋ねられる。返事が届かなかったタスクは要求番号で探せるので、二重に出すことはない。
+- **Agentが作ったカードを戻す。** どの項目にも論文の言葉が要る。Memoriveは原文で一つずつ探し、見つかったときだけカードの版として受け取る。受け取ったカードは未確認で、資料ライブラリで開いて読み、「現在のカードとして採用」をクリックして初めて有効になる。
+- **理由を尋ねられる。** 知識を確認、却下、撤回するときに理由を書ける。Agentは後からその理由と決定を読める。
+- **プロジェクトごとの検索設定。** 一度に返す論文の数、論文ごとの抜粋の数、使うプリセット、最近の質問を考慮するかを、プロジェクトごとに決められる。変更は取り消せる。
+- **回答スタイル。** Agentは「設定」→「ユーザー」で選んだスタイルで答える。
+- **Zoteroに自分で書いたものは、既定ではAgentに渡さない。** ハイライト、コメント、子ノートを渡すには、「Agent 接続」の詳細設定で「Zotero のプライベートメモ」をオンにする。
+- **Agent向けのガイド。** プログラムフォルダーの`integrations\developer`にある`MEMORIVE_AGENT.md`に、ツールの使い方、結果の読み方、各エラーコードの意味が書いてある。接続したAgentは自分で見つける。開発者APIは1.9.0で、1.0.0以降のメソッドは引き続き使える。
 
-- **カードは論文のバージョンになり、項目のIDは引き継がれる。** タスクが届けたカードは、それぞれその論文のバージョン（第1版、第2版……）になる。カードの重要な数値、限界、比較の一つ一つが項目である。後のカードがその項目を残していれば、IDは変わらない。バージョンはデータフォルダーの`library\card_versions`に保存される。論文フォルダーとタスクのファイルはそのまま残る。
+#### 研究チャットと資料ライブラリ
+
+- **資料ライブラリではカードが先に出る。** 論文を開くと、研究課題、主な発見、主要な数値と測定条件、限界が出る。どの項目からも原文を開け、PDFなら元のページも見られる。
+- **カードの横に取捨を書く。** 項目ごとに、使うかどうかとその理由を書ける。プロジェクトごとに分かれる。カードを作り直しても、同じ項目が残っていれば取捨もついていく。
+- **カードの版。** カードは論文の一つの版になり、古い版に戻せる。後のカードにも同じ項目があればIDは変わらず、Agentが控えた参照も開ける。
+- **カードの確認を厳しくした。** 新しく作るカードは、どの項目にも原文の引用が付き、付けられないものには理由を書く。合わない比較項目の一部には要確認の印を付け、別の箇所の数値と出典を示す。原文の数値は変えない。
+- **複数の論文をまとめて処理する。** 「接続と同期」で「複数の資料を処理」をクリックする。処理できるもの、すでにカードがあるもの、手順ごとにどの会社のモデルを使うかをプレビューで見てから送る。一度に200本まで。
+- **論文や以前の回答を探す。** 研究チャットの上部にいつもある欄で、資料ライブラリの論文と以前の回答を同時に探せる。モデルは呼ばない。
+- **資料が自動で更新される。** プロジェクトにつないだフォルダーが変わると、自動で見直す。読めないファイルには理由が出て、横に「再試行」がある。
+
+#### ObsidianとZoteroのプラグイン
+
+2つのプラグインは2.1.0になった。
+
+- 回答の一文を選んで「数値を確認」をクリックすると、数値ごとに原文のどの表のどのセルにあるかが分かる。
+- 選んだ一文を知識の下書きとして提出すると、その文が引く出典だけが付く。下書きから元の回答に戻れる。
 
 ### このバージョンで外したもの
 
-次の入口を画面から外した。コードと既存の結果は残っている。
-
-- 左側の「モデルランキング」と、ホームのAIの最新動向。
-- 新しい文献の受信：設定の「外部データソース」「外部文献を受信」の2つの分類と、通知の「外部文献の取得」。
-- 研究の機会：研究チャットの入口とその設定。
-- 研究チャットの引用欄の「対立点の分析を準備」。
-- 研究チャット設定の「最近の研究関心」と、検索と重みの関心による加点、ジャーナルと著者の指標。
+- ホーム。初めて開くと研究チャットが出て、以後は前回のページに戻る。パネルの開閉も前回のままになる。
+- 各所の費用とトークン数。下部の「請求と使用量」パネルは空になり、為替レートも取得しない。使った金額は提供元の請求で確認する。
+- 左側の「モデルランキング」と、AIの最新動向。
+- 新しい文献を探す機能。設定の「外部データソース」「外部文献を受信」と、通知の「外部文献の取得」。
+- 研究の機会と「対立点の分析を準備」。以前に見つけた結果は残り、週報はその食い違いを引き続き挙げる。
 - フローの割り当てのモデル試験とスコア。各手順には「モデルの接続を確認」が残る。
-- メッセージのスター。
-- 「起動時に前回のページを復元」「パネル状態を記憶」の2つのスイッチ。今は常に前回のページに戻り、パネルの開閉も前回のままになる。
+- 検索と重みのジャーナルと著者の指標、メッセージのスター、「起動時に前回のページを復元」「パネル状態を記憶」の2つのスイッチ、資料欄の「索引を更新」ボタン。
 
 「検索と重み」と「Windows 通知をテスト」は詳細設定にだけあり、「コンソール接続を許可」は開発者モードにだけある。
 
-### v2.10 の変更
+### v2.10の変更
 
-v2.10は単独では公開していない。その変更はv3.00 プレビュー版に含まれる。
+v2.10は単独では公開していない。その変更はv3.00に含まれる。
 
-- **新規インストールではカードだけを作る。** 新規インストールでは分析（07）がオフで、処理はカードまで進んで人の確認（09）に回る。こうして処理した論文は、「現在のタスク」、受信箱、ライブラリで「基本カード」と表示される。
-- **カードに後から分析を追加する。** 分析をしなかった論文は、詳細の「カード」の下に「追加分析」の欄がある。「このカードに一つ質問する」に質問を一つ書く。新しいタスクとして06〜08が実行され、質問ごとに分析の版ができる。版ごとにAnalysis.mdがあり、それぞれ確認する。
-- **研究チャットの添付をライブラリに残せる。** 右の資料欄で添付の下にある「ライブラリに追加」を選ぶ。受信箱の論文と同じようにカードが作られ、添付は会話に残る。カードを作るモデルがない場合は「カード未作成」と表示され、原文は読める。
-- **ライブラリではカードが先に出る。** 論文を開くと、右の欄にカードが表示される。研究課題、主な発見、重要な数値と測定条件、限界があり、それぞれ原文の出典を開ける。その他の項目は「その他の項目」にまとめてある。
-- **自動で確認する数値を選べる。** 「現在のフローモデル割り当て」でDを選び、「自動確認」で不要な種類をオフにし、「1 本あたりの自動確認の上限」を設定する（1〜200項目）。
+- **新規インストールではカードだけを作る。** 新規インストールでは分析（07）がオフで、処理はカードまで進んで人の確認（09）に回る。こうして処理した論文は、「現在のタスク」、受信箱、資料ライブラリで「基本カード」と表示される。
+- **カードに後から分析を加える。** 分析をしなかった論文は、詳細の「カード」の下に「追加分析」の欄がある。「このカードに一つ質問する」に質問を書くと、新しいタスクとして06〜08が実行される。質問ごとに分析の版ができ、それぞれのAnalysis.mdを別々に確認する。
+- **研究チャットの添付を資料ライブラリに入れる。** 右の資料欄で添付の下にある「ライブラリに追加」をクリックする。受信箱の論文と同じようにカードができ、添付は会話に残る。カードを作るモデルがなければ「カード未作成」と出て、原文は読める。
+- **自動で確認する数値を選ぶ。** 「現在のフローモデル割り当て」でDを選び、「自動確認」で不要な種類をオフにし、「1 本あたりの自動確認の上限」を設定する（1〜200項目）。
 
 ### アップグレード前に確認する
 
-- v2.01またはv2.10の上にv3.00 プレビュー版のインストーラーをそのまま実行する。先にアンインストールする必要はない。既存のデータフォルダーをそのまま使い、次のものを加える。
-  - **カードのバージョンを登録する。** 最初に通常起動したとき、Memoriveは既存のカードをバックグラウンドでバージョンとして登録する。登録は一度だけで、モデルは使わない。各カードはそのタスクのファイルから読み、ハッシュで照合する。v3.00より前に作ったカードはほかのカードと対応付けないため、項目のIDはすべて新しくなる。接続されていない保存場所にあるカードは、その場所を接続し直して「ライブラリ」を更新したときに登録する。
-  - **プロジェクトは取り込んだカードを使い続ける。** 研究プロジェクトは、取り込んだカードに対応するバージョンを読む。同じ論文に新しいカードができても置き換わらない。
-  - **項目のインデックスは、Agentが最初に検索したときに作る。** プロジェクトのカード項目のインデックスは、Agentがそのプロジェクトで最初に論文を検索したとき（`memo_paper_search`）に作る。プロジェクトに資料を取り込んだときや研究資料を再構築したときにも作り直す。
-- v2.01からの更新では分析（07）はオンのままで、処理は以前と同じになる。カードだけでよければ「現在のフローモデル割り当て」で07をオフにする。
-- v1.03などの旧版からアップグレードする場合は、先に[v2.00の説明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)の「アップグレード前に確認する」を読む。そこに書いたことはすべて当てはまる。
-- 〔待定：Obsidian、Zotero 插件和浏览器插件的版本〕
+- **ベクトル検索を使っている場合は、更新後にベクトル機能を別に入れる。** インストーラーには含まれなくなり、サイズは約160 MBから約95 MBになった。下の`Memorive-3.00-vectors.zip`（約36 MB）をダウンロードし、`Memorive.exe`のあるフォルダーに展開する。`Memorive-vectors`フォルダーが`Memorive.exe`と並ぶようにして、再起動すると有効になる。入れないときは、新しく処理した論文をテキストで検索する。計算済みのベクトルと選んだモデルは残る。ベクトル検索を使わなければ要らない。
+- v2.01の上にv3.00をそのままインストールする。先にアンインストールする必要はない。既存のデータフォルダーをそのまま使い、次のものを加える。
+  - **カードの版を登録する。** 最初に通常起動したとき、Memoriveが既存のカードをバックグラウンドで版として登録する。一度だけで、モデルは呼ばない。v3.00より前のカードはほかのカードと対応付けず、項目のIDはすべて新しくなる。接続されていない保存場所のカードは、その場所を接続し直して「資料ライブラリ」を更新したときに登録する。
+  - **プロジェクトは取り込んだカードを使い続ける。** 同じ論文に新しいカードができても替わらない。
+  - **項目の索引は、Agentが最初に論文を探すときに作る。** プロジェクトに資料を取り込んだときにも作り直す。
+- 分析（07）はオンのままで、処理は以前と同じになる。カードだけでよければ「現在のフローモデル割り当て」で07をオフにする。
+- AgentにZoteroの注釈とノートを読ませていた場合は、更新後に「Agent 接続」でもう一度オンにする。
+- v1.03などの旧版からは、先に[v2.00の説明](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)の「アップグレード前に確認する」を読む。そこに書いたことはすべて当てはまる。
+- ObsidianとZoteroのプラグインはこの版では2.1.0で、v3.00と一緒に使う。ブラウザー拡張機能は変わらない。
+- ヘルプのPDFはインストールされなくなり、画面のPDFボタンはGitHubのプロジェクトページを開く。Web版とMarkdownは引き続き同梱する。
 
 ### 既知の制限
 
-- アップグレードは、v2.10のサンプルデータフォルダー（サンプル論文1本、カード2枚、プロジェクト1つ、Agent 1つ）で、2回起動し2回再構築して確かめた。実際のライブラリのカードではまだ試していない。
-- 論文のカードのバージョン一覧が読めないとき、`memo_paper_search`はその論文に`card_unavailable`を付け、`memo_card_entries`は`CARD_VERSION_NOT_FOUND`を返す。このような論文をどう示すか（`card_version_id`が空の場合）はまだ決まっておらず、正式版で変わる可能性がある。
-- `memo_paper_search`は毎回、まずプロジェクトの項目インデックスを作り直す必要があるか判断する。変化がなければ書き直さないが、ファイルは読み直す。原文のある保存場所が接続されていない間は、検索のたびにプロジェクトのインデックス全体を作り直す。
+- v2.01への上書き更新は、試験用に作った資料だけで試した。実際の古いライブラリではまだ試していない。更新前にMemoriveを終了し、データフォルダー全体をコピーしておく。
+- 比較項目の確認で印が付くのは誤りの一部だけである。重要な数値は原文と照合する。
+- 論文のカードの版一覧が読めないとき、`memo_paper_search`はその論文に`card_unavailable`を付け、`memo_card_entries`は`CARD_VERSION_NOT_FOUND`を返す。
+- 原文のある保存場所が接続されていない間は、Agentが論文を探すたびにプロジェクトの項目の索引を作り直すため、時間がかかる。
 - テストコンソールの新版はない。
 - インストーラーにコード署名はない。Windowsに警告が出る場合がある。
 

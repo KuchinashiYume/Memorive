@@ -15,28 +15,22 @@ v3.00
 
 ## English
 
-Choose the final installer or complete portable directory from the project's Releases and obtain SHA256SUMS from the same release. Match filenames and hashes; integrity checks and publisher signatures are different. Publish these update instructions only after they match the accepted final program.
+1. **Download.** Get the installer or the portable package from the project's [Releases](https://github.com/KuchinashiYume/Memorive/releases), then `SHA256SUMS.txt` of the same version, and check the file against its value there. The installer has no Windows code signature, so you may see a security prompt.
+2. **Install.** The globe icon on the welcome page switches between 中文, English, and 日本語. On a first installation, this also sets the interface language of Memorive. **System check** lists missing Microsoft components. Choose **x64** for Visual C++, then click **Check again**. Choose a folder: the program goes in its `App` and your data in its `Data`, or use separate locations. Extract and move the portable package as a whole folder.
+3. **Set up models.** In Settings, add your own API, command-line tool, or local model. Then choose a model for each step in **Workflow Model Mapping**. Start with a paper you know well, and compare its card and citations with the original.
+4. **Vector component (optional).** You need it only for vector search. Download `Memorive-<version>-vectors.zip` of the same version and extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, then restart. Without it, Memorive searches by text.
+5. **Update.** Check for and download an update in **Settings** → **About & version**, then click **Update after exit**. You can also run the new installer directly, without uninstalling first. Before updating, let running tasks finish, exit Memorive, and make a copy of the whole data folder. If you have the vector component, replace it with the one of the same version afterward. If the update fails, use **Open recovery assistant** to return to the previous version. Upgrading from v1.03 or an earlier version has not been tested.
+6. **Uninstall.** Uninstall it in Windows under Settings → Apps. This removes only the program. Your data stays, and the page lists where it is.
 
-1. On a fresh installation, use the inline globe control on the welcome screen to choose 中文, English or 日本語; no separate language dialog is required. The native prerequisite screen also offers this control when WebView2 is missing. Follow System Check, install **x64** Visual C++ if needed, then recheck.
-2. Confirm the application and data folders. With no prior configuration, installation language becomes the first-launch default; reused data keeps its existing settings. Keep Memorive.exe, _internal and adjacent resources together in a portable directory.
-3. Add your own API, CLI or local model, then select workflow models. Start with a familiar document and check its source, card, answer and citations. Packages should contain no author's private account, literature or session data.
-4. For the original v1.01, first run Memorive.Update.exe from the target release and identify the existing installation and data folder. Do not uninstall first. Later, check and download in Settings → About and Version, review notes and size, and choose Update after exit. Open the assistant, exit the current instance normally, then reopen memo after the assistant finishes and check the result. A mismatched delta may use a full package instead; trust or identity failures must stop the update.
-5. Finish running work and back up important material first. Read data-compatibility and recovery instructions. Application rollback is not permission to overwrite newer research records with an old backup. Afterwards confirm the version, original data location, models and recent conversations.
-
-First-party installation and maintenance screens support three languages. Windows UAC, system pickers and Microsoft installers follow their own language settings. A temporary maintenance language does not change existing memo content-language settings. Removing the application and deleting research data are separate decisions.
-
-Settings → About and Version includes localized guides, design and license/privacy notices. Report versions, system, reproduction steps and redacted errors; do not upload an entire data directory or credentials.
+The User Guide, the design document, and the license and privacy notes are in **Settings** → **About & version**. When you report a problem, include the version, your system, the steps, and the message you saw. Do not upload your whole data folder, keys, or private content.
 
 ## 日本語
 
-プロジェクトの Releases から最終公開版のインストーラーまたは完全なポータブルフォルダーを選び、同じ版の SHA256SUMS を取得します。ファイル名とハッシュを確認してください。同一性の確認と発行者の電子署名は別です。更新手順は最終プログラムの検証後に対応を確認して公開します。
+1. **ダウンロード。** プロジェクトの[Releases](https://github.com/KuchinashiYume/Memorive/releases)からインストーラーまたはポータブル版を取得し、同じバージョンの`SHA256SUMS.txt`の値とファイルを照合する。インストーラーにはWindowsのコード署名がないため、セキュリティの警告が出る場合がある。
+2. **インストール。** 「ようこそ」の地球のアイコンで中文、English、日本語を切り替える。初回は、ここで選んだ言語がMemoriveの画面の言語になる。「システム確認」に不足しているMicrosoftのコンポーネントが出る。Visual C++は**x64**を選び、入れたら「再確認」をクリックする。フォルダーを一つ選ぶと、プログラムはその中の`App`、データは`Data`に入る。別々の場所にもできる。ポータブル版はフォルダー全体を展開し、移すときもフォルダーごと移す。
+3. **モデルを設定する。** 設定で自分のAPI、コマンドラインツール、ローカルモデルを追加し、「現在のフローモデル割り当て」で手順ごとにモデルを選ぶ。まずよく知っている論文で、カードと引用を原文と比べる。
+4. **ベクトル機能（任意）。** ベクトル検索を使うときだけ必要になる。同じバージョンの`Memorive-<バージョン>-vectors.zip`をダウンロードし、`Memorive.exe`のあるフォルダーに展開する。`Memorive-vectors`フォルダーが`Memorive.exe`と並ぶようにして、再起動すると有効になる。入れないときはテキストで検索する。
+5. **更新。** 「設定」→「バージョン情報」で更新を確認してダウンロードし、「終了後に更新」をクリックする。新しいインストーラーを直接実行してもよく、先にアンインストールする必要はない。更新前に実行中のタスクを終え、Memoriveを終了し、データフォルダー全体をコピーしておく。ベクトル機能を入れている場合は、更新後に同じバージョンのものに替える。うまくいかなかったときは「復元アシスタントを開く」で元のバージョンに戻す。v1.03などの旧版からの更新はテストしていない。
+6. **アンインストール。** Windowsの「設定」→「アプリ」で行う。削除されるのはプログラムだけで、データは残る。画面にデータの場所が出る。
 
-1. 新規インストールでは、ようこそ画面内の地球アイコンで中文、English、日本語を選びます。言語専用のポップアップは開きません。WebView2 がない場合のネイティブ前提確認画面にも入口があります。システムチェックに従い、Visual C++ は **x64** を選んで、導入後に再確認します。
-2. プログラムとデータの保存先を確認します。設定がない場合は選択言語を初回の既定値とし、既存データでは設定を保持します。ポータブル版は Memorive.exe、_internal と周辺ファイルを一緒に保持してください。
-3. 自分の API、CLI、ローカルモデルと処理モデルを設定します。まず内容を知っている一つの資料で原文、カード、回答、引用を確認します。配布物に作者の私的なアカウント、文献、会話データを含めません。
-4. 従来の v1.01 では対象版と同時に配布される Memorive.Update.exe を使い、既存のプログラムとデータの場所を特定します。先にアンインストールしないでください。以後は設定の「バージョン情報」で確認・取得し、説明と容量を確認して「終了後に更新」を選びます。アシスタントを開き、現在のインスタンスを通常の操作で終了し、完了後に memo を開き直して確認します。差分が合わない場合は完全パッケージを使えますが、署名・識別の失敗は回避せず停止します。
-5. 実行中の作業を終え、重要な資料をバックアップします。データ互換性と復旧手順を読み、旧プログラムへの復帰を理由に新しい研究記録を古いバックアップで上書きしないでください。更新後は版、元のデータ保存先、モデル、最近の会話を確認します。
-
-独自のインストール・保守画面は三言語に対応します。Windows UAC、システムの選択画面、Microsoft のインストーラーはそれぞれの言語規則に従います。保守中の一時的な言語選択は既存の memo の内容言語を変えません。アプリの削除と研究データの削除は別の操作です。
-
-設定のバージョン情報に三言語のガイド、設計、ライセンス・プライバシー説明があります。不具合報告では版、環境、再現手順と機密情報を除いたエラーを伝え、資料フォルダー全体や認証情報は送らないでください。
+使用ガイド、設計文書、ライセンスとプライバシーの説明は「設定」→「バージョン情報」にある。問題を報告するときは、バージョン、システム、手順、表示されたメッセージを書く。データフォルダー全体、キー、私的な内容は送らない。

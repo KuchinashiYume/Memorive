@@ -12,13 +12,13 @@
     },
     {
       "path": "integrations/README.en.md",
-      "sha256": "5f368b6efa8861572e8287679cd9697aee2a3f78ead0b59ff5e0bbfe06ac0f1d",
-      "bytes": 4992
+      "sha256": "40e5f2c394b69032399b52c1b6fe59d60160a0d7bf6323b9fd2028dacf3f9bb4",
+      "bytes": 5729
     },
     {
       "path": "integrations/README.ja.md",
-      "sha256": "b0fc7d1990edac371e217e8dc985993f6b2cccf14d5f3421f5047125b4cd7679",
-      "bytes": 6726
+      "sha256": "3f150bec529d85f39865b9dd5799a0194a76725a26e7482fc8a7e205128675d9",
+      "bytes": 7648
     },
     {
       "path": "integrations/README.md",
@@ -492,8 +492,8 @@
     },
     {
       "path": "product/desktop/help/en-US/design.md",
-      "sha256": "e9a92344a40910082172b7b239cb8f582e4c5b0836ac57ec7d32eb758f011cca",
-      "bytes": 103591
+      "sha256": "2236654809b550a0036c05fab3f57ea80c6be2b8f2c70e5694ac9f133043e72c",
+      "bytes": 116032
     },
     {
       "path": "product/desktop/help/en-US/design.pdf",
@@ -827,8 +827,8 @@
     },
     {
       "path": "product/desktop/help/en-US/manual.md",
-      "sha256": "24e1ea75230a5887ba8d8e0f841da28e5cb19f78e988d749311ccfbd2a93e1db",
-      "bytes": 120352
+      "sha256": "0e392c7c91272de3e7a0320c58bd923eb347ace10908851a2c16ed49a14624d1",
+      "bytes": 136285
     },
     {
       "path": "product/desktop/help/en-US/manual.pdf",
@@ -837,8 +837,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/design.md",
-      "sha256": "27c42f3c46c314ff9313417fd9302bc7e468ff0c7a8452c7030480ec73137444",
-      "bytes": 119971
+      "sha256": "962cea1306f135e3c3b4c1bf78d8c2dca9f3e3f3b9c6e5d3b498c1d61870a2c6",
+      "bytes": 134425
     },
     {
       "path": "product/desktop/help/ja-JP/design.pdf",
@@ -1172,8 +1172,8 @@
     },
     {
       "path": "product/desktop/help/ja-JP/manual.md",
-      "sha256": "a2c6543a12e001f22d7395e797e1fe5e51a18a48eab30e358b5a7e4935a2b2db",
-      "bytes": 140956
+      "sha256": "ec32f80faa45a4c0b6a6d424e43e6611b5b228a5c1ffda4437346b7e29eb2c8d",
+      "bytes": 160625
     },
     {
       "path": "product/desktop/help/ja-JP/manual.pdf",
