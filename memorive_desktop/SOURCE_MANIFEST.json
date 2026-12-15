@@ -2667,8 +2667,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/table_conditions.py",
-      "sha256": "cbbaf147d37f59fd3a17a6c9fbb4056713eda81e7aa08fcb7f1b05f70c832c47",
-      "bytes": 30635
+      "sha256": "c89d1b60d9a7f15e05d6619e0e8008aa31a84abe665db4c35644816e94e59610",
+      "bytes": 23615
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",
@@ -3202,8 +3202,8 @@
     },
     {
       "path": "source/memorive/documents/processing/table_words.py",
-      "sha256": "7fd30922f38980dcd6c857b630dbe3944d71dcb7dffa45ee0db9cc3773d0cc49",
-      "bytes": 5792
+      "sha256": "2c1c09b9bf57c586515e942bb0a928a1c7d83b52741b08e68180c0c1b8496e5f",
+      "bytes": 13107
     },
     {
       "path": "source/memorive/documents/processing/types.py",

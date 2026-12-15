@@ -17,19 +17,17 @@ them, a row or a column the two tables name differently, and two conditions mixe
 from __future__ import annotations
 
 import re
-import unicodedata
 from decimal import Decimal
 from difflib import SequenceMatcher
 from typing import NamedTuple
 
 from memorive.documents.processing.chinese_structure import HAN
 from memorive.documents.processing.table_words import (
-    COMMON, LABEL, SENTENCE_END, clean, named_columns, named_rows, own_captions, stated)
+    LABEL, SENTENCE_END, Said, clean, named_columns, named_rows, own_captions, plain, shown_as, stated, tokens_of)
 
 _STATEMENTS = ("scale", "applicability")                               # where a comparison gives numbers, with its groups
 _SETTING = ("object", "condition", "scale", "time", "scenario")           # where it says what all of them stand under
 
-_DASHES = str.maketrans({c: "-" for c in "−–—‐‑‒﹣"})
 _POWER = re.compile(r"(\d+(?:\.\d+)?)\s*[×x]\s*10\s*\^?\s*(-?[1-9]\d?)(?![\d.])")
 _SPREAD = re.compile(r"(?:±|\+/-)\s*\d+(?:\.\d+)?")
 _GLUED_UNIT = re.compile(r"(?<![\w.-])(\d+\.\d+|\d+(?=[A-Za-zμ]{1,4}[/·]))(?=[A-Za-zμ])")
@@ -37,16 +35,6 @@ _CELL = re.compile(r"([-+]?\d+(?:,\d{3})*(?:\.\d+)?)\s*±?\s*(?:\([^()]*\))?\D*"
 # What stands after a number and can be its unit: mg/L, g L-1, °C.
 _UNIT_AFTER = re.compile(r"\s*([°A-Za-zμ][^\s,;()。，；]*(?:\s+[A-Za-zμ]+\^?-\d)*)")
 
-_KANA = "ぁ-ヿ"
-_TOKEN = re.compile(rf"\((?P<sign>[+-])(?:ve)?\)|(?<=[A-Za-z])(?P<charge>[+-])(?=[ ),.;:/\]]|$)"
-                    rf"|(?P<number>\d+(?:,\d{{3}})*(?:\.\d+)?)|(?P<word>[^\W\d_{HAN}{_KANA}]+)|(?P<han>[{HAN}{_KANA}])")
-_ROMAN = re.compile(r"[IVX]{1,4}")
-# Words that tell no two tables apart, and the Han and kana particles that only join words.
-_LINKS = COMMON | set("under during using between among each per all via within various different respective "
-                      "respectively result value data summary continued cont".split())
-_PARTICLES = frozenset("的为是在与和及对のはをでにとがへや")
-_BESIDE = re.compile(r"[\s\-=:~≈(°\"'_]*(?:(?:of|is|was|to|value)\s+|[为是のはが]\s*)?[\s°)]*")
-_LISTED = re.compile(r"\s*(?:[,/\-;&、和与及或と]|and|or|to|vs\.?|versus)?\s*(?:and|or)?\s*")
 # A passage that goes on as a sentence after its "Table 3" is no caption.
 _PROSE = re.compile(r"\s+[a-z]{2}|\s*(?:显示|列出|给出|表明|说明|可见|可以|中|[はにのをで])")
 _TITLE_END = re.compile(r"(?:(?<=\w{3})(?<![Ff]ig)(?<![Rr]ef)|(?<=[)\]%]))\.(?:\s+(?=[^a-z\s])|\s*$)|。")
@@ -59,13 +47,9 @@ def table_cells(text):
             and not re.fullmatch(r"[\s|:-]+", line)]
 
 
-def _plain(text):
-    return unicodedata.normalize("NFKC", str(text or "")).translate(_DASHES)
-
-
 def _figures(text):
     """A text with its numbers as stated() reads them: no spread after ±, 1.2 × 10^-3 written out, 3.87mg/L apart."""
-    text = _SPREAD.sub(" ", _plain(text))
+    text = _SPREAD.sub(" ", plain(text))
     text = _POWER.sub(lambda m: format(Decimal(m[1]).scaleb(int(m[2])), "f"), text)
     return _GLUED_UNIT.sub(r"\1 ", text)
 
@@ -78,7 +62,7 @@ def _number(cell):
 
 def _unit_key(unit):
     """A unit to compare by: mg·L^-1, mg L-1 and mg/L are one. None for a dash."""
-    text = re.sub(r"[\s.·∙]*([a-zμ]+)\^?-(\d)", lambda m: "/" + m[1] + m[2].replace("1", ""), _plain(unit).casefold())
+    text = re.sub(r"[\s.·∙]*([a-zμ]+)\^?-(\d)", lambda m: "/" + m[1] + m[2].replace("1", ""), plain(unit).casefold())
     first, *rest = re.sub(r"[\s.·∙^*()]", "", text).split("/")
     key = "/".join([first, "".join(rest)]) if rest else first
     return key if re.search(r"[^\W_]|%", key) else None
@@ -118,111 +102,6 @@ def _values(text):
     return found
 
 
-class _Token(NamedTuple):
-    key: str
-    kind: str            # word, han, or label: a number, a letter or a charge, which says something only with its neighbour
-    beside: frozenset    # what a label stands right beside (ph of pH 7, c of 25 °C); of a word, the digits written to it
-    start: int
-    end: int
-
-
-def _tokens(text):
-    """The tokens of a plain text, in order, without the words that tell no two tables apart."""
-    found = []
-    for m in _TOKEN.finditer(text):
-        word, kind = m.group(), m.lastgroup
-        if kind == "number":
-            found.append((format(Decimal(word.replace(",", "")).normalize(), "f"), "label", m.start(), m.end()))
-        elif kind in ("sign", "charge"):
-            found.append((m[kind], "label", m.start(), m.end()))
-        elif kind == "han":
-            if word not in _PARTICLES:
-                found.append((word, "han", m.start(), m.end()))
-        else:
-            # A of River A is a label; a of "a river", and A that begins "A river", is not.
-            named = word.isupper() and (found and text[max(m.start() - 3, 0):m.start()].rstrip()[-1:].isalnum()
-                                        or text.strip() == word)
-            key = word.lower()
-            if len(key) > 3 and key.endswith("s") and not key.endswith("ss"):
-                key = key[:-1]
-            if key not in _LINKS or len(word) == 1 and named:
-                found.append((key, "label" if len(word) == 1 or _ROMAN.fullmatch(word) else "word", m.start(), m.end()))
-
-    def neighbour(i, step):
-        """The word right beside token i, through a list of numbers when it stands in one (25, 35 and 45 °C)."""
-        while 0 <= i + step < len(found):
-            (_k, _kind, start, end), (key, kind, s, e) = found[i], found[i + step]
-            between = text[end:s] if step > 0 else text[e:start]
-            if kind != "label" or not key[0].isdigit():
-                return key if _BESIDE.fullmatch(between) else None
-            if not _LISTED.fullmatch(between):
-                return None
-            i += step
-        return None
-
-    def beside(i):
-        key, kind, start, end = found[i]
-        if kind == "word":                                              # enwik8 and text8 are names, not enwik and text
-            return frozenset(k for k, _kind, s, _e in found[i + 1:i + 2] if s == end and k[0].isdigit())
-        if kind != "label":
-            return frozenset()
-        near = [found[i + step] for step in (-1, 1) if 0 <= i + step < len(found)]
-        direct = {k for k, _kind, s, e in near if not k[0].isdigit() and _BESIDE.fullmatch(text[e:start] if e <= start else text[end:s])}
-        if re.fullmatch(r"(?:19|20)\d\d", key):
-            direct.add("year")
-        return frozenset(direct or {w for w in (neighbour(i, -1), neighbour(i, 1)) if w})
-
-    return [_Token(key, kind, beside(i), start, end) for i, (key, kind, start, end) in enumerate(found)]
-
-
-class _Said:
-    """What a text says: whether it has a label beside the same word, a word, or a run of Han characters."""
-
-    def __init__(self, text):
-        self.text = _plain(text)
-        self.joined = re.sub(r"\s+", "", self.text)
-        self.tokens = _tokens(self.text)
-
-    def has(self, part, source):
-        """Whether it says a part of another text: each label on its own is enough, of words more than half."""
-        labels = [t for t in part if t.kind == "label" and t.beside]
-        if labels:
-            return any(self.label(t) for t in labels)
-        words = [t for t in part if t.kind == "word"]
-        runs = _han_runs([t for t in part if t.kind == "han"])
-        said = sum(map(self.word, words)) + sum(self._run(run, source) for run in runs)
-        return 2 * said > len(words) + len(runs)
-
-    def word(self, token):
-        return any(t.key == token.key and (t.beside & token.beside or not token.beside) for t in self.tokens if t.kind == "word")
-
-    def label(self, token):
-        return any(t.key == token.key and t.beside & token.beside for t in self.tokens if t.kind == "label")
-
-    def other(self, token):
-        """Its labels that say another thing of what the label says (pH 4 for pH 7)."""
-        return [t for t in self.tokens if t.kind == "label" and t.key != token.key and t.beside & token.beside]
-
-    def _run(self, run, source):
-        """冬 of 冬季 is said with a character beside it; a longer run by itself."""
-        text = source[run[0].start:run[-1].end]
-        if len(run) > 1:
-            return re.sub(r"\s+", "", text) in self.joined
-        before, after = source[:run[0].start].rstrip()[-1:], source[run[0].end:].lstrip()[:1]
-        return any(len(pair) == 2 and re.fullmatch(rf"[{HAN}{_KANA}]{{2}}", pair) and pair in self.joined
-                   for pair in (before + text, text + after))
-
-
-def _han_runs(tokens):
-    runs = []
-    for token in tokens:
-        if runs and runs[-1][-1].end == token.start:
-            runs[-1].append(token)
-        else:
-            runs.append([token])
-    return runs
-
-
 class _Table:
     """A table passage with its own caption, its column heads and its rows of numbers."""
 
@@ -230,10 +109,10 @@ class _Table:
         self.cid, self.captions = cid, [chunk for chunk, _name, _said in captions]
         self.name = " ".join(captions[0][1].split()) if captions else None
         self.label = _label(self.name) if captions else None
-        bodies = [_plain(said).strip(" .:-|*_") for _chunk, _name, said in captions]
+        bodies = [plain(said).strip(" .:-|*_") for _chunk, _name, said in captions]
         self.title = " \n".join(_TITLE_END.split(body, 1)[0] for body in bodies)
         self.caption = " \n".join(bodies)
-        self.said = _Said(self.caption + "\n" + _plain(text))
+        self.said = Said(self.caption + "\n" + plain(text))
         lines = [list(map(clean, line)) for line in table_cells(text)]
         width = len(lines[0]) if lines else 0
         first = 1
@@ -246,20 +125,20 @@ class _Table:
 
     def unit(self, r, c):
         """The unit of a cell: its own %, its column's, the one a units column gives, its row's, a % of the caption."""
-        if "%" in _plain(self.cells[r][c]):
+        if "%" in plain(self.cells[r][c]):
             return "%"
         listed = next((self.cells[r][n] for n, head in enumerate(self.columns)
                        if n != c and re.fullmatch(r"units?|单位|単位", head.strip(), re.I)), None)
         unit = self.units[c] or listed or self.row_units[r]
         if key := _unit_key(unit):
             return key
-        return "%" if any("%" in _plain(text) for text in (self.columns[c], self.rows[r], self.title)) else None
+        return "%" if any("%" in plain(text) for text in (self.columns[c], self.rows[r], self.title)) else None
 
     def number(self, r, c):
         return _number(self.cells[r][c]) if c else None
 
     def shown(self, r, c):
-        return self.cells[r][c] + ("%" if self.unit(r, c) == "%" and "%" not in _plain(self.cells[r][c]) else "")
+        return self.cells[r][c] + ("%" if self.unit(r, c) == "%" and "%" not in plain(self.cells[r][c]) else "")
 
 
 def _head_goes_on(line):
@@ -281,7 +160,7 @@ def _unit_apart(head):
 
 
 def _same(one, other):
-    return " ".join(_plain(one).casefold().split()) == " ".join(_plain(other).casefold().split())
+    return " ".join(plain(one).casefold().split()) == " ".join(plain(other).casefold().split())
 
 
 def _captions(rows, i, step):
@@ -335,8 +214,8 @@ def _conditions(one, other, c, d):
     titles = one.title, other.title
     if _same(*titles):                                                  # the notes under two equal titles may differ
         titles = one.caption, other.caption
-    for text, against, alike in ((*titles, same_heads), (_plain(one.columns[c]), _plain(other.columns[d]), True)):
-        mine, theirs = _tokens(text), _tokens(against)
+    for text, against, alike in ((*titles, same_heads), (plain(one.columns[c]), plain(other.columns[d]), True)):
+        mine, theirs = tokens_of(text), tokens_of(against)
         steps = SequenceMatcher(None, [t.key for t in mine], [t.key for t in theirs], autojunk=False).get_opcodes()
         shared = sum(j - i for step, i, j, _k, _l in steps if step == "equal")
         close = 2 * shared >= len(mine) and bool(shared)
@@ -362,23 +241,7 @@ def _conditions(one, other, c, d):
                     if not close and instead:
                         others = [(instead, against)]
                 besides = [((p, text), (i, against)) for p, i in parts if i and p is not part]
-                yield _Condition(tokens, text, others, besides, _shown(tokens, text))
-
-
-def _shown(tokens, text):
-    """A condition as its caption writes it, a label with the word it stands beside."""
-    start, end = tokens[0].start, tokens[-1].end
-    if len(tokens) == 1 and tokens[0].kind != "word":
-        near = [t for t in _tokens(text) if t.key in tokens[0].beside or tokens[0].kind == "han" and t.kind == "han"]
-        before = next((t for t in near if t.end <= start and _BESIDE.fullmatch(text[t.end:start])), None)
-        after = next((t for t in near if t.start >= end and _BESIDE.fullmatch(text[end:t.start])), None)
-        if before and tokens[0].kind == "label":
-            start = before.start
-        elif after:
-            end = after.end
-        elif before:
-            start = before.start
-    return " ".join((text[start:end] + re.match(r"\w*", text[end:])[0] if tokens[0].kind == "word" else text[start:end]).split())
+                yield _Condition(tokens, text, others, besides, shown_as(tokens, text))
 
 
 class _Comparison:
@@ -386,9 +249,9 @@ class _Comparison:
 
     def __init__(self, entry):
         self.groups = [str(group) for group in entry.get("groups") or [] if str(group).strip()]
-        self.setting = _Said("\n".join(str(entry.get(key) or "") for key in _SETTING))
-        self.each = list(map(_Said, self.groups))
-        self.whole = _Said("\n".join([self.setting.text, str(entry.get("applicability") or ""), *self.groups]))
+        self.setting = Said("\n".join(str(entry.get(key) or "") for key in _SETTING))
+        self.each = list(map(Said, self.groups))
+        self.whole = Said("\n".join([self.setting.text, str(entry.get("applicability") or ""), *self.groups]))
         self.in_condition = {value.number for value in _values(entry.get("condition"))}
         self.statements = [*self.groups, *(part for key in _STATEMENTS for part in SENTENCE_END.split(str(entry.get(key) or "")))]
 
@@ -401,31 +264,31 @@ class _Comparison:
 
     def speaks_of_another(self, name, twin):
         """Whether it speaks of another one of what two names both say with a number (top-50, not top-5)."""
-        one = _Said(twin)
+        one = Said(twin)
         return any(t.kind == "label" and t.beside and one.label(t) and self.whole.other(t) and not self.whole.label(t)
-                   for t in _tokens(_plain(name)))
+                   for t in tokens_of(plain(name)))
 
 
 def _named(table, local, comparison):
     """(rows, columns) of a table a statement names, or the comparison does when the statement names none. The one
     column of numbers a table has needs no name."""
-    corner = {t.key for t in _tokens(_plain(table.columns[0])) if t.kind != "label"}
+    corner = {t.key for t in tokens_of(plain(table.columns[0])) if t.kind != "label"}
 
     def numbered(names, said):
         """Those named by a number or a letter that is said with the head of the first column (period 3)."""
         for n, name in names.items():
-            tokens = _tokens(_plain(name))
+            tokens = tokens_of(plain(name))
             if corner and len(tokens) == 1 and tokens[0].kind == "label" and said.label(tokens[0]._replace(beside=corner)):
                 yield n
 
     def rows(said):
         names = dict(enumerate(table.rows))
-        found = named_rows(said.text, {n: _plain(name) for n, name in names.items()})
+        found = named_rows(said.text, {n: plain(name) for n, name in names.items()})
         return {n for n in found if _nameable(names[n], said) or comparison.is_group(names[n])} | {*numbered(names, said)}
 
     def columns(said):
         names = dict(enumerate(table.columns[1:], 1))
-        found = named_columns(said.text, [_plain(head) for head in table.columns])
+        found = named_columns(said.text, [plain(head) for head in table.columns])
         return {n for n in found if _nameable(names[n], said)} | {*numbered(names, said)}
 
     counted = {c for r in range(len(table.cells)) for c in range(1, len(table.columns)) if table.number(r, c) is not None}
@@ -435,7 +298,7 @@ def _named(table, local, comparison):
 
 def _nameable(name, said):
     """A name of one letter or of digits alone is found in any text, and one of two letters (As, pH) is read as written."""
-    name = _plain(name).strip()
+    name = plain(name).strip()
     bare = re.sub(r"[\W_]", "", name)
     if len(bare) < 2 and not re.search(f"[{HAN}]", bare) or bare.isdigit():
         return False
@@ -474,7 +337,7 @@ def _twin(one, other, r, c):
 
 def _same_but_a_number(one, other):
     """Whether two heads differ in a number of the same thing only."""
-    mine, theirs = _tokens(_plain(one)), _tokens(_plain(other))
+    mine, theirs = tokens_of(plain(one)), tokens_of(plain(other))
     return len(mine) == len(theirs) and len(mine) > 1 and all(
         a.key == b.key or a.kind == b.kind == "label" and a.beside & b.beside for a, b in zip(mine, theirs))
 
@@ -499,7 +362,7 @@ def _given_by_text(value, number, condition, prose):
     for sentence in (sentence for text in prose if value.written in text for sentence in SENTENCE_END.split(text)):
         given = {other.number for other in _values(sentence)}
         if value.number in given and abs(number) not in given:
-            said = _Said(sentence)
+            said = Said(sentence)
             if said.has(condition.part, condition.text) and not any(said.has(*other) for other in condition.others):
                 return True
     return False
@@ -513,10 +376,10 @@ def misplaced_numbers(entry, rows):
         return
     comparison = _Comparison(entry)
     captions = {chunk for table in tables for chunk in table.captions}
-    prose = [_plain(row.get("text")) for row in rows if row.get("block_type") != "table" and row["chunk_id"] not in captions]
+    prose = [plain(row.get("text")) for row in rows if row.get("block_type") != "table" and row["chunk_id"] not in captions]
     seen = set()
     for text in comparison.statements:
-        local, values = _Said(text), _values(text)
+        local, values = Said(text), _values(text)
         for value in values:
             if value.number in comparison.in_condition:
                 continue

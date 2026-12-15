@@ -6,7 +6,9 @@ workspace's on one sentence (research/workspace/sentence_check.py, entry_evidenc
 from __future__ import annotations
 
 import re
+import unicodedata
 from decimal import Decimal
+from typing import NamedTuple
 
 from memorive.documents.processing.chinese_structure import HAN
 
@@ -94,3 +96,143 @@ def own_captions(sides):
     side = next((n for pair in sides for n, caption in enumerate(pair) if caption is not None and caption not in shared), 0)
     return [pair[side] if pair[side] is not None else pair[1 - side] if pair[1 - side] not in shared else None
             for pair in sides]
+
+
+# What tells two tables apart is what one caption says and the other does not: a word or a run of Han characters, or a
+# number, a letter or a charge with what stands beside it (pH 7, 25 °C, River A, ESI(−)), since 7 alone says nothing.
+_DASHES = str.maketrans({c: "-" for c in "−–—‐‑‒﹣"})
+_KANA = "ぁ-ヿ"
+_TOKEN = re.compile(rf"\((?P<sign>[+-])(?:ve)?\)|(?<=[A-Za-z])(?P<charge>[+-])(?=[ ),.;:/\]]|$)"
+                    rf"|(?P<number>\d+(?:,\d{{3}})*(?:\.\d+)?)|(?P<word>[^\W\d_{HAN}{_KANA}]+)|(?P<han>[{HAN}{_KANA}])")
+_ROMAN = re.compile(r"[IVX]{1,4}")
+# Words that tell no two tables apart, and the Han and kana particles that only join words.
+_LINKS = COMMON | set("under during using between among each per all via within various different respective "
+                      "respectively result value data summary continued cont".split())
+_PARTICLES = frozenset("的为是在与和及对のはをでにとがへや")
+_BESIDE = re.compile(r"[\s\-=:~≈(°\"'_]*(?:(?:of|is|was|to|value)\s+|[为是のはが]\s*)?[\s°)]*")
+_LISTED = re.compile(r"\s*(?:[,/\-;&、和与及或と]|and|or|to|vs\.?|versus)?\s*(?:and|or)?\s*")
+
+
+def plain(text):
+    return unicodedata.normalize("NFKC", str(text or "")).translate(_DASHES)
+
+
+class Token(NamedTuple):
+    key: str
+    kind: str            # word, han, or label: a number, a letter or a charge, which says something only with its neighbour
+    beside: frozenset    # what a label stands right beside (ph of pH 7, c of 25 °C); of a word, the digits written to it
+    start: int
+    end: int
+
+
+def tokens_of(text):
+    """The tokens of a plain text, in order, without the words that tell no two tables apart."""
+    found = []
+    for m in _TOKEN.finditer(text):
+        word, kind = m.group(), m.lastgroup
+        if kind == "number":
+            found.append((format(Decimal(word.replace(",", "")).normalize(), "f"), "label", m.start(), m.end()))
+        elif kind in ("sign", "charge"):
+            found.append((m[kind], "label", m.start(), m.end()))
+        elif kind == "han":
+            if word not in _PARTICLES:
+                found.append((word, "han", m.start(), m.end()))
+        else:
+            # A of River A is a label; a of "a river", and A that begins "A river", is not.
+            named = word.isupper() and (found and text[max(m.start() - 3, 0):m.start()].rstrip()[-1:].isalnum()
+                                        or text.strip() == word)
+            key = word.lower()
+            if len(key) > 3 and key.endswith("s") and not key.endswith("ss"):
+                key = key[:-1]
+            if key not in _LINKS or len(word) == 1 and named:
+                found.append((key, "label" if len(word) == 1 or _ROMAN.fullmatch(word) else "word", m.start(), m.end()))
+
+    def neighbour(i, step):
+        """The word right beside token i, through a list of numbers when it stands in one (25, 35 and 45 °C)."""
+        while 0 <= i + step < len(found):
+            (_k, _kind, start, end), (key, kind, s, e) = found[i], found[i + step]
+            between = text[end:s] if step > 0 else text[e:start]
+            if kind != "label" or not key[0].isdigit():
+                return key if _BESIDE.fullmatch(between) else None
+            if not _LISTED.fullmatch(between):
+                return None
+            i += step
+        return None
+
+    def beside(i):
+        key, kind, start, end = found[i]
+        if kind == "word":                                              # enwik8 and text8 are names, not enwik and text
+            return frozenset(k for k, _kind, s, _e in found[i + 1:i + 2] if s == end and k[0].isdigit())
+        if kind != "label":
+            return frozenset()
+        near = [found[i + step] for step in (-1, 1) if 0 <= i + step < len(found)]
+        direct = {k for k, _kind, s, e in near if not k[0].isdigit() and _BESIDE.fullmatch(text[e:start] if e <= start else text[end:s])}
+        if re.fullmatch(r"(?:19|20)\d\d", key):
+            direct.add("year")
+        return frozenset(direct or {w for w in (neighbour(i, -1), neighbour(i, 1)) if w})
+
+    return [Token(key, kind, beside(i), start, end) for i, (key, kind, start, end) in enumerate(found)]
+
+
+class Said:
+    """What a text says: whether it has a label beside the same word, a word, or a run of Han characters."""
+
+    def __init__(self, text):
+        self.text = plain(text)
+        self.joined = re.sub(r"\s+", "", self.text)
+        self.tokens = tokens_of(self.text)
+
+    def has(self, part, source):
+        """Whether it says a part of another text: each label on its own is enough, of words more than half."""
+        labels = [t for t in part if t.kind == "label" and t.beside]
+        if labels:
+            return any(self.label(t) for t in labels)
+        words = [t for t in part if t.kind == "word"]
+        runs = _han_runs([t for t in part if t.kind == "han"])
+        said = sum(map(self.word, words)) + sum(self._run(run, source) for run in runs)
+        return 2 * said > len(words) + len(runs)
+
+    def word(self, token):
+        return any(t.key == token.key and (t.beside & token.beside or not token.beside) for t in self.tokens if t.kind == "word")
+
+    def label(self, token):
+        return any(t.key == token.key and t.beside & token.beside for t in self.tokens if t.kind == "label")
+
+    def other(self, token):
+        """Its labels that say another thing of what the label says (pH 4 for pH 7)."""
+        return [t for t in self.tokens if t.kind == "label" and t.key != token.key and t.beside & token.beside]
+
+    def _run(self, run, source):
+        """冬 of 冬季 is said with a character beside it; a longer run by itself."""
+        text = source[run[0].start:run[-1].end]
+        if len(run) > 1:
+            return re.sub(r"\s+", "", text) in self.joined
+        before, after = source[:run[0].start].rstrip()[-1:], source[run[0].end:].lstrip()[:1]
+        return any(len(pair) == 2 and re.fullmatch(rf"[{HAN}{_KANA}]{{2}}", pair) and pair in self.joined
+                   for pair in (before + text, text + after))
+
+
+def _han_runs(tokens):
+    runs = []
+    for token in tokens:
+        if runs and runs[-1][-1].end == token.start:
+            runs[-1].append(token)
+        else:
+            runs.append([token])
+    return runs
+
+
+def shown_as(tokens, text):
+    """A condition as its caption writes it, a label with the word it stands beside."""
+    start, end = tokens[0].start, tokens[-1].end
+    if len(tokens) == 1 and tokens[0].kind != "word":
+        near = [t for t in tokens_of(text) if t.key in tokens[0].beside or tokens[0].kind == "han" and t.kind == "han"]
+        before = next((t for t in near if t.end <= start and _BESIDE.fullmatch(text[t.end:start])), None)
+        after = next((t for t in near if t.start >= end and _BESIDE.fullmatch(text[end:t.start])), None)
+        if before and tokens[0].kind == "label":
+            start = before.start
+        elif after:
+            end = after.end
+        elif before:
+            start = before.start
+    return " ".join((text[start:end] + re.match(r"\w*", text[end:])[0] if tokens[0].kind == "word" else text[start:end]).split())
