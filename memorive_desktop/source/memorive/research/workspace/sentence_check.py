@@ -13,12 +13,14 @@ only when it leaves some: to those in a cited excerpt, in a row the sentence nam
 under a caption that has none of the sentence's words another caption on the page has. One place is left, or
 candidates.
 
-Words are compared, never meanings: there is no verdict on the sentence. A row is named when the sentence has its
-header, a column when it has its header or the words of it no other column of the table has (top-1 of 'top-1 err.'),
-a table when the sentence has its label (Table 3, 表 3). A word of the sentence that the caption of another table on
-the page has, and the place's own caption, headers and cell do not, is that table's condition: 10-crop is Table 3's,
-not that of Table 4 where 19.38 stands. A value found nowhere may be the difference of two cells of one table, in two
-rows or two columns the sentence names: it is given as derived, with both cells, the larger first, and their unit.
+Words are compared, never meanings: there is no verdict on the sentence. How a sentence states a value and names a
+table, a row and a column is in documents/processing/table_words.py, which the card review reads tables with too. A
+row is named when the sentence has its header, a column when it has its header or the words of it no other column of
+the table has (top-1 of 'top-1 err.'), a table when the sentence has its label (Table 3, 表 3). A word of the sentence
+that the caption of another table on the page has, and the place's own caption, headers and cell do not, is that
+table's condition: 10-crop is Table 3's, not that of Table 4 where 19.38 stands. A value found nowhere may be the
+difference of two cells of one table, in two rows or two columns the sentence names: it is given as derived, with both
+cells, the larger first, and their unit.
 """
 from __future__ import annotations
 
@@ -26,58 +28,15 @@ import re
 from decimal import Decimal
 
 from memorive.documents.processing.chinese_structure import HAN
+from memorive.documents.processing.table_words import (
+    COMMON, HEADER_UNIT, LABEL, SENTENCE_END, UNIT_SUFFIX, clean, labels, named_columns, named_rows, stated)
 from memorive.research.workspace.answer_evidence import CITATION_MARK
 from memorive.research.workspace.entry_evidence import EntryEvidence, occurrences, page_text, pages, table_of, tables
 from memorive.research.workspace.evidence import checking_each_file_once
 
-# The values a sentence states, read as the memo-research Skill's drafts.stated_values reads them (its scripts run
-# without this package): a whole number up to ten is a count or an ordinal, and a number in a name (ResNet-152, top-1,
-# 10-crop, mAP@.5), a page or a place in the paper is no value, nor is a year.
-NUMBER = re.compile(r'(?<![\d.])\d+(?:,\d{3})*(?:\.\d+)?')
-NAME = re.compile(r'(?<![A-Za-z0-9_.])(?:[0-9][A-Za-z0-9_.+/-]*[A-Za-z]|[A-Za-z])[A-Za-z0-9_.+/-]*'
-                  r'(?:@(?:\[[^\]\n]*\]|[A-Za-z0-9_.]+))?')
-PAGE_REFERENCE = re.compile(r'(?:\bpp?\.|\bpages?|第|页)\s*\d+(?:\s*[-–]\s*\d+)?|\d+(?:\s*[-–]\s*\d+)?\s*页')
-PLACE_REFERENCE = re.compile(
-    r'§+\s*\d+(?:\.\d+)*'
-    r'|\b(?:sections?|sec|tables?|tab|figures?|fig|equations?|eq|appendix)\.?\s*\(?\d+(?:\.\d+)*\)?'
-    r'|第\s*\d+(?:\.\d+)*\s*[节章表图]|\d+(?:\.\d+)*\s*[节章]'
-    r'|(?:^|(?<=[\s(（,，.。;；:：见如在由从据及与和]))[表图]\s*\d+(?:\.\d+)*', re.I)
-LABEL = re.compile(r'(?<![A-Za-z])(?:Table|Tab\.|表)\s*(S?\d+(?:\.\d+)*[A-Za-z]?)(?![A-Za-z0-9])', re.I)
-# What a header or a cell says, without the marks of a citation or a footnote ('VGG [40]', '8.43<sup>†</sup>').
-MARKS = re.compile(r'\[\d+(?:\s*[,–-]\s*\d+)*\]|<su[bp]\b[^>]*>.*?</su[bp]\s*>|[†‡*]')
 CELL_NUMBER = re.compile(r'[-+−]?\d+(?:,\d{3})*(?:\.\d+)?')
 WORD = re.compile(rf'[A-Za-z0-9][A-Za-z0-9_.+/@-]*|[{HAN}]+')
 HAN_WORD = re.compile(f'[{HAN}]+')
-HEADED = re.compile(f'[A-Za-z0-9{HAN}]')
-# Words too common to tell two captions apart.
-COMMON = frozenset('a an and are as at be by fig figure for from in is it its of on or tab table than that the their '
-                   'these this to was were when where which with'.split())
-# Mask the unit before names so a value such as 21.43s remains a number.
-UNIT = r'(?:([%％]|per ?cent(?:age points?)?|个百分点)|(seconds?|secs?|s|秒))'
-UNIT_SUFFIX = re.compile(r'(?<=\d)\s*' + UNIT + r'(?![A-Za-z])', re.I)
-HEADER_UNIT = re.compile(r'\s*\(\s*' + UNIT + r'\s*\)\s*$', re.I)
-SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=\S)|(?<=[。！？；;])|\n\s*\n')
-
-
-def stated(sentence):
-    """The values a sentence states, in order and once each: {value as written, unit ('%', 's' or None)}."""
-    text = re.sub(CITATION_MARK, ' ', sentence)
-    units = {m.start(): '%' if m.group(1) else 's' for m in UNIT_SUFFIX.finditer(text)}
-    for pattern in (UNIT_SUFFIX, PAGE_REFERENCE, PLACE_REFERENCE, NAME):
-        text = pattern.sub(lambda m: ' ' * len(m.group()), text)
-    found = {}
-    for match in NUMBER.finditer(text):
-        written, unit = match.group(), units.get(match.end())
-        number = Decimal(written.replace(',', ''))
-        if ('.' in written or number > 10 or unit) and not (
-                number == number.to_integral() and 1900 <= number <= 2100):
-            found.setdefault((written, unit), {'value': written, 'unit': unit})
-    return list(found.values())
-
-
-def labels(text):
-    """The numbers of the tables a text names (3 of 'Table 3' and of '表 3'), in upper case."""
-    return {m.group(1).upper() for m in LABEL.finditer(text)}
 
 
 def table_label(text, table):
@@ -105,18 +64,6 @@ def terms(text):
         if any(c.isalpha() for c in word) and word not in COMMON:
             found.add(word)
     return found
-
-
-def names(sentence, label):
-    """Whether the sentence has a header as words of its own: ResNet-152 is not ResNet-15. A header of marks alone ('-')
-    names nothing."""
-    label = clean(label)
-    return bool(HEADED.search(label)) and re.search(r'(?<![A-Za-z0-9])' + r'\s+'.join(map(re.escape, label.split()))
-                                     + r'(?![A-Za-z0-9])', sentence, re.I) is not None
-
-
-def clean(said):
-    return ' '.join(MARKS.sub(' ', said or '').split())
 
 
 class SentenceCheck:
@@ -244,15 +191,8 @@ class SentenceCheck:
         """(rows, columns) of a table the sentence names: the numbers in rows (a header named inside a longer one
         named is not: ResNet-34 of ResNet-34 B), and of columns after the first."""
         heads = {n: clean(text[slice(*cells[0])]) for n, cells in enumerate(table['rows']) if cells}
-        rows = {n for n, head in heads.items() if names(said, head)}
-        rows = {n for n in rows if not any(m != n and len(heads[m]) > len(heads[n])
-                                           and heads[n].lower() in heads[m].lower() for m in rows)}
         header = [HEADER_UNIT.sub('', clean(text[slice(*h)])) for h in table['header']]
-        words = [set(h.split()) for h in header[1:]]
-        shared = set.intersection(*words) if words else set()
-        columns = {n for n, h in enumerate(header) if n and (names(said, h) or (
-            set(h.split()) - shared and all(names(said, w.strip(',;:')) for w in set(h.split()) - shared)))}
-        return rows, columns
+        return named_rows(said, heads), named_columns(said, header)
 
     def _cells(self, said, at, place):
         """The cells at the rows and columns the sentence names, in each table of the pages of the text at (material,
