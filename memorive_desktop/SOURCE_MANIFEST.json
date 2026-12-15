@@ -317,8 +317,8 @@
     },
     {
       "path": "product/desktop/assets/illustrations/memorive.ico",
-      "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041",
-      "bytes": 11026
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c",
+      "bytes": 13950
     },
     {
       "path": "product/desktop/assets/illustrations/neutral.svg",
@@ -349,6 +349,16 @@
       "path": "product/desktop/assets/illustrations/success.svg",
       "sha256": "5218d6d9159744731928014a0acbb398eb738663040909fbea448cb6288bad87",
       "bytes": 351
+    },
+    {
+      "path": "product/desktop/assets/illustrations/taskbar-dark.ico",
+      "sha256": "7f6bad8ed88688151cbf7ecde60a406474ed81539fb26273d935708ebe638d7d",
+      "bytes": 10885
+    },
+    {
+      "path": "product/desktop/assets/illustrations/taskbar-light.ico",
+      "sha256": "72b7ff9f603445f9bb6c37b4e29d9fa3e6ed40fe6a94f9ce3cc54c67537f873d",
+      "bytes": 10922
     },
     {
       "path": "product/desktop/assets/illustrations/wink.svg",
@@ -1597,8 +1607,8 @@
     },
     {
       "path": "product/desktop/main_window.py",
-      "sha256": "7c178e49e3fef7e60884164e95b20e8f9f02b860ba0bdd0794e4f90f90b90d89",
-      "bytes": 16464
+      "sha256": "444c33ad2c8745d8dbfd5519ef1802b459cfb3d217d2e07738f03c9608dbe186",
+      "bytes": 17771
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",

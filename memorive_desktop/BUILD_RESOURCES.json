@@ -335,7 +335,17 @@
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
       "destination": "assets/illustrations/memorive.ico",
-      "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041"
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/taskbar-dark.ico",
+      "destination": "assets/illustrations/taskbar-dark.ico",
+      "sha256": "7f6bad8ed88688151cbf7ecde60a406474ed81539fb26273d935708ebe638d7d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/taskbar-light.ico",
+      "destination": "assets/illustrations/taskbar-light.ico",
+      "sha256": "72b7ff9f603445f9bb6c37b4e29d9fa3e6ed40fe6a94f9ce3cc54c67537f873d"
     },
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/shovel.svg",
@@ -1405,7 +1415,7 @@
   ],
   "icon": {
     "path": "memorive_desktop/product/desktop/assets/memorive.ico",
-    "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041"
+    "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c"
   },
   "package_id": "v1.01"
 }

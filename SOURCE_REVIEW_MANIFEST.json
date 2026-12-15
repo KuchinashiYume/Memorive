@@ -501,8 +501,8 @@
     },
     {
       "path": "memorive_desktop/ASSET_NOTICE.md",
-      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
-      "bytes": 7277
+      "sha256": "245e01020e4088bf410f24ee37185174edee677d71aeb3b4322db40aa380e50a",
+      "bytes": 7320
     },
     {
       "path": "memorive_desktop/BUILDING.md",
@@ -936,8 +936,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
-      "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041",
-      "bytes": 11026
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c",
+      "bytes": 13950
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/neutral.svg",
@@ -990,9 +990,19 @@
       "bytes": 775
     },
     {
+      "path": "memorive_desktop/product/desktop/assets/illustrations/taskbar-dark.ico",
+      "sha256": "7f6bad8ed88688151cbf7ecde60a406474ed81539fb26273d935708ebe638d7d",
+      "bytes": 10885
+    },
+    {
+      "path": "memorive_desktop/product/desktop/assets/illustrations/taskbar-light.ico",
+      "sha256": "72b7ff9f603445f9bb6c37b4e29d9fa3e6ed40fe6a94f9ce3cc54c67537f873d",
+      "bytes": 10922
+    },
+    {
       "path": "memorive_desktop/product/desktop/assets/memorive.ico",
-      "sha256": "bc154fe15f9f46e9ec8b89edb7bffff9c033918940250e312d9741b0d6975041",
-      "bytes": 11026
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c",
+      "bytes": 13950
     },
     {
       "path": "memorive_desktop/product/desktop/brand_profile.json",
@@ -1236,8 +1246,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/ASSET_NOTICE.md",
-      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
-      "bytes": 7277
+      "sha256": "245e01020e4088bf410f24ee37185174edee677d71aeb3b4322db40aa380e50a",
+      "bytes": 7320
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
@@ -2346,13 +2356,13 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "63576f58695fb83d0f00fa62fba7bca14d0d0e5108fca76da1364284446b7246",
-      "bytes": 69151
+      "sha256": "774d4082dc2fc15c16c361ddd82657efc3ada84187f43a000b890bb354c0f086",
+      "bytes": 69659
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "3136828ebc4592e183906b1d82ca1344b15855b382506c0ad77ee35f64c72999",
-      "bytes": 273028
+      "sha256": "b36780f3462cb1a709a19e613d38209f041933da3abe39c6d3a7542020672bbb",
+      "bytes": 273417
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
@@ -8956,8 +8966,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/main_window.py",
-      "sha256": "7c178e49e3fef7e60884164e95b20e8f9f02b860ba0bdd0794e4f90f90b90d89",
-      "bytes": 16464
+      "sha256": "444c33ad2c8745d8dbfd5519ef1802b459cfb3d217d2e07738f03c9608dbe186",
+      "bytes": 17771
     },
     {
       "path": "memorive_desktop/product/desktop/page_calls.py",

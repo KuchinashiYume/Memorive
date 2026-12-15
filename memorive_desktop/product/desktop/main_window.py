@@ -1,5 +1,5 @@
-"""The main window: creating it, and what it is as a Windows window: the tray icon and its menu, Windows notifications,
-what closing does, and files that must not replace the page.
+"""The main window: creating it, and what it is as a Windows window: its icon and the tray's, the tray menu, Windows
+notifications, what closing does, and files that must not replace the page.
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from app_files import resource_root
 from product_identity import BRAND
 
 if TYPE_CHECKING:
@@ -139,6 +140,18 @@ def bring_product_window_to_front(window: webview.Window, *, from_browser: bool 
     form.BeginInvoke(Action(activate))
 
 
+def taskbar_is_light() -> bool:
+    """Windows colours the taskbar apart from the programs. Windows 10 before 1903 has no such value: always dark."""
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
+            return winreg.QueryValueEx(key, "SystemUsesLightTheme")[0] == 1
+    except OSError:
+        return False
+
+
 def configure_main_window_behavior(
     window: webview.Window,
     api: ProductApi,
@@ -149,13 +162,14 @@ def configure_main_window_behavior(
     clr.AddReference("System.Windows.Forms")
     clr.AddReference("System.Drawing")
     clr.AddReference("System")
+    from Microsoft.Win32 import SystemEvents
     from System import Action
-    from System.Drawing import SystemIcons
+    from System.Drawing import Icon
     from System.Media import SystemSounds
     from System.Windows.Forms import (
         ContextMenuStrip, FormWindowState, MessageBox, MessageBoxButtons,
-        MessageBoxIcon, NotifyIcon, Timer as FormsTimer, ToolStripMenuItem,
-        ToolTipIcon,
+        MessageBoxIcon, NotifyIcon, SystemInformation, Timer as FormsTimer,
+        ToolStripMenuItem, ToolTipIcon,
     )
 
     form = window.native
@@ -168,7 +182,6 @@ def configure_main_window_behavior(
             return
         notify = NotifyIcon()
         notify.Text = BRAND
-        notify.Icon = form.Icon if form.Icon is not None else SystemIcons.Application
         notify.Visible = False
         menu = ContextMenuStrip()
         open_item = ToolStripMenuItem("打开 "+BRAND)
@@ -194,6 +207,19 @@ def configure_main_window_behavior(
             "blocked_file_navigation_count": 0,
         }
 
+        def match_taskbar(_sender=None, _event=None) -> None:
+            """The dark book pages of the logo are lost on a dark taskbar, where they are white. The icon of the
+            program file cannot change; its pages have a light rim instead."""
+            light = taskbar_is_light()
+            if light == state.get("taskbar_light"):
+                return
+            state["taskbar_light"] = light
+            name = "taskbar-light.ico" if light else "taskbar-dark.ico"
+            form.Icon = Icon(str(resource_root() / "assets" / "illustrations" / name))
+            notify.Icon = Icon(form.Icon, SystemInformation.SmallIconSize)
+
+        match_taskbar()
+        SystemEvents.UserPreferenceChanged += match_taskbar
         core_webview = form.webview.CoreWebView2
         initial_uri = str(form.webview.Source or "")
         allowed_file_document = initial_uri.split("#", 1)[0].split("?", 1)[0]
@@ -234,6 +260,7 @@ def configure_main_window_behavior(
                 notify.Visible = True
 
         def on_disposed(_sender, _event) -> None:
+            SystemEvents.UserPreferenceChanged -= match_taskbar
             notification_timer.Stop()
             notification_timer.Dispose()
             notify.Visible = False
@@ -379,7 +406,7 @@ def configure_main_window_behavior(
         state["handlers"].extend((
             show_main, request_exit, on_visible_changed, on_disposed,
             on_notification_timer, on_balloon_clicked, on_navigation_starting,
-            request_exit_intent, localize_menu,
+            request_exit_intent, localize_menu, match_taskbar,
         ))
         if attach_close_handler:
             state["handlers"].append(on_closing)
