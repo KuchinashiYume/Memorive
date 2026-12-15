@@ -761,8 +761,8 @@
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/main.js",
-      "sha256": "83b9b4b6ca88d3a9b9133e50bf316252313cd30f77565494b450fa351b608d33",
-      "bytes": 92862
+      "sha256": "afda1a3f79be35df7c8825e280036d81280cfdb09ae3f5686c6066c874a7fc75",
+      "bytes": 92830
     },
     {
       "path": "memorive_desktop/integrations/obsidian/memorive-companion/manifest.json",
@@ -2351,7 +2351,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "6799b91fe8278c423b8635b54446610a3b949aeb277beda7a3e0951207e9c3dd",
+      "sha256": "f6b50eb0c4cdd2d42750288b1ada5649715ad78ceed53231e79ecea62c7175d5",
       "bytes": 273030
     },
     {
@@ -9126,8 +9126,8 @@
     },
     {
       "path": "memorive_desktop/integrations/shared/strings.js",
-      "sha256": "c3a5220dd88e4160c579e57fa8e9b0f682411317edef3153f25260e7baa2e68c",
-      "bytes": 32238
+      "sha256": "af1f511fd02887cc1490e48828f708f01d51ce126c87e7c6caca25d1eead8979",
+      "bytes": 32206
     },
     {
       "path": "memorive_desktop/integrations/shared/bridge.js",
