@@ -37,7 +37,10 @@
   const evidenceButton=(ref,i)=>button(t('证据')+' '+(i+1),()=>showEvidence(ref),'memo-citation');
   async function showEvidence(ref){
     const origin=chat.materialView,owner=chat.project;
-    const fresh=await call('memo.read_evidence',{evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash});
+    // Where a changed source is read again depends on where it is kept. An answer's citation says it; a link opened
+    // from a companion or an agent does not, and is told both.
+    const fresh=await call('memo.read_evidence',{evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash})
+      .catch(e=>{throw e.message==='EVIDENCE_STALE'&&ref.source_binding?Error(ref.source_binding.connection_id?'CONNECTED_SOURCE_STALE':'FOLDER_SOURCE_STALE'):e;});
     if(chat.project!==owner)return;
     showEvidencePanel('references');
     const list=q('#memo-evidence-list');
