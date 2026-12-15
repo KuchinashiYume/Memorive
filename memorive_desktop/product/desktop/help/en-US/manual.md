@@ -476,7 +476,7 @@ The reports appear among the paper's files in the Library, in the paper's langua
 
 ![Figure 9](figures/5-4-report.jpg)
 
-*Figure 9　A logic review finding for fictional Paper B. A significant result for people under 60 and a nonsignificant result for people aged 60 and over do not establish a difference between groups. The entry shows the claim, reason, alternative explanation, two quoted source sentences, and missing material, in that order.*
+*Figure 9　A logic review finding for fictional Paper B. A significant result for people under 60 and a nonsignificant result for people aged 60 and over do not establish a difference between groups. The entry shows the claim, reason, alternative explanation, two quoted source sentences, and missing material, in that order. Open **Calculation record** in the report to see it.*
 
 After reading a finding, record your opinion below the report: **Explained**, **Confirmed report issue**, **Needs material**, or **Deferred**. Those notes are separate. The generated report stays unchanged. If logic review stops or fails, Card and Analysis are unaffected. A request already sent will not be sent again automatically. Click again to retry.
 
