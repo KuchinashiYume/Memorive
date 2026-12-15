@@ -1264,6 +1264,7 @@ Remove keys, account details, and private content before sending. For security i
 | **Add materials or ask about the whole project** | Turn on **Search project materials automatically**. |
 | **Source changed; open Materials to read it again, then ask again** | A file in the project folder changed. Open the materials panel on the right, which looks over the folder again, and ask again. |
 | **The source changed. Under Settings → Research Chat, Advanced Configuration, open Sources and click Check source updates, then ask again** | Material from Obsidian, Zotero, or a connected folder changed. Follow the steps and ask again. |
+| **The source changed; read it again, then ask again: those in the project folder are read again when Materials opens; for those connected from Obsidian, Zotero or a folder, open Sources under Settings → Research Chat, Advanced Configuration, and click Check source updates** | A source changed when you asked a question, checked an answer, or opened a citation from a plugin or an Agent's link. Follow the part that fits the source. |
 | **Citation is outdated; ask again** | The passage is gone, or the material was removed from the project. Ask again. |
 | **The current source differs from the cited version.** | The citation points to an earlier version. Ask or search again. |
 | **Vector component missing or incompatible.** | Install the component of the same version and restart ([2.2](#22-two-types-of-models)). |
