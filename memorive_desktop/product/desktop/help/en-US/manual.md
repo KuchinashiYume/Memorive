@@ -388,7 +388,7 @@ A paper goes through nine steps, numbered 01 to 09 on the page. There are also t
 
 For 04 and 08, use a model different from the previous step if possible. The same model still works, and the step keeps a triangular warning. Turn off 04 and the Card goes straight into the library with its fields marked "unchecked."
 
-When checking comparisons, Memorive flags some that do not match. The page says **the check found a problem** and lists the other number and where it comes from. The original number is kept as written.
+When checking comparisons, Memorive also compares their numbers with the numbered tables of the paper. If a comparison states one condition, such as pH 7, and its number comes from the matching table of another condition, such as pH 4, it is flagged. The page says **the check found a problem** and lists the numbers and table numbers of both. The original number is kept as written. Memorive cannot tell when the condition is not in a table's caption or header, when a table has no number, or when the Card and the caption use different names. Check these against the original.
 
 Whether a paper gets an Analysis depends on the 07 switch in **Settings** → **Workflow Model Mapping**. With 07 off, the Card goes to human judgment (09) when it is done. 06 and 08 are skipped with analysis and show **Skipped with analysis**. The 08 switch keeps its setting and applies again when you turn 07 back on. No analysis model is needed and no Analysis.md is written. New installs start with 07 off. Upgrades from v2.00 or v2.01 keep 07 on, as before. A paper made as a base card can get an analysis later in the Library ([5.3](#53-check-against-the-original)).
 
@@ -795,7 +795,7 @@ You can also say:
 | Say to it | What it does |
 |---|---|
 | "Under what condition was the 5.71% in Table 3 measured?" | Finds the entry in the paper's Card, then checks the table, row, column, and condition in the original |
-| "Are the numbers in this sentence right?", with a sentence | Looks up each number in the paper's tables and says whether it matches, or belongs to another table's condition. It compares numbers and words only. The meaning is yours to judge |
+| "Are the numbers in this sentence right?", with a sentence | Looks up each number in the paper's tables and says whether it matches. If a condition in the sentence stands only in the caption of another table on the same page, it says the number belongs to another table. It compares numbers and words only. The meaning is yours to judge |
 | "Why does this knowledge say so?" | Reads the reasons written at the time and your decisions ([7.2](#72-revise-retract-and-review)) |
 | "From now on, give me five papers a time in this project" | Changes the project's paper search ([6.4](#64-retrieval-and-weights)). It shows you the values before and after and changes them once you agree. You can undo it. It needs the `preferences` permission from Developer Mode |
 | "What did I note on this paper?" | Reads what you wrote in Zotero. Turn on **Zotero private notes** first ([8.2](#82-connect)) |

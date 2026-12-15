@@ -170,7 +170,7 @@ The model supplies `chunk_id`. The program looks up `section_page` in chunk meta
 
 Classify each violation as `direct_conflict`, `explicit_omission`, or `missing_from_given_chunks`. The first two require verbatim quotes from the Card and the source. The program checks that the quotes exist. The third only counts as R8 and flags a questionable anchor without asserting absence from the full paper. Combine the findings into one allowlisted repair request to the original model, then have the same reviewer inspect only the diff. Keep the rest of the Card as written. If a repair turns an item into an answer to another question, such as a different metric, do not use it. Keep the original item with its doubt for a person to judge.
 
-**Table checks of comparisons** (`card_review/comparison_checks.py`) flag some comparison items that do not match and name the other number and its table. They only flag. The numbers stay as written.
+**Table checks of comparisons** (`card_review/comparison_checks.py`) call no model. They only flag, and the numbers stay as written. A comparison is flagged when it states one condition and its number stands in the table of another, with the numbers and table numbers of both (`card_review/table_conditions.py`). There is no list of conditions. They come from what differs between the captions of two tables and the heads of the same column. A number is read with the word beside it, such as pH 7 or ESI(−), and values are compared with their units and rounding. The numbered tables of the whole paper are read, and the row and column names must be the same. A difference stated in a table is also computed again. How row names, column names, and captions are read is shared with the sentence check in `documents/processing/table_words.py`.
 
 **Admission (05)** converts review results into confidence per item: `verified` (checked and violation-free, the only state eligible for direct citation), `anchor_uncertain`, `flagged`, and `unknown`. Checks can produce false positives, so violations change flags only and leave the Card in place. Quarantine a Card only if the check itself repeatedly fails or a human rejects it. If the Card and check use the same provider, record lower confidence and show a persistent warning on the page.
 
@@ -919,7 +919,8 @@ Before the first export after an upgrade from an older version, use `VACUUM INTO
 - The upgrade to 3.00 was tried with four real papers processed by v2.00, not with a larger library.
 - In Cards of v2.x, the anchors of the research question, main findings, conclusion, object of study, comparisons, and some of the methods have no quote. `memo.read_entry_evidence` returns `no_quote` for them. Making the Card again adds the quotes.
 - Every update uses space for an additional copy of the data, which requires manual cleanup.
-- Agent side: no user-facing work memory UI. Search of work records is lexical. The sentence check compares words only.
+- Agent side: no user-facing work memory UI. Search of work records is lexical. The sentence check compares words only. It cannot read a caption whose "Table 2" stands on a line of its own with the title on the next.
+- The condition check of comparisons misses conditions stated only in the text, tables without a number, and conditions that the Card and the caption name differently. Compare important numbers with the original even when nothing is flagged.
 
 ## Appendix A　Data Sources and Licenses
 

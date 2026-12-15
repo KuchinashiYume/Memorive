@@ -15,7 +15,7 @@ If you upgrade from v2.01 and use vector search, read the first item of **Before
 - **Agent Access in Settings.** Each Agent found has a row with a switch. Turn it on to connect: Memorive adds itself to the Agent's MCP servers and installs the research Skill for it. Command-line and desktop versions are both found, including Codex in the ChatGPT desktop app, the Claude desktop app, and DeepSeek Harness Desktop. The dot tells what the Agent has actually seen: waiting for it to be reopened, no material in the project yet, or evidence read. You can also tell the Agent "Connect yourself to Memorive". Access is no longer set up per project.
 - **A newly connected Agent can make cards.** It reads every project, imports papers, and makes cards and analyses with the models you have set. This calls those models. To let it only read, go to **Settings** → **Agent Access**, switch to **Advanced Configuration**, open its row, and choose **Read only** under **Permissions**. Existing entries keep their permissions.
 - **Open the original from an answer.** The Agent finds the paper, reads the card entry, checks it in the original, and then gives the title, page, and original words. The page number is a link. On this computer, it opens that passage in Memorive, even when the window is closed.
-- **Check a sentence.** Give it a sentence, and it looks up each number in the paper's tables and says whether it matches, or belongs to another table's condition. It compares numbers and words only.
+- **Check a sentence.** Give it a sentence, and it looks up each number in the paper's tables and says whether it matches. If a condition in the sentence stands only in the caption of another table on the same page, it says the number belongs to another table. It compares numbers and words only.
 - **Ask an Agent to make cards.** It imports PDFs and submits them for processing with the models you set in **Workflow Model Mapping**. If none is set, the Agent can ask whether to use the Codex signed in on this computer. A job whose reply was lost can be found by its request number and is not submitted twice.
 - **An Agent can hand back a card it made.** Every entry must carry the paper's own words. Memorive looks for each quote in the original and takes the card in as a version only when it finds them. That card is unchecked. It counts after you open it in the Library and click **Adopt as the current card**.
 - **Ask why.** You can write a reason when you confirm, reject, or retract a knowledge entry. Agents can later read the reason and your decision.
@@ -29,7 +29,7 @@ If you upgrade from v2.01 and use vector search, read the first item of **Before
 - **The card comes first in the Library.** Open a paper to see its research question, main findings, key numbers with their conditions, and limitations. Every entry opens its place in the original, and a PDF also shows the original page.
 - **Write notes beside the card.** Beside each entry, note whether you will use it and why. Notes are kept per project. When the card is made again, a note follows its entry if the entry is still there.
 - **Card versions.** Each card is a version of its paper, and you can switch back to an earlier one. An entry that is still in a later card keeps its ID, so references an Agent recorded still open.
-- **Stricter card checks.** Every entry of a new card carries a quote from the paper, or the reason it has none. Some comparison items that do not match are flagged for checking, with the other number and where it stands. The numbers from the paper are not changed.
+- **Stricter card checks.** Every entry of a new card carries a quote from the paper, or the reason it has none. A comparison that states one condition while its number comes from the matching table of another is flagged for checking, with the numbers and table numbers of both. The numbers from the paper are not changed.
 - **Process several papers at once.** In **Connections & sync**, click **Process several papers**. First preview which papers can be processed, which already have a card, and whose model each step uses, then submit. Up to 200 papers at a time.
 - **Find a paper or an earlier answer.** The box at the top of Research Chat searches the papers in the Library and earlier answers together, without calling a model.
 - **Material refreshes by itself.** When a project's connected folder changes, Memorive looks it over again. Files it cannot read are listed with the reason and **Retry**.
@@ -79,7 +79,7 @@ v2.10 was not released on its own. Its changes come with v3.00.
 ### Known Limitations
 
 - In cards made by v2.x, key numbers, conditions, and outlook lead back to the original entry by entry. The research question, main findings, conclusion, object of study, comparisons, and some of the methods have no stored quote, so an Agent can read them but has to search for the original passage. After you make the card again, every entry carries a quote, or the reason it has none. To do so, click **Task history** in **Current Tasks**, open the paper, click 03, then **Restart from this step**. To give a project the new card, add the paper from the Library again.
-- The check of comparison items flags only some errors. Compare important numbers with the original.
+- The check of comparisons reads only numbered tables whose caption or header states the condition. It cannot tell in other cases, so compare important numbers with the original.
 - When a paper's list of card versions cannot be read, `memo_paper_search` marks the paper `card_unavailable` and `memo_card_entries` answers `CARD_VERSION_NOT_FOUND`.
 - While the storage location that holds a passage's original is not connected, every paper search by an Agent builds the project's entry index again and takes longer.
 - There is no new version of the test console.
@@ -181,7 +181,7 @@ v2.01から更新し、ベクトル検索を使っている場合は、先に「
 - **設定の「Agent 接続」。** 見つかったAgentが1行ずつ並び、それぞれにスイッチがある。オンにすると接続する。MemoriveはそのAgentのMCPサーバーに自分を加え、研究Skillも入れる。コマンドライン版とデスクトップ版の両方を見つけ、ChatGPTデスクトップアプリのCodex、Claudeデスクトップアプリ、DeepSeek Harnessのデスクトップ版も含む。丸は、そのAgentが実際に何を見たかを示す。開き直すのを待っている、プロジェクトに資料がまだない、根拠を読めた、のどれかが出る。Agentに『Memoriveに接続して』と頼んでもよい。プロジェクトごとの接続はなくなった。
 - **新しく接続したAgentは、既定でカードを作れる。** すべてのプロジェクトを読み、文献を取り込み、設定済みのモデルでカードと分析を作る。このときモデルを呼び出す。読み取りだけにするには、「設定」→「Agent 接続」で「詳細設定」に切り替え、その行を開き、「権限」で「読み取りのみ」を選ぶ。以前からの接続は元の権限を保つ。
 - **回答から原文を開く。** Agentは論文を探し、カードの項目を読み、原文で確かめてから、題名、ページ番号、原文の言葉を書く。ページ番号はリンクで、このPCでクリックするとMemoriveがその箇所の原文を開く。ウィンドウが閉じていても開く。
-- **一文を確かめる。** 文を渡すと、原文の表で数値を一つずつ調べ、合うか、合わないか、別の表の条件かを答える。比べるのは数値と語だけである。
+- **一文を確かめる。** 文を渡すと、原文の表で数値を一つずつ調べ、合うかどうかを答える。文にある条件が同じページの別の表の表題にだけ書かれていれば、その数値は別の表のものだと知らせる。比べるのは数値と語だけである。
 - **Agentにカードを作らせる。** PDFを取り込み、「現在のフローモデル割り当て」で設定したモデルで処理に出す。まだ設定がなければ、このPCでログイン済みのCodexを使うかどうかをAgentが尋ねられる。返事が届かなかったタスクは要求番号で探せるので、二重に出すことはない。
 - **Agentが作ったカードを戻す。** どの項目にも論文の言葉が要る。Memoriveは原文で一つずつ探し、見つかったときだけカードの版として受け取る。受け取ったカードは未確認で、資料ライブラリで開いて読み、「現在のカードとして採用」をクリックして初めて有効になる。
 - **理由を尋ねられる。** 知識を確認、却下、撤回するときに理由を書ける。Agentは後からその理由と決定を読める。
@@ -195,7 +195,7 @@ v2.01から更新し、ベクトル検索を使っている場合は、先に「
 - **資料ライブラリではカードが先に出る。** 論文を開くと、研究課題、主な発見、主要な数値と測定条件、限界が出る。どの項目からも原文を開け、PDFなら元のページも見られる。
 - **カードの横に取捨を書く。** 項目ごとに、使うかどうかとその理由を書ける。プロジェクトごとに分かれる。カードを作り直しても、同じ項目が残っていれば取捨もついていく。
 - **カードの版。** カードは論文の一つの版になり、古い版に戻せる。後のカードにも同じ項目があればIDは変わらず、Agentが控えた参照も開ける。
-- **カードの確認を厳しくした。** 新しく作るカードは、どの項目にも原文の引用が付き、付けられないものには理由を書く。合わない比較項目の一部には要確認の印を付け、別の箇所の数値と出典を示す。原文の数値は変えない。
+- **カードの確認を厳しくした。** 新しく作るカードは、どの項目にも原文の引用が付き、付けられないものには理由を書く。ある条件と書いてある比較項目の数値が、別の条件の同じ形の表から来ていれば、要確認の印を付け、両方の表の数値と番号を示す。原文の数値は変えない。
 - **複数の論文をまとめて処理する。** 「接続と同期」で「複数の資料を処理」をクリックする。処理できるもの、すでにカードがあるもの、手順ごとにどの会社のモデルを使うかをプレビューで見てから送る。一度に200本まで。
 - **論文や以前の回答を探す。** 研究チャットの上部にいつもある欄で、資料ライブラリの論文と以前の回答を同時に探せる。モデルは呼ばない。
 - **資料が自動で更新される。** プロジェクトにつないだフォルダーが変わると、自動で見直す。読めないファイルには理由が出て、横に「再試行」がある。
@@ -245,7 +245,7 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 ### 既知の制限
 
 - v2.xで作ったカードでは、主要な数値、適用条件、展望は項目ごとに原文へ戻れる。研究課題、主な発見、結論、研究対象、比較項目と方法の一部には引用が保存されていないため、Agentは内容を読めるが、原文は検索して探す。カードを作り直すと、どの項目にも引用が付き、付けられないものには理由が書かれる。作り直すには、「現在のタスク」で「タスク履歴」をクリックし、その論文を開き、03をクリックして「このステップから再実行」をクリックする。プロジェクトのカードも新しくするには、資料ライブラリからその論文をもう一度加える。
-- 比較項目の確認で印が付くのは誤りの一部だけである。重要な数値は原文と照合する。
+- 比較項目の確認が読めるのは、番号があり、条件が表題か見出しに書かれた表だけである。それ以外は見つけられないので、重要な数値は原文と照合する。
 - 論文のカードの版一覧が読めないとき、`memo_paper_search`はその論文に`card_unavailable`を付け、`memo_card_entries`は`CARD_VERSION_NOT_FOUND`を返す。
 - 原文のある保存場所が接続されていない間は、Agentが論文を探すたびにプロジェクトの項目の索引を作り直すため、時間がかかる。
 - テストコンソールの新版はない。
