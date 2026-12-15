@@ -683,6 +683,10 @@ class ConditionOfAnotherTableTest(unittest.TestCase):
             for said, marked in (("2.45", 0), ("3.87", 1)):
                 marks = self.found(paper, condition=one, groups=["River A"], applicability=f"River A holds {said} mg/L DOC.")
                 self.assertEqual(len(marks), marked, (one, said))
+        # An amount after "without" is denied with what it is of.
+        dosed = (REMOVAL_AT_PH[0], "Table 4. DOC removal without 10 mg/L PAC", REMOVAL_AT_PH[2], "Table 5. DOC removal with 10 mg/L PAC")
+        self.assertEqual(self.found(dosed, condition="with and without 10 mg/L PAC", groups=["River A"],
+                                    applicability="With 10 mg/L PAC the removal in River A reaches 61.5%."), [])
         # Only one caption says it.
         silent = (DOC_AT_PH[0], "Table 2. DOC of the filtered river samples", DOC_AT_PH[2], "Table 3. DOC of the river samples")
         entry = dict(condition="filtered and unfiltered samples", groups=["River A"])

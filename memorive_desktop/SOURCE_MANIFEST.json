@@ -3197,8 +3197,8 @@
     },
     {
       "path": "source/memorive/documents/processing/table_words.py",
-      "sha256": "6c75538bf4e0f78f2a4b3de47d31bced1146f92712b36e533a54638d421ef154",
-      "bytes": 17865
+      "sha256": "81d7f5b10c5029a84c1588a7a112cb162f1c14c52bdcb313a90a22db2fed3a73",
+      "bytes": 17910
     },
     {
       "path": "source/memorive/documents/processing/types.py",
