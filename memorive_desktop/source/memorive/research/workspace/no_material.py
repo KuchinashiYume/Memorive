@@ -79,11 +79,10 @@ def answer(value, thread, language, question=''):
                       'この会話とプロジェクト全体を検索しました。' if searched_project
                       else 'この会話は会話内の資料だけを検索しています。'))
     actions = choose(language,
-                     '可以添加相关论文，或在文献发现里检索' + ('。' if searched_project else '，或打开“检索整个项目”。'),
-                     'Add the relevant papers, or search for them in literature discovery' + (
-                         '.' if searched_project else ', or turn on searching the whole project.'),
-                     '関連する論文を追加するか、文献探索で検索してください' + (
-                         '。' if searched_project else '。またはプロジェクト全体の検索をオンにしてください。'))
+                     '可以添加相关论文' + ('。' if searched_project else '，或打开“检索整个项目”。'),
+                     'Add the relevant papers' + ('.' if searched_project else ', or turn on searching the whole project.'),
+                     '関連する論文を追加してください。' if searched_project
+                     else '関連する論文を追加するか、プロジェクト全体の検索をオンにしてください。')
     main = '\n\n'.join(part for part in (head, missing, actions) if part)
     label = choose(language, '[AI] 以下是 AI 根据自身知识给出的背景，未经资料核实，不能作为引用。',
                    "[AI] Background from the AI's own knowledge, not checked against your material; not a citation.",

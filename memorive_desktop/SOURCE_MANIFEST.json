@@ -6692,8 +6692,8 @@
     },
     {
       "path": "source/memorive/research/workspace/no_material.py",
-      "sha256": "da731170cdc1b0b586eec9358db95dd7d7694a42f2cf0aca8c366bda4fccd360",
-      "bytes": 6049
+      "sha256": "cd80a82f1d8aa07853f773e19b93a26170e6c86334582fce4084f71dbfe6fbbd",
+      "bytes": 5930
     },
     {
       "path": "source/memorive/research/workspace/paper_reading.py",
