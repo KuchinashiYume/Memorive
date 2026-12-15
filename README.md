@@ -133,7 +133,7 @@ For the full illustrated guide, open **Settings** → **About & version** → **
 
 Memorive's biggest limitation is that it has had far too little real-world testing. There are many features, and people use them with different materials and workflows. One author can test only so many cases. Send problems or suggestions to [kuchinashiyume01@Gmail.com](mailto:kuchinashiyume01@Gmail.com) or [GitHub Issues](https://github.com/KuchinashiYume/Memorive/issues).
 
-Memorive is currently Windows-only. OCR results, model answers, and citations can all be wrong. Open citations and check the original. The browser extension records only content displayed on the page, so scroll while recording long conversations. The installer has no code signature. Upgrading to v3.00 has not been tried with a real older library.
+Memorive is currently Windows-only. OCR results, model answers, and citations can all be wrong. Open citations and check the original. The browser extension records only content displayed on the page, so scroll while recording long conversations. The installer has no code signature.
 
 ## 6 Related Work and Acknowledgments
 

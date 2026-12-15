@@ -65,6 +65,7 @@ v2.10 was not released on its own. Its changes come with v3.00.
 ### Before Upgrading
 
 - **If you use vector search, install the vector component after upgrading.** The installer no longer includes it and is now about 95 MB instead of about 160 MB. Download `Memorive-3.00-vectors.zip` (about 36 MB) below. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. Without it, newly processed papers are searched by text. Vectors already computed and the models you chose are kept. If you do not use vector search, you do not need it.
+- **Copy your data before upgrading.** Exit Memorive and make a copy of the whole data folder. We tried the upgrade with four real papers processed by v2.00, in Chinese, English, and Japanese. All cards are there, the originals and processed files are unchanged, and an Agent reads them as before. A larger library has not been tried.
 - Install v3.00 over v2.01, without uninstalling first. It uses the existing data folder and adds to it:
   - **Card versions are registered.** At the first normal start, Memorive registers the cards you already have as versions, once, in the background, without calling a model. Cards made before v3.00 are not matched to other cards, so all their entries get new IDs. A card in a storage location that is not connected is registered when you connect that location again and refresh the **Library**.
   - **Each project keeps the card it took in.** A newer card of the same paper does not replace it.
@@ -77,7 +78,7 @@ v2.10 was not released on its own. Its changes come with v3.00.
 
 ### Known Limitations
 
-- Installing over v2.01 was tried only with sample material written for the test, not with a real older library. Before upgrading, exit Memorive and make a copy of the whole data folder.
+- In cards made by v2.x, key numbers, conditions, and outlook lead back to the original entry by entry. The research question, main findings, conclusion, object of study, comparisons, and some of the methods have no stored quote, so an Agent can read them but has to search for the original passage. After you make the card again, every entry carries a quote, or the reason it has none. To do so, click **Task history** in **Current Tasks**, open the paper, click 03, then **Restart from this step**. To give a project the new card, add the paper from the Library again.
 - The check of comparison items flags only some errors. Compare important numbers with the original.
 - When a paper's list of card versions cannot be read, `memo_paper_search` marks the paper `card_unavailable` and `memo_card_entries` answers `CARD_VERSION_NOT_FOUND`.
 - While the storage location that holds a passage's original is not connected, every paper search by an Agent builds the project's entry index again and takes longer.
@@ -147,6 +148,7 @@ v2.10 没有单独发布，它的改动随 v3.00 一起来。
 ### 升级前请看
 
 - **在用向量检索的，升级后要另外装向量组件。** 安装包不再带它，体积从约 160 MB 降到约 95 MB。在下面下载 `Memorive-3.00-vectors.zip`（约 36 MB），解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启就生效。没装时，新处理的论文按文字检索；已经算好的向量和选好的模型都留着。不用向量检索的，不用装。
+- **升级前先留一份资料。** 退出 Memorive，把整个资料文件夹复制一份。升级用 v2.00 处理过的 4 篇真实论文试过，中文、英文、日文的都有：卡片都在，原件和处理好的文件没有变，Agent 照常读得到。更大的资料库还没试过。
 - 直接用 v3.00 覆盖安装 v2.01，不用先卸载。它照用原来的资料目录，在里面添这些东西：
   - **登记卡片版本。** 第一次正常启动时，Memorive 在后台把已有的卡登记成版本，只做一次，不调用模型。v3.00 以前做的卡不和别的卡对应，条目编号都是新的。放在没连上的存储位置里的卡，等你重新连上那个位置、刷新「资料库」时再登记。
   - **项目照旧用它收的那张卡。** 同一篇论文有了更新的卡，也不会换掉。
@@ -159,7 +161,7 @@ v2.10 没有单独发布，它的改动随 v3.00 一起来。
 
 ### 已知限制
 
-- 从 v2.01 覆盖升级只用编写的样本资料试过，真实的旧资料库还没有试过。升级前请先退出 Memorive，把整个资料文件夹复制一份。
+- v2.x 做的卡片，关键数字、适用条件和展望能逐条回到原文；研究问题、主要发现、结论、研究对象、比较项和一部分方法没有存引文，Agent 读得到内容，要靠搜索去找原文。重新制卡以后每一条都带引文，带不了的写明原因。做法：在「当前任务」点「历史任务」，打开这篇，点 03，再点「从此步骤重新执行」；项目要换成新卡，把这篇从资料库再加一次。
 - 比较项的核对只认有编号的表，条件要写在表题或表头里；其余的认不出来，重要的数字仍要对照原文。
 - 一篇论文的卡片版本列表读不出来时，`memo_paper_search` 给这篇标 `card_unavailable`，`memo_card_entries` 报 `CARD_VERSION_NOT_FOUND`。
 - 某处原文所在的存储位置没连上时，Agent 每次查论文都会把这个项目的条目索引重建一遍，会慢一些。
@@ -229,6 +231,7 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 ### アップグレード前に確認する
 
 - **ベクトル検索を使っている場合は、更新後にベクトル機能を別に入れる。** インストーラーには含まれなくなり、サイズは約160 MBから約95 MBになった。下の`Memorive-3.00-vectors.zip`（約36 MB）をダウンロードし、`Memorive.exe`のあるフォルダーに展開する。`Memorive-vectors`フォルダーが`Memorive.exe`と並ぶようにして、再起動すると有効になる。入れないときは、新しく処理した論文をテキストで検索する。計算済みのベクトルと選んだモデルは残る。ベクトル検索を使わなければ要らない。
+- **更新前にデータをコピーしておく。** Memoriveを終了し、データフォルダー全体をコピーする。v2.00で処理した実際の論文4本（中国語、英語、日本語）で更新を試した。カードはすべて残り、原本と処理済みのファイルは変わらず、Agentもこれまでどおり読めた。それより大きなライブラリではまだ試していない。
 - v2.01の上にv3.00をそのままインストールする。先にアンインストールする必要はない。既存のデータフォルダーをそのまま使い、次のものを加える。
   - **カードの版を登録する。** 最初に通常起動したとき、Memoriveが既存のカードをバックグラウンドで版として登録する。一度だけで、モデルは呼ばない。v3.00より前のカードはほかのカードと対応付けず、項目のIDはすべて新しくなる。接続されていない保存場所のカードは、その場所を接続し直して「資料ライブラリ」を更新したときに登録する。
   - **プロジェクトは取り込んだカードを使い続ける。** 同じ論文に新しいカードができても替わらない。
@@ -241,7 +244,7 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 
 ### 既知の制限
 
-- v2.01への上書き更新は、試験用に作った資料だけで試した。実際の古いライブラリではまだ試していない。更新前にMemoriveを終了し、データフォルダー全体をコピーしておく。
+- v2.xで作ったカードでは、主要な数値、適用条件、展望は項目ごとに原文へ戻れる。研究課題、主な発見、結論、研究対象、比較項目と方法の一部には引用が保存されていないため、Agentは内容を読めるが、原文は検索して探す。カードを作り直すと、どの項目にも引用が付き、付けられないものには理由が書かれる。作り直すには、「現在のタスク」で「タスク履歴」をクリックし、その論文を開き、03をクリックして「このステップから再実行」をクリックする。プロジェクトのカードも新しくするには、資料ライブラリからその論文をもう一度加える。
 - 比較項目の確認で印が付くのは誤りの一部だけである。重要な数値は原文と照合する。
 - 論文のカードの版一覧が読めないとき、`memo_paper_search`はその論文に`card_unavailable`を付け、`memo_card_entries`は`CARD_VERSION_NOT_FOUND`を返す。
 - 原文のある保存場所が接続されていない間は、Agentが論文を探すたびにプロジェクトの項目の索引を作り直すため、時間がかかる。

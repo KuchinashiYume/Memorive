@@ -916,7 +916,8 @@ Before the first export after an upgrade from an older version, use `VACUUM INTO
 - Chinese answers cannot be checked verbatim against English sources. Only numbers and units are checked, and any mismatch is marked **Needs review**.
 - Long papers are reviewed in segments. Cross-segment relationships depend on another comparison round and can be missed.
 - The program cannot see a relay substituting a model under the same name.
-- The upgrade to 3.00 has not been tried with a real older library.
+- The upgrade to 3.00 was tried with four real papers processed by v2.00, not with a larger library.
+- In Cards of v2.x, the anchors of the research question, main findings, conclusion, object of study, comparisons, and some of the methods have no quote. `memo.read_entry_evidence` returns `no_quote` for them. Making the Card again adds the quotes.
 - Every update uses space for an additional copy of the data, which requires manual cleanup.
 - Agent side: no user-facing work memory UI. Search of work records is lexical. The sentence check compares words only.
 

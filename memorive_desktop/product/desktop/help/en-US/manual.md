@@ -509,7 +509,9 @@ Start with the step where the task stopped:
 | 03, 07 Incomplete output | The model cannot write the whole result in one call. | Reprocess to generate in sections, or choose a model with more capacity. |
 | 06 Some material was dropped | The Analysis model could not fit it. Messages says how many evidence blocks were dropped. | Choose a model with more context and reprocess from 06. |
 
-**Reprocess from a step.** Click **Retry from this step** on the step with an error or **Reprocess from this step** on a completed step. Click again to confirm. Memorive creates a new task and skips earlier successful steps. The old record remains in **Task history**. If a task for the paper is already running, wait for it to finish.
+**Reprocess from a step.** Click **Retry from this step** on the step with an error or **Restart from this step** on a completed step. Click again to confirm. Memorive creates a new task and skips earlier successful steps. The old record remains in **Task history**. If a task for the paper is already running, wait for it to finish.
+
+**Make a Card again.** In **Current Tasks**, click **Task history** and open the paper's task. Click 03, then **Restart from this step**. Everything from 03 on is done again with the models of that task, which calls those models. The new Card becomes the current version in the Library, and the old one stays under **Card versions**. To give a project the new Card, click + in **Project sources**, choose **Choose from the library**, and tick the paper again.
 
 **Retry with another model.** Click the step with the error. On the right, click **Replace** next to **Current Model** and select a model. Click **Retry from this step** at the upper right, then confirm. The new task uses the selected model for this step and skips earlier successful steps. The change applies once and leaves **Workflow Model Mapping** unchanged.
 
@@ -808,6 +810,7 @@ It words its answers in the style chosen in **Settings** → **User**. After you
 |---|---|
 | Search terms | Use the language of the paper. Search matches words by default. If Chinese terms do not find an English paper, ask the Agent to translate them into English. |
 | Results per search | 8 excerpts by default, up to 24. Each can run to about 1,800 characters. A set of 24 can exceed 40,000 characters. If it does not fit in Claude Code, Claude Code saves it to a file and reads that. Each search covers one project |
+| Cards made by v2.x | Key numbers, conditions, and outlook lead back to the original entry by entry. The research question, main findings, conclusion, object of study, comparisons, and some of the methods have no stored quote. The Agent can read them but has to search for the original passage. After you make the Card again ([5.6](#56-errors-and-reprocessing)), every entry carries a quote, or the reason it has none. |
 | What it can find | Papers added to the project, Card and Analysis files, attachments, Obsidian notes, and confirmed knowledge. |
 | What it finds only if you allow it | Highlights, comments, and child notes in Zotero ([8.2](#82-connect)). |
 | What it cannot find | Papers outside the project, unauthorized projects, Research Chat history and memory, the notes you write beside Card entries, conversations in Sessions, and temporary conversations. |
@@ -1188,6 +1191,8 @@ You can also run a new installer directly. It uses the existing locations and up
 **If you use vector search and are upgrading from v2.01, read this first.** The v3.00 installer no longer includes the vector component. Download and install it after the upgrade ([2.2](#22-two-types-of-models)). Until then, newly processed papers are searched by text. Vectors already computed and the models you chose are kept.
 
 Upgrades from v2.00 or v2.01 keep analysis (07) on, and processing works as before. For Cards only, turn off 07 in **Workflow Model Mapping** ([5.1](#51-processing-steps)).
+
+At the first start, Cards made earlier are registered as versions ([5.3](#53-check-against-the-original)). This calls no model and leaves the originals and processed files as they are.
 
 **From v1.03 and other earlier versions.** These upgrades have not been tested. We recommend installing the new version afresh. Before upgrading, back up as described in [11.2](#112-where-your-data-lives) under **Back up your data**.
 

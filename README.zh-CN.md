@@ -135,7 +135,7 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 Memorive 最大的不足是实际测试还远远不够。功能多，每个人的资料和用法也不一样，作者一个人能覆盖的情况很有限。遇到问题或有建议，欢迎发邮件到 [kuchinashiyume01@Gmail.com](mailto:kuchinashiyume01@Gmail.com)，或者提交到 [GitHub Issues](https://github.com/KuchinashiYume/Memorive/issues)。
 
-另外几点：Memorive 目前只有 Windows 版；OCR 结果、模型回答和引用都可能出错，请用引用回查对照原文判断；浏览器插件只录入页面上显示过的内容，长对话要边录边滚动；安装包没有代码签名；v3.00 还没有拿真实的旧资料库试过升级。
+另外几点：Memorive 目前只有 Windows 版；OCR 结果、模型回答和引用都可能出错，请用引用回查对照原文判断；浏览器插件只录入页面上显示过的内容，长对话要边录边滚动；安装包没有代码签名。
 
 ## 6 相关工作与致谢
 
