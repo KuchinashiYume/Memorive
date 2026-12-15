@@ -164,7 +164,7 @@ def configure_main_window_behavior(
     clr.AddReference("System")
     from Microsoft.Win32 import SystemEvents
     from System import Action
-    from System.Drawing import Icon
+    from System.Drawing import Icon, SystemIcons
     from System.Media import SystemSounds
     from System.Windows.Forms import (
         ContextMenuStrip, FormWindowState, MessageBox, MessageBoxButtons,
@@ -182,6 +182,7 @@ def configure_main_window_behavior(
             return
         notify = NotifyIcon()
         notify.Text = BRAND
+        notify.Icon = form.Icon if form.Icon is not None else SystemIcons.Application
         notify.Visible = False
         menu = ContextMenuStrip()
         open_item = ToolStripMenuItem("打开 "+BRAND)
@@ -213,10 +214,16 @@ def configure_main_window_behavior(
             light = taskbar_is_light()
             if light == state.get("taskbar_light"):
                 return
-            state["taskbar_light"] = light
             name = "taskbar-light.ico" if light else "taskbar-dark.ico"
-            form.Icon = Icon(str(resource_root() / "assets" / "illustrations" / name))
-            notify.Icon = Icon(form.Icon, SystemInformation.SmallIconSize)
+            try:
+                icon = Icon(str(resource_root() / "assets" / "illustrations" / name))
+                small = Icon(icon, SystemInformation.SmallIconSize)
+            except Exception:
+                # The file is gone or damaged (a cleaner, an antivirus): the icons stay as they are, and the rest
+                # of the window still gets set up. The next change of the settings tries again.
+                return
+            form.Icon, notify.Icon = icon, small
+            state["taskbar_light"] = light
 
         match_taskbar()
         SystemEvents.UserPreferenceChanged += match_taskbar

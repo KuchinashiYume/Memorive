@@ -2361,7 +2361,7 @@
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "b36780f3462cb1a709a19e613d38209f041933da3abe39c6d3a7542020672bbb",
+      "sha256": "0098b1c5ba19d7e1f388d0d389a5d1d2ce142701487f686e9c85b472302a3500",
       "bytes": 273417
     },
     {
@@ -8966,8 +8966,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/main_window.py",
-      "sha256": "444c33ad2c8745d8dbfd5519ef1802b459cfb3d217d2e07738f03c9608dbe186",
-      "bytes": 17771
+      "sha256": "8f8f30578616f265ddbe99b33737db36e3929b7cd681ee8712a0477ecf333053",
+      "bytes": 18198
     },
     {
       "path": "memorive_desktop/product/desktop/page_calls.py",

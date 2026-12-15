@@ -1,6 +1,7 @@
 """Which of its icons the running window shows (product/desktop/main_window.py): the one for a light or a dark taskbar."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import sys
@@ -24,5 +25,6 @@ def test_the_taskbar_is_dark_unless_windows_says_light(monkeypatch: pytest.Monke
             raise FileNotFoundError(name)
         return value, winreg.REG_DWORD
 
+    monkeypatch.setattr(winreg, "OpenKey", lambda *_where: nullcontext())
     monkeypatch.setattr(winreg, "QueryValueEx", read)
     assert taskbar_is_light() is light

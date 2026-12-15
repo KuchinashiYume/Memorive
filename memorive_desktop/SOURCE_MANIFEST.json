@@ -1607,8 +1607,8 @@
     },
     {
       "path": "product/desktop/main_window.py",
-      "sha256": "444c33ad2c8745d8dbfd5519ef1802b459cfb3d217d2e07738f03c9608dbe186",
-      "bytes": 17771
+      "sha256": "8f8f30578616f265ddbe99b33737db36e3929b7cd681ee8712a0477ecf333053",
+      "bytes": 18198
     },
     {
       "path": "product/desktop/memorive-console-capabilities.json",
