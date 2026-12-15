@@ -819,7 +819,7 @@ Memorive-PDF 是单独的程序（AGPL，PyMuPDF），主程序不引用它的�
 
 没有一种能批准知识或改动当前的卡片。处理论文走任务（[11.3](#113-授权)），卡片照[第 3 章](#3-一篇论文怎么处理)的流程做。
 
-**第一张卡**（`desktop/settings/first_card.py`）。生成卡片这一步还没有模型时，Agent 征得用户同意后可以在本机运行 `Memorive.exe --memo-agent --setup-card-cli`：登记已登录的 Codex 里的 `gpt-5.6-luna`，验证通过才绑给 03；已经有模型的不动。没设过核对模型的，04 关掉；设置在普通模式的，换成高级配置。
+**第一张卡**（`desktop/settings/first_card.py`）。生成卡片这一步还没有模型时，Agent 征得用户同意后可以在本机运行 `Memorive.exe --memo-agent --setup-card-cli`：登记已登录的 Codex 里的 `gpt-5.6-luna`，验证通过才绑给 03；已经有模型的不动。没设过核对模型的，04 关掉。设好以后发一条蓝色消息，写明用了哪个模型、04 关了没有；设置页停在用户原来的模式。
 
 ### 11.6 项目工作记忆（测试版）
 
