@@ -608,6 +608,9 @@ class ConditionOfAnotherTableTest(unittest.TestCase):
         # The same cell has one number under both conditions.
         same = (*DOC_AT_PH[:2], DOC_AT_PH[2].replace("3.87", "2.45"), DOC_AT_PH[3])
         self.assertEqual(self.found(same, **entry, applicability="River A holds 2.45 mg/L DOC."), [])
+        # The end of one part and the begin of the next are no condition.
+        self.assertEqual(self.found(DOC_AT_PH, object="Effect of pH", condition="7 days of storage", groups=["River A"],
+                                    applicability="River A holds 3.87 mg/L DOC."), [])
         # Both captions state the condition, or neither does.
         for one, other in (("DOC at pH 7, first run", "DOC at pH 7, second run"), ("DOC of the rivers", "DOC of the rivers")):
             paper = (DOC_AT_PH[0], f"Table 2. {one}", DOC_AT_PH[2], f"Table 3. {other}")

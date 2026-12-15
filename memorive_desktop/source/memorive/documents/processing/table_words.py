@@ -113,6 +113,10 @@ _BESIDE = re.compile(r"[\s\-=:~≈(°\"'_]*(?:(?:of|is|was|to|value)\s+|[为是�
 _LISTED = re.compile(r"\s*(?:[,/\-;&、和与及或と]|and|or|to|vs\.?|versus)?\s*(?:and|or)?\s*")
 
 
+# Between texts read as one: a number that begins one does not stand beside the word that ends the other.
+APART = "\n|\n"
+
+
 def plain(text):
     return unicodedata.normalize("NFKC", str(text or "")).translate(_DASHES)
 

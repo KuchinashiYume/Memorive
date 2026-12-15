@@ -23,7 +23,7 @@ from typing import NamedTuple
 
 from memorive.documents.processing.chinese_structure import HAN
 from memorive.documents.processing.table_words import (
-    LABEL, SENTENCE_END, Said, clean, named_columns, named_rows, own_captions, plain, shown_as, stated, tokens_of)
+    APART, LABEL, SENTENCE_END, Said, clean, named_columns, named_rows, own_captions, plain, shown_as, stated, tokens_of)
 
 _STATEMENTS = ("scale", "applicability")                               # where a comparison gives numbers, with its groups
 _SETTING = ("object", "condition", "scale", "time", "scenario")           # where it says what all of them stand under
@@ -110,8 +110,8 @@ class _Table:
         self.name = " ".join(captions[0][1].split()) if captions else None
         self.label = _label(self.name) if captions else None
         bodies = [plain(said).strip(" .:-|*_") for _chunk, _name, said in captions]
-        self.title = " \n".join(_TITLE_END.split(body, 1)[0] for body in bodies)
-        self.caption = " \n".join(bodies)
+        self.title = APART.join(_TITLE_END.split(body, 1)[0] for body in bodies)
+        self.caption = APART.join(bodies)
         self.said = Said(self.caption + "\n" + plain(text))
         lines = [list(map(clean, line)) for line in table_cells(text)]
         width = len(lines[0]) if lines else 0
@@ -249,9 +249,9 @@ class _Comparison:
 
     def __init__(self, entry):
         self.groups = [str(group) for group in entry.get("groups") or [] if str(group).strip()]
-        self.setting = Said("\n".join(str(entry.get(key) or "") for key in _SETTING))
+        self.setting = Said(APART.join(str(entry.get(key) or "") for key in _SETTING))
         self.each = list(map(Said, self.groups))
-        self.whole = Said("\n".join([self.setting.text, str(entry.get("applicability") or ""), *self.groups]))
+        self.whole = Said(APART.join([self.setting.text, str(entry.get("applicability") or ""), *self.groups]))
         self.in_condition = {value.number for value in _values(entry.get("condition"))}
         self.statements = [*self.groups, *(part for key in _STATEMENTS for part in SENTENCE_END.split(str(entry.get(key) or "")))]
 
