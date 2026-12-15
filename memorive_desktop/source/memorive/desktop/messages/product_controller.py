@@ -19,7 +19,7 @@ from memorive.desktop.messages.contracts import MessageRecord, message_dedupe_ke
 from memorive.desktop.messages.controller import MessageActionError, MessageController
 from memorive.desktop.messages.navigation import MessageNavigator
 from memorive.desktop.messages.notifications import NotificationPlanner, SyntheticWindowsBridge
-from memorive.desktop.messages.projection import MessageProjectionEngine
+from memorive.desktop.messages.projection import MessageProjectionEngine, post
 from memorive.desktop.messages.store import MessageStore, utc_now
 
 
@@ -563,9 +563,7 @@ class MessagesProductController:
         message id and the engine's receipt.
         """
         with self._runtime_event_lock:
-            sequence = int(self.store.load(recover_corruption=False)["state"]["projection"]["cursor"]) + 1
-            event = {**event, "sequence": sequence}
-            receipt = MessageProjectionEngine(self.store, synthetic_only=False).ingest([event])
+            receipt = post(self.store, event)
         return message_id_for_dedupe(message_dedupe_key(event)), receipt
 
     def _contract(self) -> dict[str, Any]:

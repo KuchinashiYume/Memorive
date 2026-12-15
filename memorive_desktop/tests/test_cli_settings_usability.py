@@ -15,12 +15,15 @@ for candidate in (SOURCE_ROOT, DESKTOP_ROOT):
 from memorive.desktop.settings.capability import CapabilityProjection  # noqa: E402
 from memorive.desktop.settings.contracts import default_settings  # noqa: E402
 from memorive.desktop.settings.controller import SettingsController  # noqa: E402
-from memorive.desktop.settings.first_card import MODEL, card_node, has_writer, setup  # noqa: E402
+from memorive.desktop.messages import projection  # noqa: E402
+from memorive.desktop.messages.store import MessageStore  # noqa: E402
+from memorive.desktop.settings.first_card import MODEL, announce, card_node, has_writer, setup  # noqa: E402
 from memorive.desktop.settings.credentials import CredentialReferenceManager  # noqa: E402
 from memorive.desktop.settings.directory_policy import DirectoryPolicy  # noqa: E402
 from memorive.desktop.settings.service_adapter import SETTINGS_METHODS, SettingsServiceAdapter  # noqa: E402
 from memorive.desktop.settings.store import SettingsStore  # noqa: E402
 from memorive.desktop.api import ProductApi  # noqa: E402
+from memorive.platform.language.messages import project  # noqa: E402
 
 
 def _controller(tmp_path: Path) -> SettingsController:
@@ -136,6 +139,51 @@ def test_first_card_retries_and_keeps_the_selected_reviewer(tmp_path, monkeypatc
     assert setup(controller) == {'status': 'already_configured', 'profile_ref': reviewer['profile_ref']}
     assert controller.revert()['revision'] == revision
     assert attempts == [MODEL, MODEL]
+
+
+def _node(settings, node_id):
+    return next(n for n in settings['workflow']['nodes'] if n['node_id'] == node_id)
+
+
+def test_the_first_card_setup_keeps_the_mode_and_tells_the_user_what_it_changed(tmp_path, monkeypatch):
+    controller = _controller(tmp_path)
+    monkeypatch.setattr(controller.model_validation_runner, 'verify_cli_model', lambda service, model: {
+        'status': 'AVAILABLE', 'reason': 'CLI_MINIMAL_REQUEST_COMPLETED', 'requested_model': MODEL, 'returned_model': MODEL})
+    before = controller.revert()['settings']
+    assert before['mode'] == 'NORMAL' and _node(before, 'transport_review')['enabled']
+    configured = setup(controller)
+    after = controller.revert()['settings']
+    assert configured['status'] == 'configured' and has_writer(after)
+    assert after['mode'] == 'NORMAL'
+    assert configured['card_cross_check_turned_off'] and not _node(after, 'transport_review')['enabled']
+    # Nothing but the Codex connection, the writer and the check it turned off is different.
+    for settings in (before, after):
+        _node(settings, 'transport_review').pop('enabled')
+        settings['workflow']['nodes'].remove(card_node(settings))
+        settings.pop('cli_services')
+    assert after == before
+
+    # The open window may write a message of its own in between: the setup's is written after it.
+    ingest, refused = projection.MessageProjectionEngine.ingest, []
+
+    def taken_once(self, events):
+        if not refused:
+            refused.append(True)
+            raise projection.ProjectionIntegrityError('MESSAGE_CURSOR_REVISION_CONFLICT')
+        return ingest(self, events)
+
+    monkeypatch.setattr(projection.MessageProjectionEngine, 'ingest', taken_once)
+    announce(tmp_path, configured)
+    store = MessageStore(tmp_path / 'messages' / 'message_projection')
+    [message] = [record.to_dict() for record in store.records()]
+    assert message['read_state'] == 'UNREAD'
+    for language, check in (('zh-CN', '核对卡片'), ('en-US', 'Review cards'), ('ja-JP', 'カード確認')):
+        shown = project(message, language)
+        assert MODEL in shown['summary'] and check in shown['summary']
+    # A check that was off already, or has the user's reviewer, is not said to be turned off.
+    announce(tmp_path, {**configured, 'card_cross_check_turned_off': False})
+    said = [project(record.to_dict(), 'zh-CN')['summary'] for record in store.records()]
+    assert sorted('核对卡片' in text for text in said) == [False, True]
 
 
 def test_cli_category_save_returns_precise_blocked_receipt_without_mutation(

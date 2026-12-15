@@ -167,8 +167,8 @@
     },
     {
       "path": "integrations/skills/memo-research/references/using-memorive.md",
-      "sha256": "bd2446d4abfb26a8c7b21a147c2139745f66ba3ae6f6ba2e6ca1d63cc287a061",
-      "bytes": 5525
+      "sha256": "34da790d7104b617240cb9ec927a33bf2d580e76a74fb3b1d6a0e046f33ffd60",
+      "bytes": 5879
     },
     {
       "path": "integrations/skills/memo-research/scripts/drafts.py",
@@ -1982,13 +1982,13 @@
     },
     {
       "path": "source/memorive/desktop/messages/product_controller.py",
-      "sha256": "d78be423c8f02d692e1909adac2d77469748e39eaca713bc79d1ca8618b31d5c",
-      "bytes": 36878
+      "sha256": "d183c2f461da82821f426daf16098556f51f5399deb5688e4f3304fa91b49c7a",
+      "bytes": 36673
     },
     {
       "path": "source/memorive/desktop/messages/projection.py",
-      "sha256": "a0057ac01de9399ccb10a06ffdffc957c3e40728d022aec5c46f5573c0f396ee",
-      "bytes": 15023
+      "sha256": "06a76d1713a49d6e881d094b8f71efbfbc6261a9ba4778862d57573d7003d742",
+      "bytes": 15430
     },
     {
       "path": "source/memorive/desktop/messages/projection_lock.py",
@@ -2207,8 +2207,8 @@
     },
     {
       "path": "source/memorive/desktop/settings/first_card.py",
-      "sha256": "dad0be41d05ae1501b004f1408c820a0565dadd6e970f64cd1391658bb8a98d8",
-      "bytes": 3033
+      "sha256": "059471e9f54ee0b4e478f09fcd3c0d6e959ffc94be86b4dda531213080f35b8e",
+      "bytes": 4505
     },
     {
       "path": "source/memorive/desktop/settings/leaderboard.py",
@@ -5447,8 +5447,8 @@
     },
     {
       "path": "source/memorive/platform/language/messages.py",
-      "sha256": "19825256f88654c4e0c53862860c5e6bccc289b3bf38df10a39b230de3f0a23d",
-      "bytes": 10385
+      "sha256": "0db1e7678eba5eaeb151eaa5d367f5553a115f78aebe44e787511242382f6050",
+      "bytes": 11650
     },
     {
       "path": "source/memorive/platform/language/policy.py",
@@ -6432,8 +6432,8 @@
     },
     {
       "path": "source/memorive/research/workspace/agent_entry.py",
-      "sha256": "6d71b78d00e491014876aaf1d0c7f74499866e06f072848e60569d4ea8117041",
-      "bytes": 6936
+      "sha256": "1e77368a9b725e2430ea78bc8e45e1c60d5ba50ec8737a006f1bff435528f0eb",
+      "bytes": 7035
     },
     {
       "path": "source/memorive/research/workspace/agent_forms.py",

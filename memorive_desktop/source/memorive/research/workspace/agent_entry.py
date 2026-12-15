@@ -39,11 +39,13 @@ def main(*, own_profile=None):
             raise ValueError('DESKTOP_ONLY')
         from memorive.research.workspace.headless_models import desktop_profile
         from memorive.desktop.service.service_main import build_settings_controller
-        from memorive.desktop.settings.first_card import setup
+        from memorive.desktop.settings.first_card import announce, setup
         profile=own_profile() if own_profile else desktop_profile(args.workspace)
         if profile is None:
             raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')
         result=setup(build_settings_controller(profile))
+        if result['status']=='configured':
+            announce(profile.parent,result)
         print(json.dumps(result,ensure_ascii=False))
         return 1 if result['status']=='unavailable' else 0
     # A misspelled workspace must not silently create an empty alternate knowledge base.
