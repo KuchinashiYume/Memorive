@@ -2467,8 +2467,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/comparison_checks.py",
-      "sha256": "dde5d310f51a7f0c538fcdd5fd98cb9844a8e9c536a7db737f5740f15166abb4",
-      "bytes": 6687
+      "sha256": "2ab863ac21c38386bf8136de68ee4695801ce4507c50e18688b4c0df2920c3a8",
+      "bytes": 4340
     },
     {
       "path": "source/memorive/documents/card_review/contracts/card_review_atomic_v2.json",
@@ -2664,6 +2664,11 @@
       "path": "source/memorive/documents/card_review/source_units.py",
       "sha256": "da7c8bee6dedcef3e48f45800d400700e5d5e388af5e02b27f63374cde7e451b",
       "bytes": 8332
+    },
+    {
+      "path": "source/memorive/documents/card_review/table_conditions.py",
+      "sha256": "cbbaf147d37f59fd3a17a6c9fbb4056713eda81e7aa08fcb7f1b05f70c832c47",
+      "bytes": 30635
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",

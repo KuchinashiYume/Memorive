@@ -212,16 +212,25 @@ class RepairFlowTest(unittest.TestCase):
         self.assertIsNone(_delta(rows, group))
 
     def test_condition_belongs_to_the_table_with_the_number(self):
-        from memorive.documents.card_review.comparison_checks import _mixed
+        from memorive.documents.card_review.comparison_checks import check_tables
+        from types import SimpleNamespace
         entry = dict(groups=["X"], condition="10-crop testing", applicability="top-5 error 4.49%")
-        header = ["model", "top-5 error"]
-        tables = [("s", "t1", "cap1", "Table 1. 10-crop (%)", [header, ["X", "5.71"]]),
-                  ("s", "t2", "cap2", "Table 2. single model (%)", [header, ["X", "4.49"]])]
-        self.assertIn("5.71%", _mixed(entry, tables)[1])
-        self.assertIsNone(_mixed(entry, tables[1:]))
-        self.assertIsNone(_mixed(dict(entry, condition="0-crop testing"), tables))
-        self.assertIsNone(_mixed(dict(entry, applicability="top-50 error 4.49%"), tables))
-        self.assertIsNone(_mixed(dict(entry, applicability="top-5 error 5.71%"), tables))
+        tables = [("t1", "| model | top-5 error |\n|---|---|\n| X | 5.71 |"), ("cap1", "Table 1. 10-crop (%)"),
+                  ("t2", "| model | top-5 error |\n|---|---|\n| X | 4.49 |"), ("cap2", "Table 2. single model (%)")]
+
+        def found(entry, tables=tables):
+            rows = [dict(chunk_id=cid, text=text, section_path="s", block_type="table" if cid[0] == "t" else "paragraph")
+                    for cid, text in tables]
+            subject = SimpleNamespace(location="comparison_context[0]", chunk_ids=[cid for cid, _text in tables])
+            return [json.loads(problem.quote) for problem in check_tables(entry, subject, rows)]
+
+        [mark] = found(entry)
+        self.assertIn("5.71%", mark["checked"])
+        self.assertEqual(mark["chunk_ids"], ["t1", "cap1", "t2", "cap2"])
+        self.assertEqual(found(entry, tables[2:]), [])
+        self.assertEqual(found(dict(entry, condition="0-crop testing")), [])
+        self.assertEqual(found(dict(entry, applicability="top-50 error 4.49%")), [])
+        self.assertEqual(found(dict(entry, applicability="top-5 error 5.71%")), [])
 
     def test_extra_evidence_must_match_the_missing_condition_in_the_same_section(self):
         from memorive.documents.card_review.comparison_checks import definition
@@ -435,6 +444,202 @@ class RepairFlowTest(unittest.TestCase):
         self.assertEqual(result.outcome, "escalated")
         self.assertIsNone(result.initial_report_id)
         self.assertEqual(self.card.read_bytes(), before)
+
+    def test_a_number_from_the_table_of_another_condition_is_marked_and_kept(self) -> None:
+        fm = _frontmatter(self.card)
+        comparison = {
+            "object": "River A and River B", "condition": "pH 7", "groups": ["River A", "River B"], "scale": "DOC (mg/L)",
+            "applicability": "River A holds 3.87 mg/L DOC.", "anchors": [{"chunk_id": "Paper#c2", "quote": "River A"}]}
+        fm["comparison_context"] = [comparison]
+        write_card(self.card, fm, overwrite=True)
+        self._rewrite_chunks([dict(row, chunk_id=f"Paper#c{n + 2}") for n, row in enumerate(_passages(*DOC_AT_PH))])
+        for number, credibility in (("2.45", "verified"), ("3.87", "flagged")):
+            comparison["applicability"] = f"River A holds {number} mg/L DOC."
+            write_card(self.card, fm, overwrite=True)
+            repairs: list[str] = []
+            result = repair_and_admit(self.card, call_verify=self._reviewer([]), call_distill=self._repairer(repairs))
+            # The review model saw nothing wrong in either. The comparison keeps its words.
+            self.assertEqual((result.outcome, repairs), ("active", []))
+            [kept] = _frontmatter(self.card)["comparison_context"]
+            self.assertEqual({key: kept[key] for key in comparison}, comparison)
+            self.assertEqual(kept["credibility"], credibility)
+        for said in ("pH 7", "2.45", "Table 2", "3.87", "Table 3"):
+            self.assertIn(said, kept["credibility_note"])
+        traces = (self.root / "ops" / "evidence_review-repairs").glob("*.json")
+        [check] = [check for trace in traces for check in json.loads(trace.read_bytes())["comparison_checks"]]
+        self.assertNotIn("prompt_sha256", check)                            # the tables are read without a model
+
+
+def _passages(*blocks):
+    """A synthetic paper's passages in order, a table being the text that begins with a bar."""
+    return [{"chunk_id": f"P#c{n}", "text": text, "section_path": "3 Results",
+             "block_type": "table" if text.startswith("|") else "paragraph"} for n, text in enumerate(blocks)]
+
+
+def _grid(*lines):
+    head, *rows = [[cell.strip() for cell in line.split("|")] for line in lines]
+    return "\n".join("| " + " | ".join(row) + " |" for row in [head, ["---"] * len(head), *rows])
+
+
+# Every number is made up. Two tables hold the same rows and columns under two conditions.
+DOC_AT_PH = (_grid("Sample | DOC (mg/L) | TN (mg/L)", "River A | 2.45 | 0.39", "River B | 1.92 | 0.31"),
+             "Table 2. DOC and TN of the river samples at pH 7.",
+             _grid("Sample | DOC (mg/L) | TN (mg/L)", "River A | 3.87 | 0.45", "River B | 2.76 | 0.36"),
+             "Table 3. DOC and TN of the river samples at pH 4.")
+REMOVAL_AT_PH = (_grid("Sample | Removal (%)", "River A | 44.2", "River B | 38.0"), "Table 4. DOC removal by ozone at pH 7.",
+                 _grid("Sample | Removal (%)", "River A | 61.5", "River B | 52.3"), "Table 5. DOC removal by ozone at pH 4.")
+FORMULAS = (_grid("Sample | CHO (%) | CHON (%)", "SRNOM | 71.3 | 12.8", "PLFA | 40.2 | 33.5"),
+            "Table 1. Share of molecular formulas in ESI negative mode.",
+            _grid("Sample | CHO (%) | CHON (%)", "SRNOM | 44.7 | 39.1", "PLFA | 22.6 | 58.4"),
+            "Table 2. Share of molecular formulas in ESI positive mode.")
+
+
+class ConditionOfAnotherTableTest(unittest.TestCase):
+    """A comparison that states one table's condition with the number another table holds in the same row and column."""
+
+    def found(self, paper, **entry):
+        from memorive.documents.card_review.comparison_checks import check_tables
+        from types import SimpleNamespace
+        rows = _passages(*paper)
+        before = json.dumps(entry, ensure_ascii=False)
+        problems = list(check_tables(entry, SimpleNamespace(location="comparison_context[0]",
+                                                            chunk_ids=[row["chunk_id"] for row in rows]), rows))
+        self.assertEqual(json.dumps(entry, ensure_ascii=False), before)
+        return [json.loads(problem.quote) for problem in problems]
+
+    def marked(self, paper, under, taken, labels, **entry):
+        """One mark, with the number under the stated condition, the number the comparison has, and both tables."""
+        marks = self.found(paper, **entry)
+        self.assertEqual(len(marks), 1, (entry, marks))
+        for said in (under, taken, *labels):
+            self.assertIn(said, marks[0]["checked"])
+        self.assertIn(taken, marks[0]["stated"])
+        self.assertEqual(len(marks[0]["chunk_ids"]), len(set(marks[0]["chunk_ids"])))
+
+    def test_any_condition_the_captions_tell_apart(self):
+        self.marked(DOC_AT_PH, "2.45", "3.87", ("Table 2", "Table 3"), condition="pH 7", groups=["River A", "River B"],
+                    applicability="River A holds 3.87 mg/L DOC.")
+        self.marked(REMOVAL_AT_PH, "44.2", "61.5", ("Table 4", "Table 5"), condition="ozonation at pH 7", groups=["River A"],
+                    applicability="Removal reaches 61.5% in River A.")
+        self.marked(FORMULAS, "71.3", "44.7", ("Table 1", "Table 2"), condition="ESI negative mode", groups=["SRNOM", "PLFA"],
+                    applicability="CHO formulas make up 44.7% of SRNOM.")
+        # A season, a year, a temperature and a charge written as a sign.
+        for one, other, stated in (("in winter", "in summer", "winter sampling"), ("at 25 °C", "at 35 °C", "25°C"),
+                                   ("in 2019", "in 2021", "the campaign of 2019"),
+                                   ("by ESI(−)", "by ESI(+)", "ESI(−) Orbitrap MS")):
+            paper = (DOC_AT_PH[0], f"Table 2. DOC of the rivers {one}", DOC_AT_PH[2], f"Table 3. DOC of the rivers {other}")
+            self.marked(paper, "2.45", "3.87", ("Table 2", "Table 3"), condition=stated, groups=["River A"],
+                        applicability="River A: 3.87 mg/L DOC")
+
+    def test_numbers_as_papers_and_cards_write_them(self):
+        head = "Sample | DOC (mg/L) | SUVA"
+        paper = (_grid(head, "River A | 2.45 ± 0.10 | 3.21", "River B | 1.92 ± 0.08 | 2.90"), DOC_AT_PH[1],
+                 _grid(head, "River A | 3.87 ± 0.12a | 4.05", "River B | 2.76 ± 0.09b | 3.44"), DOC_AT_PH[3])
+        entry = dict(condition="pH 7.0", groups=["River A"])
+        for said in ("3.87 ± 0.12 mg/L", "3.87±0.12mg/L", "3.9 mg/L", "3.870 mg/L"):
+            marks = self.found(paper, **entry, applicability=f"The DOC of River A is {said}.")
+            self.assertEqual(len(marks), 1, said)
+            self.assertIn("2.45", marks[0]["checked"])
+        [mark] = self.found(paper, **entry, applicability="The SUVA of River A is 4.05.")       # a number without a unit
+        self.assertIn("3.21", mark["checked"])
+        self.assertEqual(self.found(paper, **entry, applicability="The DOC of River A is 2.45 ± 0.12 mg/L."), [])
+        self.assertEqual(self.found(paper, **entry, applicability="The DOC of River A falls by 3.87%."), [])
+        self.assertEqual(self.found(paper, **entry, applicability="River A is 3.87 °C warmer."), [])
+        self.assertEqual(len(self.found(paper, **entry, applicability="River A holds 3.87 mg L−1 DOC.")), 1)
+
+    def test_where_the_condition_stands(self):
+        above = (DOC_AT_PH[1], DOC_AT_PH[0], DOC_AT_PH[3], DOC_AT_PH[2])
+        wrong = dict(groups=["River A"], applicability="River A holds 3.87 mg/L DOC.")
+        self.marked(above, "2.45", "3.87", ("Table 2", "Table 3"), condition="pH 7", **wrong)
+        # Papers converted before have the label in a passage of its own, and a dash read as a letter.
+        apart = ("Table 2", "DOC of the river samples at pH 7", DOC_AT_PH[0], "Table 3 e DOC of the river samples at pH 4", DOC_AT_PH[2])
+        self.marked(apart, "2.45", "3.87", ("Table 2", "Table 3"), condition="pH 7", **wrong)
+        # The table with the number says nothing of the condition (as with 10-crop testing).
+        silent = (DOC_AT_PH[0], "Table 2. DOC and TN of the filtered river samples", DOC_AT_PH[2],
+                  "Table 3. DOC and TN of the river samples")
+        self.marked(silent, "2.45", "3.87", ("Table 2", "Table 3"), condition="filtered samples", **wrong)
+        # The captions are the same; the column heads differ.
+        heads = (_grid("Sample | DOC, pH 7 (mg/L)", "River A | 2.45"), "Table 2. DOC of the rivers",
+                 _grid("Sample | DOC, pH 4 (mg/L)", "River A | 3.87"), "Table 3. DOC of the rivers")
+        self.marked(heads, "2.45", "3.87", ("Table 2", "Table 3"), condition="pH 7", **wrong)
+        # The compared things are the columns.
+        turned = (_grid("Parameter | River A | River B", "DOC (mg/L) | 2.45 | 1.92", "TN (mg/L) | 0.39 | 0.31"), DOC_AT_PH[1],
+                  _grid("Parameter | River A | River B", "DOC (mg/L) | 3.87 | 2.76", "TN (mg/L) | 0.45 | 0.36"), DOC_AT_PH[3])
+        self.marked(turned, "2.45", "3.87", ("Table 2", "Table 3"), condition="pH 7", **wrong)
+        # The rows have numbers for names, read with the head above them.
+        periods = (_grid("Period | Flux (LMH)", "1 | 4.30", "3 | 8.60"), "Table 2. Flux of the anaerobic reactor",
+                   _grid("Period | Flux (LMH)", "1 | 12.70", "3 | 21.30"), "Table 3. Flux of the aerobic reactor")
+        self.marked(periods, "8.60", "21.30", ("Table 2", "Table 3"), condition="anaerobic reactor", groups=["period 3"],
+                    applicability="The flux was 21.30 LMH in period 3.")
+        # A bracket can spell a name out, which is no unit the number would have to be in.
+        sludge = (_grid("Parameter | Value", "SCOD (soluble COD) | 634"), "Table 2. Characteristics of the raw sludge",
+                  _grid("Parameter | Value", "SCOD (soluble COD) | 4336"), "Table 3. Characteristics of the pretreated sludge")
+        self.marked(sludge, "634", "4336", ("Table 2", "Table 3"), condition="raw sludge", groups=["SCOD"],
+                    applicability="SCOD was 4336 mg/L.")
+
+    def test_chinese_and_japanese_captions(self):
+        tables = (_grid("采样点 | DOC (mg/L)", "点位一 | 2.45"), _grid("采样点 | DOC (mg/L)", "点位一 | 3.87"))
+        for one, other, stated in (("表 2 冬季各采样点的DOC浓度", "表 3 夏季各采样点的DOC浓度", "冬季采样"),
+                                   ("表2　pH为7时各采样点的DOC", "表3　pH为4时各采样点的DOC", "pH 7"),
+                                   ("表2 処理前の試料のDOC濃度", "表3 処理後の試料のDOC濃度", "処理前")):
+            paper = (tables[0], one, tables[1], other)
+            entry = dict(condition=stated, groups=["点位一"])
+            self.marked(paper, "2.45", "3.87", (one[:3].strip(), other[:3].strip()), **entry,
+                        applicability="点位一的DOC为3.87 mg/L。")
+            self.assertEqual(self.found(paper, **entry, applicability="点位一的DOC为2.45 mg/L。"), [])
+
+    def test_a_comparison_of_two_conditions(self):
+        both = dict(object="DOC of River A", condition="pH 4 and pH 7", scale="DOC (mg/L)")
+        self.assertEqual(self.found(DOC_AT_PH, **both, groups=["River A, pH 7: 2.45 mg/L", "River A, pH 4: 3.87 mg/L"],
+                                    applicability="DOC falls from 3.87 mg/L at pH 4 to 2.45 mg/L at pH 7."), [])
+        self.assertEqual(self.found(DOC_AT_PH, **both, groups=["pH 7", "pH 4"], applicability="DOC is up to 3.87 mg/L."), [])
+        # Each group states its own condition: one that has the other's number is marked.
+        marks = self.found(DOC_AT_PH, **both, groups=["River A, pH 7: 3.87 mg/L", "River A, pH 4: 2.45 mg/L"])
+        self.assertEqual(len(marks), 2)
+        # The other condition goes by words no caption has: beside the right number, or as a group of its own.
+        self.assertEqual(self.found(DOC_AT_PH, condition="pH 7", groups=["River A"],
+                                    applicability="River A holds 2.45 mg/L DOC, and 3.87 mg/L once acidified."), [])
+        self.assertEqual(self.found(DOC_AT_PH, object="DOC of River A", groups=["River A at pH 7", "River A, acidified"],
+                                    applicability="Acidified River A holds 3.87 mg/L."), [])
+
+    def test_numbers_that_stand_where_the_comparison_says(self):
+        entry = dict(condition="pH 7", groups=["River A", "River B"])
+        self.assertEqual(self.found(DOC_AT_PH, **entry, applicability="River A holds 2.45 mg/L DOC."), [])
+        # The same cell has one number under both conditions.
+        same = (*DOC_AT_PH[:2], DOC_AT_PH[2].replace("3.87", "2.45"), DOC_AT_PH[3])
+        self.assertEqual(self.found(same, **entry, applicability="River A holds 2.45 mg/L DOC."), [])
+        # Both captions state the condition, or neither does.
+        for one, other in (("DOC at pH 7, first run", "DOC at pH 7, second run"), ("DOC of the rivers", "DOC of the rivers")):
+            paper = (DOC_AT_PH[0], f"Table 2. {one}", DOC_AT_PH[2], f"Table 3. {other}")
+            self.assertEqual(self.found(paper, **entry, applicability="River A holds 3.87 mg/L DOC."), [])
+        # The other table gives the condition a column of its own.
+        columns = (*DOC_AT_PH[:2], _grid("Sample | DOC (mg/L) | DOC at pH 7 (mg/L)", "River A | 3.87 | 2.45"),
+                   "Table 3. DOC of the river samples by pH")
+        self.assertEqual(self.found(columns, **entry, applicability="River A holds 3.87 mg/L DOC."), [])
+        # The text gives the number under that condition.
+        said = (*DOC_AT_PH, "After storage at pH 7 the DOC of River A was 3.87 mg/L.")
+        self.assertEqual(self.found(said, **entry, applicability="River A holds 3.87 mg/L DOC."), [])
+        # A sentence that lists the numbers of both conditions does not.
+        listed = (*DOC_AT_PH, "River A had 3.87 mg/L DOC in the acid sample and 2.45 mg/L at pH 7.")
+        self.assertEqual(len(self.found(listed, **entry, applicability="River A holds 3.87 mg/L DOC.")), 1)
+        # A table without a caption has it too: whose condition the number has is not known.
+        loose = (*DOC_AT_PH, "Further samples.", DOC_AT_PH[2], "End.")
+        self.assertEqual(self.found(loose, **entry, applicability="River A holds 3.87 mg/L DOC."), [])
+
+    def test_one_name_for_two_things(self):
+        entry = dict(condition="digester at pH 7", groups=["COD"], applicability="The influent has a COD of 1025 mg/L.")
+        sludge = _grid("Parameter | Mean", "COD | 35.2", "TN | 4.1")
+        influent = _grid("Parameter | Mean", "COD | 1025", "TN | 88")
+        self.assertEqual(self.found((sludge, "Table 2. Characteristics of the sludge at pH 7", influent,
+                                     "Table 3. Characteristics of the influent"), **entry), [])
+        # One column is a concentration, the other a share of the same name.
+        share = (_grid("Sample | DOC (mg/L)", "River A | 2.45"), DOC_AT_PH[1],
+                 _grid("Sample | DOC (%)", "River A | 61.5"), DOC_AT_PH[3])
+        self.assertEqual(self.found(share, condition="pH 7", groups=["River A"], applicability="River A: DOC 61.5"), [])
+        # Two rows of one name in a table: which of them is meant is not known.
+        twice = (_grid("Reactor | COD (mg/L)", "R1 | 98", "R1 | 135"), "Table 2. Effluent COD at pH 7",
+                 _grid("Reactor | COD (mg/L)", "R1 | 206", "R1 | 90"), "Table 3. Effluent COD at pH 4")
+        self.assertEqual(self.found(twice, condition="pH 7", groups=["R1"], applicability="R1 has 206 mg/L COD."), [])
 
 
 if __name__ == "__main__":
