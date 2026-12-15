@@ -644,6 +644,78 @@ class ConditionOfAnotherTableTest(unittest.TestCase):
                  _grid("Reactor | COD (mg/L)", "R1 | 206", "R1 | 90"), "Table 3. Effluent COD at pH 4")
         self.assertEqual(self.found(twice, condition="pH 7", groups=["R1"], applicability="R1 has 206 mg/L COD."), [])
 
+    def test_the_right_number_set_against_the_other_condition(self):
+        for one, other, condition, against in (("at pH 7", "at pH 4", "pH 7", "less than at pH 4"),
+                                               ("in winter", "in summer", "winter", "lower than in summer"),
+                                               ("冬季河水", "夏季河水", "冬季", "低于夏季")):
+            label = "表" if "季" in one else "Table "
+            paper = (DOC_AT_PH[0], f"{label}2. DOC {one}", DOC_AT_PH[2], f"{label}3. DOC {other}")
+            entry = dict(condition=condition, groups=["River A"])
+            self.assertEqual(self.found(paper, **entry, applicability=f"River A holds 2.45 mg/L DOC, {against}."), [])
+            self.assertEqual(len(self.found(paper, **entry, applicability="River A holds 3.87 mg/L DOC.")), 1)
+
+    def test_a_condition_and_its_absence(self):
+        paper = (REMOVAL_AT_PH[0], "Table 4. DOC removal without PAC", REMOVAL_AT_PH[2], "Table 5. DOC removal with PAC")
+        both = dict(condition="with and without PAC", groups=["River A"])
+        self.assertEqual(self.found(paper, condition="with and without PAC",
+                                    groups=["River A without PAC: 44.2%", "River A with PAC: 61.5%"]), [])
+        # One number alone, and a condition that is the absence of something else.
+        self.assertEqual(self.found(paper, **both, applicability="With PAC the removal in River A reaches 61.5%."), [])
+        self.assertEqual(self.found(paper, condition="without pH adjustment", groups=["River A"],
+                                    applicability="With PAC the removal in River A reaches 61.5%."), [])
+        for condition, said, marked in (("without PAC", "61.5", 1), ("no PAC", "61.5", 1), ("without PAC", "44.2", 0),
+                                        ("in the absence of PAC", "44.2", 0), ("without adding PAC", "44.2", 0)):
+            marks = self.found(paper, condition=condition, groups=["River A"], applicability=f"Removal in River A is {said}%.")
+            self.assertEqual(len(marks), marked, condition)
+        filtration = (DOC_AT_PH[0], "Table 2. DOC of filtered river water", DOC_AT_PH[2], "Table 3. DOC of unfiltered river water")
+        for condition, said, marked in (("filtered", "2.45", 0), ("filtered", "3.87", 1), ("unfiltered", "2.45", 1), ("unfiltered", "3.87", 0)):
+            marks = self.found(filtration, condition=condition, groups=["River A"], applicability=f"River A holds {said} mg/L DOC.")
+            self.assertEqual(len(marks), marked, (condition, said))
+        chinese = (REMOVAL_AT_PH[0], "表4 未投加PAC时的DOC去除率", REMOVAL_AT_PH[2], "表5 投加PAC时的DOC去除率")
+        self.assertEqual(self.found(chinese, condition="投加与未投加PAC", groups=["River A"],
+                                    applicability="投加PAC后 River A 的 Removal 为61.5%。"), [])
+        self.assertEqual(len(self.found(chinese, condition="未投加PAC", groups=["River A"],
+                                        applicability="River A 的 Removal 为61.5%。")), 1)
+        # Only one caption says it.
+        silent = (DOC_AT_PH[0], "Table 2. DOC of the filtered river samples", DOC_AT_PH[2], "Table 3. DOC of the river samples")
+        entry = dict(condition="filtered and unfiltered samples", groups=["River A"])
+        self.assertEqual(self.found(silent, **entry, applicability="Unfiltered River A holds 3.87 mg/L DOC."), [])
+        # Both numbers are given, the other condition by a word no caption has.
+        self.assertEqual(self.found(DOC_AT_PH, condition="pH 7", groups=["River A"],
+                                    applicability="River A holds 2.45 mg/L DOC. Once acidified River A holds 3.87 mg/L."), [])
+
+    def test_a_range_of_conditions_holds_what_lies_between(self):
+        middle = _grid("Sample | DOC (mg/L)", "River A | 3.10", "River B | 2.30")
+        ends = (_grid("Sample | DOC (mg/L)", "River A | 2.45", "River B | 1.92"), _grid("Sample | DOC (mg/L)", "River A | 3.87", "River B | 2.76"))
+        for one, between, other, stated in (("at pH 4", "at pH 7", "at pH 10", "pH 4-10"), ("in 2018", "in 2020", "in 2021", "2018-2021"),
+                                            ("at 15 °C", "at 25 °C", "at 35 °C", "15–35 °C")):
+            paper = (ends[0], f"Table 2. DOC {one}", middle, f"Table 3. DOC {between}", ends[1], f"Table 4. DOC {other}")
+            entry = dict(groups=["River A"], applicability="River A holds 3.10 mg/L DOC.")
+            self.assertEqual(self.found(paper, **entry, condition=stated), [])
+            self.assertEqual(len(self.found(paper, **entry, condition=one.removeprefix("at ").removeprefix("in "))), 1)
+
+    def test_one_word_of_the_other_caption_speaks_of_its_table(self):
+        paper = (_grid("Parameter | Mean", "COD | 35.2", "TN | 4.1"), "Table 2. Characteristics of the raw sludge",
+                 _grid("Parameter | Mean", "COD | 1025", "TN | 88"), "Table 3. Performance of the reactor")
+        entry = dict(object="digestion of raw sludge", groups=["COD"])
+        self.assertEqual(self.found(paper, **entry, applicability="The reactor had a COD of 1025 mg/L."), [])
+        self.assertEqual(len(self.found(paper, **entry, applicability="The COD was 1025 mg/L.")), 1)
+
+    def test_a_percentage_in_a_caption_is_not_the_unit_of_its_cells(self):
+        tables = _grid("Sample | SUVA", "River A | 2.45"), _grid("Sample | SUVA", "River A | 3.87")
+        paper = (tables[0], "Table 2. SUVA at pH 7 and 2% salinity", tables[1], "Table 3. SUVA at pH 4 and 2% salinity")
+        for said in ("3.87", "3.87 L/mg/m"):
+            [mark] = self.found(paper, condition="pH 7", groups=["River A"], applicability=f"River A has a SUVA of {said}.")
+            self.assertNotIn("%", mark["stated"] + mark["checked"])
+
+    def test_a_number_written_to_its_unit_or_with_a_power_of_ten(self):
+        entry = dict(condition="pH 7", groups=["River A"])
+        self.assertEqual(len(self.found(DOC_AT_PH, **entry, applicability="River A holds 3.87mg/L DOC.")), 1)
+        counts = (_grid("Sample | Cells (1/mL)", "River A | 2.4 × 10^5"), "Table 2. Cells at pH 7",
+                  _grid("Sample | Cells (1/mL)", "River A | 1.2 × 10^6"), "Table 3. Cells at pH 4")
+        self.assertEqual(len(self.found(counts, **entry, applicability="River A holds 1.2 × 10^6 cells.")), 1)
+        self.assertEqual(self.found(counts, **entry, applicability="River A holds 1.2 × 10^5 cells."), [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

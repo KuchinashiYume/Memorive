@@ -4,11 +4,12 @@ table's error, pH 7 with the pH 4 table's DOC). comparison_checks.check_tables a
 review checks; it reads the paper's passages, calls no model and only reports, so the card keeps its numbers.
 
 There is no list of conditions. What tells two tables apart is what one caption (or column head) says and the other
-table says nowhere: a word or a run of words (winter, 冬季), or a number, a letter or a charge with what stands beside
+table says nowhere: a word or a run of words (winter, 冬季, without PAC), or a number, a letter or a charge with what stands beside
 it (pH 7, 25 °C, River A, ESI(−)), since 7 alone says nothing. The other table may say another thing in that place
 (pH 4) or leave it open. A number is reported only when every table that has it in a row and column the comparison
-names is such a table; it is not when the comparison says both conditions and gives the number under the right one,
-when both tables have the same number there, or when the text gives the number under the stated condition.
+names is such a table; it is not when the comparison says both conditions and gives the number under the right one, when
+it gives both numbers and leaves this one's condition unsaid, when it states a range the other table lies in, when both
+tables have the same number there, or when the text gives the number under the stated condition.
 
 What cannot be seen this way is left alone: a condition the card and the caption call by different names (neutral and
 pH 7, negative ions and ESI(−)), one no caption or head states, tables without a "Table 3" / "表 3" caption beside
@@ -23,7 +24,7 @@ from typing import NamedTuple
 
 from memorive.documents.processing.chinese_structure import HAN
 from memorive.documents.processing.table_words import (
-    APART, LABEL, SENTENCE_END, Said, clean, named_columns, named_rows, own_captions, plain, shown_as, stated, tokens_of)
+    APART, LABEL, NOT, SENTENCE_END, Said, clean, named_columns, named_rows, own_captions, plain, shown_as, stated, tokens_of)
 
 _STATEMENTS = ("scale", "applicability")                               # where a comparison gives numbers, with its groups
 _SETTING = ("object", "condition", "scale", "time", "scenario")           # where it says what all of them stand under
@@ -32,6 +33,7 @@ _POWER = re.compile(r"(\d+(?:\.\d+)?)\s*[×x]\s*10\s*\^?\s*(-?[1-9]\d?)(?![\d.])
 _SPREAD = re.compile(r"(?:±|\+/-)\s*\d+(?:\.\d+)?")
 _GLUED_UNIT = re.compile(r"(?<![\w.-])(\d+\.\d+|\d+(?=[A-Za-zμ]{1,4}[/·]))(?=[A-Za-zμ])")
 _CELL = re.compile(r"([-+]?\d+(?:,\d{3})*(?:\.\d+)?)\s*±?\s*(?:\([^()]*\))?\D*")
+_SHARE = re.compile(r"(?<!\d)(?<!\d )%")                              # a unit: Share (%), and not 2% salinity
 # What stands after a number and can be its unit: mg/L, g L-1, °C.
 _UNIT_AFTER = re.compile(r"\s*([°A-Za-zμ][^\s,;()。，；]*(?:\s+[A-Za-zμ]+\^?-\d)*)")
 
@@ -121,6 +123,7 @@ class _Table:
         heads = [" ".join(line[c] for line in lines[:first] if c < len(line) and line[c]) for c in range(width)]
         self.columns, self.units = map(list, zip(*map(_unit_apart, heads))) if heads else ([], [])
         self.cells = [line for line in lines[first:] if len(line) == width]
+        self.numbers = [list(map(_number, line)) for line in self.cells]
         self.rows, self.row_units = map(list, zip(*(_unit_apart(line[0]) for line in self.cells))) if self.cells else ([], [])
 
     def unit(self, r, c):
@@ -132,10 +135,7 @@ class _Table:
         unit = self.units[c] or listed or self.row_units[r]
         if key := _unit_key(unit):
             return key
-        return "%" if any("%" in plain(text) for text in (self.columns[c], self.rows[r], self.title)) else None
-
-    def number(self, r, c):
-        return _number(self.cells[r][c]) if c else None
+        return "%" if any(_SHARE.search(plain(text)) for text in (self.columns[c], self.rows[r], self.title)) else None
 
     def shown(self, r, c):
         return self.cells[r][c] + ("%" if self.unit(r, c) == "%" and "%" not in plain(self.cells[r][c]) else "")
@@ -218,16 +218,19 @@ def _conditions(one, other, c, d):
         mine, theirs = tokens_of(text), tokens_of(against)
         steps = SequenceMatcher(None, [t.key for t in mine], [t.key for t in theirs], autojunk=False).get_opcodes()
         shared = sum(j - i for step, i, j, _k, _l in steps if step == "equal")
-        close = 2 * shared >= len(mine) and bool(shared)
+        close = 2 * shared >= len(mine)
         parts = [(mine[i:j], theirs[k:l]) for step, i, j, k, l in steps if step != "equal" and j > i]
         for part, instead in parts:
             labels = [t for t in part if t.kind == "label" and t.beside]
-            rest = [t for t in part if t.kind != "label"]
+            # PAC alone is no condition where the other table is without it: "in the absence of PAC" has the word too.
+            # Filtered is one beside unfiltered.
+            rest = [t for t in part if t.kind != "label" and not any(
+                o.key == NOT + t.key and not against[o.start:].lower().startswith("un") for o in theirs)]
             if labels:
                 candidates = [([t], [([o], against) for o in theirs if o.kind == "label" and o.beside & t.beside and o.key != t.key
                                      and not any(o.key == m.key and o.beside & m.beside for m in mine)]) for t in labels]
             else:
-                candidates = [([t for t in rest if not (t.kind == "word" and other.said.word(t))],
+                candidates = [(other.said.unsaid(rest, text),
                                [(instead, against)] if instead and not any(t.kind == "label" for t in instead) else [])]
             for tokens, others in candidates:
                 if not tokens or other.said.has(tokens, text) or any(one.said.has(o, t) for o, t in others):
@@ -240,7 +243,9 @@ def _conditions(one, other, c, d):
                         continue
                     if not close and instead:
                         others = [(instead, against)]
-                besides = [((p, text), (i, against)) for p, i in parts if i and p is not part]
+                # What only the other table says, so that one word of it speaks of that table.
+                others = [(one.said.unsaid(o, t), t) for o, t in others]
+                besides = [((p, text), (one.said.unsaid(i, against), against)) for p, i in parts if i and p is not part]
                 yield _Condition(tokens, text, others, besides, shown_as(tokens, text))
 
 
@@ -253,7 +258,8 @@ class _Comparison:
         self.each = list(map(Said, self.groups))
         self.whole = Said(APART.join([self.setting.text, str(entry.get("applicability") or ""), *self.groups]))
         self.in_condition = {value.number for value in _values(entry.get("condition"))}
-        self.statements = [*self.groups, *(part for key in _STATEMENTS for part in SENTENCE_END.split(str(entry.get(key) or "")))]
+        self.statements = [(Said(text), _values(text)) for text in [
+            *self.groups, *(part for key in _STATEMENTS for part in SENTENCE_END.split(str(entry.get(key) or "")))]]
 
     def is_group(self, name):
         return any(_same(name, group) for group in self.groups)
@@ -262,10 +268,13 @@ class _Comparison:
         """Whether all of it stands under a condition: the setting says it, or every group does."""
         return self.setting.has(part, text) or bool(self.each) and all(group.has(part, text) for group in self.each)
 
+    def gives(self, number):
+        return any(value.equals(number) for _said, values in self.statements for value in values)
+
     def speaks_of_another(self, name, twin):
         """Whether it speaks of another one of what two names both say with a number (top-50, not top-5)."""
         one = Said(twin)
-        return any(t.kind == "label" and t.beside and one.label(t) and self.whole.other(t) and not self.whole.label(t)
+        return any(t.kind == "label" and one.label(t) and self.whole.other(t) and not self.whole.label(t)
                    for t in tokens_of(plain(name)))
 
 
@@ -278,7 +287,7 @@ def _named(table, local, comparison):
         """Those named by a number or a letter that is said with the head of the first column (period 3)."""
         for n, name in names.items():
             tokens = tokens_of(plain(name))
-            if corner and len(tokens) == 1 and tokens[0].kind == "label" and said.label(tokens[0]._replace(beside=corner)):
+            if len(tokens) == 1 and tokens[0].kind == "label" and said.label(tokens[0]._replace(beside=corner)):
                 yield n
 
     def rows(said):
@@ -291,7 +300,7 @@ def _named(table, local, comparison):
         found = named_columns(said.text, [plain(head) for head in table.columns])
         return {n for n in found if _nameable(names[n], said)} | {*numbered(names, said)}
 
-    counted = {c for r in range(len(table.cells)) for c in range(1, len(table.columns)) if table.number(r, c) is not None}
+    counted = {c for line in table.numbers for c, number in enumerate(line) if c and number is not None}
     return (rows(local) or rows(comparison.whole),
             columns(local) or columns(comparison.whole) or (counted if len(counted) == 1 else set()))
 
@@ -309,8 +318,8 @@ def _places(table, value, local, comparison):
     """The cells of a table that hold a value in a row and a column the comparison names. A row or a column it names
     in other words (dissolved organic carbon for DOC) is taken too when the value has digits enough to stand in one
     place only."""
-    held = [(r, c) for r, line in enumerate(table.cells) for c in range(1, len(line))
-            if (number := table.number(r, c)) is not None and value.equals(number)]
+    held = [(r, c) for r, line in enumerate(table.numbers) for c, number in enumerate(line)
+            if c and number is not None and value.equals(number)]
     if not held:
         return
     rows, columns = _named(table, local, comparison)
@@ -342,18 +351,22 @@ def _same_but_a_number(one, other):
         a.key == b.key or a.kind == b.kind == "label" and a.beside & b.beside for a, b in zip(mine, theirs))
 
 
+def _of_the_other(said, condition):
+    """Whether a text speaks of the other table: in its words, or by denying the condition."""
+    return any(said.mentions(*part) for part in condition.others) or said.denies(condition.part, condition.text)
+
+
 def _stated_under(condition, local, comparison):
     """Whether a statement stands under a condition: it says it itself, or the comparison does and neither says the
-    other table's. A comparison that speaks of the other table where the two differ besides (its effluent, not this
-    one's influent) is about that table."""
-    def other(said):
-        return any(said.has(*part) for part in condition.others)
-
-    whole = comparison.whole
-    if other(local) or any(whole.has(*theirs) and not whole.has(*mine) for mine, theirs in condition.besides):
+    other table's. It does not when the setting is the other table's, which the statement then only sets against this
+    one (2.45 at pH 7, less than at pH 4), when the setting is a range the other table lies in, or when the comparison
+    speaks of the other table where the two differ besides (its effluent, not this one's influent)."""
+    setting, whole, part = comparison.setting, comparison.whole, (condition.part, condition.text)
+    if (_of_the_other(local, condition) or _of_the_other(setting, condition) and not setting.has(*part)
+            or any(whole.mentions(*theirs) and not whole.has(*mine) for mine, theirs in condition.besides)):
         return False
-    return (local.has(condition.part, condition.text)
-            or comparison.under(condition.part, condition.text) and not other(whole))
+    return local.has(*part) or comparison.under(*part) and not _of_the_other(whole, condition) and not any(
+        setting.covers(token) for tokens, _text in condition.others for token in tokens)
 
 
 def _given_by_text(value, number, condition, prose):
@@ -363,7 +376,7 @@ def _given_by_text(value, number, condition, prose):
         given = {other.number for other in _values(sentence)}
         if value.number in given and abs(number) not in given:
             said = Said(sentence)
-            if said.has(condition.part, condition.text) and not any(said.has(*other) for other in condition.others):
+            if said.has(condition.part, condition.text) and not _of_the_other(said, condition):
                 return True
     return False
 
@@ -378,8 +391,7 @@ def misplaced_numbers(entry, rows):
     captions = {chunk for table in tables for chunk in table.captions}
     prose = [plain(row.get("text")) for row in rows if row.get("block_type") != "table" and row["chunk_id"] not in captions]
     seen = set()
-    for text in comparison.statements:
-        local, values = Said(text), _values(text)
+    for local, values in comparison.statements:
         for value in values:
             if value.number in comparison.in_condition:
                 continue
@@ -401,15 +413,18 @@ def misplaced_numbers(entry, rows):
 def _conflict(value, values, other, cell, tables, local, comparison, prose):
     """(condition, table, cell of it, other, cell) when the comparison states the condition of another table for a value
     that stands in this cell of table `other`; None when the value may stand there. values are all of the statement's:
-    one that has both tables' numbers sets them against each other."""
+    one that has both tables' numbers sets them against each other, and so does a comparison that gives the right
+    number elsewhere and this one without naming the condition."""
     for one in tables if other.name else ():
         twin = None if one.name is None or one.label == other.label else _twin(one, other, *cell)
-        number = one.number(*twin) if twin else None
+        number = one.numbers[twin[0]][twin[1]] if twin else None
         if (number is None or any(given.equals(number) for given in values) or _clash(one.unit(*twin), other.unit(*cell))
                 or comparison.speaks_of_another(other.rows[cell[0]], one.rows[twin[0]])
                 or comparison.speaks_of_another(other.columns[cell[1]], one.columns[twin[1]])):
             continue
         for condition in _conditions(one, other, twin[1], cell[1]):
+            if comparison.gives(number) and not local.has(condition.part, condition.text):
+                continue
             if _stated_under(condition, local, comparison) and not _given_by_text(value, number, condition, prose):
                 return condition, one, twin, other, cell
     return None

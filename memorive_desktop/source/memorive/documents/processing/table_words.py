@@ -109,7 +109,14 @@ _ROMAN = re.compile(r"[IVX]{1,4}")
 _LINKS = COMMON | set("under during using between among each per all via within various different respective "
                       "respectively result value data summary continued cont".split())
 _PARTICLES = frozenset("的为是在与和及对のはをでにとがへや")
+# A word and its absence are opposites: "without PAC", 未投加 and "unfiltered" are read as one token, NOT and the word.
+NOT = "¬"
+_DENIES = frozenset("without no not non".split())
+_HAN_DENIES = "未不无無"
+_BOTH = re.compile(r"(?:\bwith\s*(?:and|or|/)\s*|有)$", re.I)                  # with and without PAC, 有无PAC
 _BESIDE = re.compile(r"[\s\-=:~≈(°\"'_]*(?:(?:of|is|was|to|value)\s+|[为是のはが]\s*)?[\s°)]*")
+# What stands between the two ends of a range, with their unit or what they are of: 15 °C to 35 °C, pH 4 and pH 10.
+_TO = re.compile(r"(?s)(?=.{1,12}$)[^\d.,;:|]*?(?:[-~至到和与]|\b(?:to|and|through)\b)[^\d.,;:|]*")
 _LISTED = re.compile(r"\s*(?:[,/\-;&、和与及或と]|and|or|to|vs\.?|versus)?\s*(?:and|or)?\s*")
 
 
@@ -140,7 +147,9 @@ def tokens_of(text):
             found.append((m[kind], "label", m.start(), m.end()))
         elif kind == "han":
             if word not in _PARTICLES:
-                found.append((word, "han", m.start(), m.end()))
+                found.append((NOT if word in _HAN_DENIES else word, "han", m.start(), m.end()))
+        elif word.lower() in _DENIES:
+            found.append((NOT, "word", m.start(), m.end()))
         else:
             # A of River A is a label; a of "a river", and A that begins "A river", is not.
             named = word.isupper() and (found and text[max(m.start() - 3, 0):m.start()].rstrip()[-1:].isalnum()
@@ -148,8 +157,11 @@ def tokens_of(text):
             key = word.lower()
             if len(key) > 3 and key.endswith("s") and not key.endswith("ss"):
                 key = key[:-1]
+            if absent := re.fullmatch(r"un(\w{3,}ed)", key):
+                key = NOT + absent[1]
             if key not in _LINKS or len(word) == 1 and named:
                 found.append((key, "label" if len(word) == 1 or _ROMAN.fullmatch(word) else "word", m.start(), m.end()))
+    found = _with_absence(found, text)
 
     def neighbour(i, step):
         """The word right beside token i, through a list of numbers when it stands in one (25, 35 and 45 °C)."""
@@ -157,7 +169,7 @@ def tokens_of(text):
             (_k, _kind, start, end), (key, kind, s, e) = found[i], found[i + step]
             between = text[end:s] if step > 0 else text[e:start]
             if kind != "label" or not key[0].isdigit():
-                return key if _BESIDE.fullmatch(between) else None
+                return key.lstrip(NOT) if _BESIDE.fullmatch(between) else None
             if not _LISTED.fullmatch(between):
                 return None
             i += step
@@ -170,12 +182,29 @@ def tokens_of(text):
         if kind != "label":
             return frozenset()
         near = [found[i + step] for step in (-1, 1) if 0 <= i + step < len(found)]
-        direct = {k for k, _kind, s, e in near if not k[0].isdigit() and _BESIDE.fullmatch(text[e:start] if e <= start else text[end:s])}
+        direct = {k.lstrip(NOT) for k, _kind, s, e in near if not k[0].isdigit() and _BESIDE.fullmatch(text[e:start] if e <= start else text[end:s])}
         if re.fullmatch(r"(?:19|20)\d\d", key):
             direct.add("year")
         return frozenset(direct or {w for w in (neighbour(i, -1), neighbour(i, 1)) if w})
 
     return [Token(key, kind, beside(i), start, end) for i, (key, kind, start, end) in enumerate(found)]
+
+
+def _with_absence(found, text):
+    """Tokens with each denied word made one with its denial, and a denial of nothing left out."""
+    kept = []
+    for key, kind, start, end in found:
+        denial = kept.pop() if kept and kept[-1][0] == NOT else None
+        if denial and key != NOT and kind != "label" and re.fullmatch(r"[\s\-\w]*", text[denial[3]:start]):
+            if _BOTH.search(text[max(denial[2] - 12, 0):denial[2]]):
+                kept.append((key, kind, start, end))
+            key, start = _opposite(key), denial[2]
+        kept.append((key, kind, start, end))
+    return [token for token in kept if token[0] != NOT]
+
+
+def _opposite(key):
+    return key[1:] if key.startswith(NOT) else NOT + key
 
 
 class Said:
@@ -190,11 +219,29 @@ class Said:
         """Whether it says a part of another text: each label on its own is enough, of words more than half."""
         labels = [t for t in part if t.kind == "label" and t.beside]
         if labels:
-            return any(self.label(t) for t in labels)
-        words = [t for t in part if t.kind == "word"]
-        runs = _han_runs([t for t in part if t.kind == "han"])
-        said = sum(map(self.word, words)) + sum(self._run(run, source) for run in runs)
-        return 2 * said > len(words) + len(runs)
+            return any(map(self.label, labels))
+        pieces = _pieces([t for t in part if t.kind != "label"])
+        return 2 * sum(self._says(piece, source) for piece in pieces) > len(pieces)
+
+    def mentions(self, part, source):
+        """Whether it says anything of a part."""
+        return any(self._says(piece, source) for piece in _pieces(part))
+
+    def denies(self, part, source):
+        """Whether it says the opposite of a word of a part: with PAC of without PAC, unfiltered of filtered."""
+        return any(self._says(piece, source, opposite=True) for piece in _pieces(part) if piece[0].kind != "label")
+
+    def unsaid(self, part, source):
+        """The tokens of a part it does not say."""
+        return [t for piece in _pieces(part) if not self._says(piece, source) for t in piece]
+
+    def covers(self, token):
+        """Whether it gives a range that a number of the same thing lies in: pH 4-10, or between pH 4 and pH 10, for pH 7."""
+        if not token.key[0].isdigit():
+            return False
+        near = [t for t in self.tokens if t.key[0].isdigit() and t.beside & token.beside]
+        return any(min(ends) < Decimal(token.key) < max(ends) for one, two in zip(near, near[1:])
+                   if _TO.fullmatch(self.text[one.end:two.start]) for ends in [(Decimal(one.key), Decimal(two.key))])
 
     def word(self, token):
         return any(t.key == token.key and (t.beside & token.beside or not token.beside) for t in self.tokens if t.kind == "word")
@@ -206,24 +253,37 @@ class Said:
         """Its labels that say another thing of what the label says (pH 4 for pH 7)."""
         return [t for t in self.tokens if t.kind == "label" and t.key != token.key and t.beside & token.beside]
 
-    def _run(self, run, source):
-        """冬 of 冬季 is said with a character beside it; a longer run by itself."""
-        text = source[run[0].start:run[-1].end]
-        if len(run) > 1:
-            return re.sub(r"\s+", "", text) in self.joined
-        before, after = source[:run[0].start].rstrip()[-1:], source[run[0].end:].lstrip()[:1]
-        return any(len(pair) == 2 and re.fullmatch(rf"[{HAN}{_KANA}]{{2}}", pair) and pair in self.joined
-                   for pair in (before + text, text + after))
+    def _says(self, piece, source, opposite=False):
+        token = piece[0]
+        if token.kind == "han":
+            return self._run(piece, source, opposite)
+        return self.label(token) if token.kind == "label" else self.word(
+            token._replace(key=_opposite(token.key)) if opposite else token)
 
-
-def _han_runs(tokens):
-    runs = []
-    for token in tokens:
-        if runs and runs[-1][-1].end == token.start:
-            runs[-1].append(token)
+    def _run(self, run, source, opposite):
+        """冬 of 冬季 is said with a character beside it; a longer run by itself; 投加 not by 未投加."""
+        denied = run[0].key.startswith(NOT)
+        start, end = run[0].end - 1 if denied else run[0].start, run[-1].end
+        said = re.sub(r"\s+", "", source[start:end])
+        before, after = source[:start].rstrip()[-1:], source[end:].lstrip()[:1]
+        if len(said) == 1:
+            near = [(before, said)] if re.fullmatch(f"[{HAN}{_KANA}]", before) and before not in _HAN_DENIES else []
+            near += [(said, after)] if re.fullmatch(f"[A-Za-z{HAN}{_KANA}]", after) else []
         else:
-            runs.append([token])
-    return runs
+            near = [(said,)]
+        polarity = f"[{_HAN_DENIES}]" if denied != opposite else f"(?<![{_HAN_DENIES}])"
+        return any(re.search(polarity + re.escape("".join(pair)), self.joined) for pair in near)
+
+
+def _pieces(part):
+    """What a text says or not: each label, each word, each run of Han characters that stand together."""
+    pieces = []
+    for token in part:
+        if token.kind == "han" and pieces and pieces[-1][-1].kind == "han" and pieces[-1][-1].end == token.start:
+            pieces[-1].append(token)
+        else:
+            pieces.append([token])
+    return pieces
 
 
 def shown_as(tokens, text):
