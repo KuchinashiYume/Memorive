@@ -1236,8 +1236,8 @@
     },
     {
       "path": "memorive_desktop/RELEASE_CHECKS.md",
-      "sha256": "cdb956137d1e8f30c54436445ee9c9c9f5f35541bf71fb045edf0eef692a5876",
-      "bytes": 1818
+      "sha256": "1bfd91e950ea33b1dc857b79f9d065bc10b2b810f85aad94987418c1fe326f8d",
+      "bytes": 2579
     },
     {
       "path": "memorive_desktop/release_materials/ARTWORK_RIGHTS.md",
@@ -2136,8 +2136,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_CHECKS.md",
-      "sha256": "d73232d94bb54fc824573ed8de754f15afebdabc06df2a5c5fca30127d13f3b9",
-      "bytes": 213
+      "sha256": "52022b5c070cf2a8f88d1f1653fbb91cb4659e63a2f2f58115133662cf481059",
+      "bytes": 974
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",

@@ -1,6 +1,6 @@
 # v3.00 validation scope
 
-〔待定：最终安装包验收后写。要写：源码测试跑了什么；新装、覆盖 v2.01、便携版、向量组件、卸载和重装各测到哪一步；哪些没有测〕
+The v3.00 source passed the full automated test suite in an isolated environment. The installer built from the same code was run in a sandbox: a new install and its removal, which keeps the data; an install over v2.01, with the files already in the data folder unchanged; and an upgrade interrupted twice, after unpacking and after switching versions, where v2.01 was restored and the upgrade then succeeded. The portable build opened a library of four real papers processed by v2.00: the papers, projects and conversations were there, the cards were registered as versions, and the processed files were unchanged. The vector component was checked file by file against the program. Upgrades from v1.03 and other earlier versions, larger libraries, and going back to v2.01 after v3.00 has written new data were not tested; v3.00 publishes no update index, so users upgrade by installing the new package. Scientific acceptance remains unassessed.
 
 ## Checks to run before a release
 
