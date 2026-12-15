@@ -1001,8 +1001,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "2b429a9653db098707c868c7f3416b77a16ec451fdbbd6ab29037ee4a86e3375",
-      "bytes": 2820535
+      "sha256": "2c17c063524ef1508e5bc5ef7986f6a2216afea633d8ed5992808daa2c361cc7",
+      "bytes": 2822648
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2346,12 +2346,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "f366c0c3623a346b472d1885f566584e7349b091be6bcdd4b38ad78bfe27ace0",
+      "sha256": "92e59cbd7dc08db98745ce3cd2b071a336de191ec2d658c5fed825291a8a8917",
       "bytes": 69151
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "635f5eefd9fbd522b023ea7192e119e9857e28dd4eae5750820f1284a47cc3f6",
+      "sha256": "380fb2a4355d0baab4604de29b2c369562a3c8aa32d823c83160c6d004b5204f",
       "bytes": 273030
     },
     {
@@ -2946,8 +2946,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/base.js",
-      "sha256": "f36588c08e38fba570a54b140ce243be2c9c2c568574a6d30fa0f10358916e2f",
-      "bytes": 17706
+      "sha256": "f85776be23afe79a79f117b31e3e172e199f47e80a3661c740f8a4c55649aa92",
+      "bytes": 18155
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/conversations.js",
@@ -2956,8 +2956,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/evidence.js",
-      "sha256": "06526404dbf677918e70b54091aa111264fd8b36ffad1b3def16dc9d466c27ad",
-      "bytes": 9883
+      "sha256": "15cc70aed60a2a36fa58520bbfed51a31de6da40634becdf6d7fc5d79d646a73",
+      "bytes": 9993
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/chat/knowledge.js",
@@ -9206,8 +9206,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/words.js",
-      "sha256": "c411648f137cf99808091339245158bb342a6c31c6bb4fb26f81487b1f8c5108",
-      "bytes": 148446
+      "sha256": "39de522ebf5f4d177e72f1697185a683398697415da77ddd8ea6842534fb7714",
+      "bytes": 150000
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/control-sizes.css",
