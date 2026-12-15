@@ -82,7 +82,7 @@
       sources.append(label);
       choices.push([check,current.id]);
     }
-    sources.append(create('p',t(choices.length?'保存后再确认加入知识':'暂无有效来源，更新索引并重新提问后再修订')));
+    sources.append(create('p',t(choices.length?'保存后再确认加入知识':'暂无有效来源，请重新提问后再修订')));
     const reason=reasonField(editor);
     const type=create('select',null,'select');
     type.setAttribute('aria-label',t('知识类型'));

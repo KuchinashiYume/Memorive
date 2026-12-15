@@ -518,10 +518,10 @@ class AnswerJob:
         language = self.request_context['language_context']
         if not self.refs:
             return choose(language,
-                          '当前项目中没有找到足够相关的证据。请检查资料范围、刷新索引，或准备材料交给 Agent。',
+                          '当前项目中没有找到足够相关的证据。请检查资料范围，打开资料栏看文件有没有读到，或准备材料交给 Agent。',
                           'No sufficiently relevant evidence was found in this project. Check the material scope, '
-                          'refresh the index, or prepare materials for an agent.',
-                          'このプロジェクトでは十分に関連する証拠が見つかりませんでした。資料の範囲を確認し、索引を更新するか、'
+                          'open Materials to see whether the files were read, or prepare materials for an agent.',
+                          'このプロジェクトでは十分に関連する証拠が見つかりませんでした。資料の範囲を確認し、資料欄でファイルが読み取れているかを確かめるか、'
                           'エージェントに渡す資料を用意してください。')
         heading = choose(language,
                          '已找到以下资料片段。当前为本地检索模式，可在输入框选择模型继续提问。\n\n',

@@ -37,7 +37,9 @@
   const evidenceButton=(ref,i)=>button(t('证据')+' '+(i+1),()=>showEvidence(ref),'memo-citation');
   async function showEvidence(ref){
     const origin=chat.materialView,owner=chat.project;
-    const fresh=await call('memo.read_evidence',{evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash});
+    // A source from a connected app or folder is read again on the settings page, not when the materials open.
+    const fresh=await call('memo.read_evidence',{evidence_id:ref.id,project:chat.project,expected_hash:ref.content_hash})
+      .catch(e=>{throw e.message==='EVIDENCE_STALE'&&ref.source_binding?.connection_id?Error('CONNECTED_SOURCE_STALE'):e;});
     if(chat.project!==owner)return;
     showEvidencePanel('references');
     const list=q('#memo-evidence-list');
