@@ -46,7 +46,7 @@ v2.00 以降、デスクトップマスコットと表情は文字で描く顔�
 | --- | --- |
 | 截图、使用文档与网站 | `product/desktop/help/` 及公开文档、网页中仍含旧角色图像的截图，包括 PDF、PNG、SVG、HTML 内嵌图片 |
 | v2.00 以前的版本 | 这些版本的 `product/desktop/assets/illustrations/`、`assets/decorations/`、`product/web/assets/assistant/`、帮助页 `wink.svg`，以及组合文件、安装器图像和缩略图中的角色图像 |
-| 不适用 | v2.00 起的颜文字（`assets/illustrations/` 中的文字 SVG、页面和桌宠窗口里绘制的文字），程序图标 `memorive.ico` 和书页 M 标志 `memorive-symbol.svg` |
+| 不适用 | v2.00 起的颜文字（`assets/illustrations/` 中的文字 SVG、页面和桌宠窗口里绘制的文字），程序图标 `memorive.ico`、`taskbar-light.ico`、`taskbar-dark.ico` 和书页 M 标志 `memorive-symbol.svg` |
 
 桌宠的动画、交互与窗口管理代码，以及普通界面代码、非角色流程图、作者自有的文字说明，不因与角色图像存放在一起而自动适用本素材声明；其许可按具体文件和代码／文档许可说明判断。第三方库、字体及其许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。
 

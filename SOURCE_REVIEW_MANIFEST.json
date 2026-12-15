@@ -501,8 +501,8 @@
     },
     {
       "path": "memorive_desktop/ASSET_NOTICE.md",
-      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
-      "bytes": 7277
+      "sha256": "245e01020e4088bf410f24ee37185174edee677d71aeb3b4322db40aa380e50a",
+      "bytes": 7320
     },
     {
       "path": "memorive_desktop/BUILDING.md",
@@ -936,8 +936,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
-      "sha256": "5af8fe1bf7c87c7194886427230437555d7ebe577bc3a34ec39e557f8b61a245",
-      "bytes": 27674
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c",
+      "bytes": 13950
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/neutral.svg",
@@ -981,18 +981,28 @@
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.png",
-      "sha256": "e14b5bae634c8152c438d29ca59afe00a20e4cc3dfb403c462000a7152a5e9d0",
-      "bytes": 9994
+      "sha256": "85fd9b9edb8be54547a7b99723ab07f6116fcef3d7048a4b68e9708d85438874",
+      "bytes": 6449
     },
     {
       "path": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7",
-      "bytes": 1137
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde",
+      "bytes": 775
+    },
+    {
+      "path": "memorive_desktop/product/desktop/assets/illustrations/taskbar-dark.ico",
+      "sha256": "7f6bad8ed88688151cbf7ecde60a406474ed81539fb26273d935708ebe638d7d",
+      "bytes": 10885
+    },
+    {
+      "path": "memorive_desktop/product/desktop/assets/illustrations/taskbar-light.ico",
+      "sha256": "72b7ff9f603445f9bb6c37b4e29d9fa3e6ed40fe6a94f9ce3cc54c67537f873d",
+      "bytes": 10922
     },
     {
       "path": "memorive_desktop/product/desktop/assets/memorive.ico",
-      "sha256": "5af8fe1bf7c87c7194886427230437555d7ebe577bc3a34ec39e557f8b61a245",
-      "bytes": 27674
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c",
+      "bytes": 13950
     },
     {
       "path": "memorive_desktop/product/desktop/brand_profile.json",
@@ -1236,8 +1246,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/ASSET_NOTICE.md",
-      "sha256": "1b305004e3dc6f09f8c60417a18de929d9af97f1c1fab31274d43854e3116ebf",
-      "bytes": 7277
+      "sha256": "245e01020e4088bf410f24ee37185174edee677d71aeb3b4322db40aa380e50a",
+      "bytes": 7320
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
@@ -2346,17 +2356,17 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "c11048044f7856e8feca2faa85f3171e4044897ab051e8f2e4ed747b84e617ec",
-      "bytes": 69151
+      "sha256": "5cc84cbb958a1609794663599eec09f1f6d3f9b86273d365f9a2b3d2a32e61f1",
+      "bytes": 69659
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "403b9ef58dfa3b5fb2a14f188816edff2a4d22968dc50d5dedd0a17ca5734a63",
-      "bytes": 273030
+      "sha256": "05f8225a0133abfe7d18a933efda1b088f4656f330544b90d93498cf1f66a8cb",
+      "bytes": 273417
     },
     {
       "path": "memorive_desktop/installer/windows/SOURCE_PROVENANCE.json",
-      "sha256": "2e2b79537e2876a2bd1c00ad2762e6e9438088f0e8c9efe81c61ae7c2555ff65",
+      "sha256": "188979dc76c5f55ec8780e7dfa7fe68f6dd17ce47cae00e5acc79698461b484f",
       "bytes": 3880
     },
     {
@@ -2376,8 +2386,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/install.html",
-      "sha256": "36816b9301424ab1fe62ae0979925f3dfddfc907477f59e0b7fda8f61a8441a6",
-      "bytes": 120545
+      "sha256": "d38852ea0e1b781ea5ce8811810908ef39693ff784e521af2edcc5fa65ce3000",
+      "bytes": 119585
     },
     {
       "path": "memorive_desktop/installer/windows/install_bridge.js",
@@ -2416,8 +2426,8 @@
     },
     {
       "path": "memorive_desktop/installer/windows/uninstall.html",
-      "sha256": "35b8aa8c881d08afda5d8fa27db94ab5f427d3101cdd215b9021240e2ae19bf0",
-      "bytes": 45593
+      "sha256": "4cca0bf0d44c8b15a1fa6d45c7583c1442747f3efaec39d6867c89a196ba3dad",
+      "bytes": 45113
     },
     {
       "path": "memorive_desktop/installer/windows/uninstall_bridge.js",
@@ -8956,8 +8966,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/main_window.py",
-      "sha256": "7c178e49e3fef7e60884164e95b20e8f9f02b860ba0bdd0794e4f90f90b90d89",
-      "bytes": 16464
+      "sha256": "8f8f30578616f265ddbe99b33737db36e3929b7cd681ee8712a0477ecf333053",
+      "bytes": 18198
     },
     {
       "path": "memorive_desktop/product/desktop/page_calls.py",
@@ -10251,8 +10261,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/help/site/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7",
-      "bytes": 1137
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde",
+      "bytes": 775
     },
     {
       "path": "memorive_desktop/product/desktop/help/zh-CN/figures/1-2-walk.jpg",
