@@ -233,10 +233,14 @@ def shown_as(tokens, text):
         near = [t for t in tokens_of(text) if t.key in tokens[0].beside or tokens[0].kind == "han" and t.kind == "han"]
         before = next((t for t in near if t.end <= start and _BESIDE.fullmatch(text[t.end:start])), None)
         after = next((t for t in near if t.start >= end and _BESIDE.fullmatch(text[end:t.start])), None)
-        if before and tokens[0].kind == "label":
+        if before and tokens[0].kind == "label" and not (before.kind == "han" and after and after.kind == "word"):
             start = before.start
+            if before.key == "第":                                       # 第 1 阶段
+                end += len(re.match(f"\\s*[{HAN}]{{0,2}}", text[end:])[0])
+            elif before.kind == "han":                                  # 周期 3
+                start -= bool(re.fullmatch(f"[{HAN}]", text[max(start - 1, 0):start]))
         elif after:
-            end = after.end
+            end = after.end + len(re.match(r"(?:/\w+)*", text[after.end:])[0])          # 500 mg/L
         elif before:
             start = before.start
     return " ".join((text[start:end] + re.match(r"\w*", text[end:])[0] if tokens[0].kind == "word" else text[start:end]).split())

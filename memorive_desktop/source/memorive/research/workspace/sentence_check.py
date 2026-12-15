@@ -18,7 +18,9 @@ table, a row and a column is in documents/processing/table_words.py, which the c
 row is named when the sentence has its header, a column when it has its header or the words of it no other column of
 the table has (top-1 of 'top-1 err.'), a table when the sentence has its label (Table 3, 表 3). A word of the sentence
 that the caption of another table on the page has, and the place's own caption, headers and cell do not, is that
-table's condition: 10-crop is Table 3's, not that of Table 4 where 19.38 stands. A value found nowhere may be the
+table's condition: 10-crop is Table 3's, not that of Table 4 where 19.38 stands. So is a number, a letter or a charge
+with the word it stands beside (pH 7, River A, ESI(-)), unless the place's table or row says it, or the sentence says
+the place's own too (from pH 4 to pH 7). A value found nowhere may be the
 difference of two cells of one table, in two rows or two columns the sentence names: it is given as derived, with both
 cells, the larger first, and their unit.
 """
@@ -29,7 +31,8 @@ from decimal import Decimal
 
 from memorive.documents.processing.chinese_structure import HAN
 from memorive.documents.processing.table_words import (
-    COMMON, HEADER_UNIT, LABEL, SENTENCE_END, UNIT_SUFFIX, clean, labels, named_columns, named_rows, stated)
+    APART, COMMON, HEADER_UNIT, LABEL, SENTENCE_END, UNIT_SUFFIX, Said, clean, labels, named_columns, named_rows, plain,
+    shown_as, stated, tokens_of)
 from memorive.research.workspace.answer_evidence import CITATION_MARK
 from memorive.research.workspace.entry_evidence import EntryEvidence, occurrences, page_text, pages, table_of, tables
 from memorive.research.workspace.evidence import checking_each_file_once
@@ -64,6 +67,20 @@ def terms(text):
         if any(c.isalpha() for c in word) and word not in COMMON:
             found.add(word)
     return found
+
+
+def numbered(said, caption):
+    """[(token, the words the caption writes it with)] of each number, letter or charge a sentence and a caption both
+    say beside the same word (pH 7). The numbers of tables are no conditions."""
+    said, caption = Said(LABEL.sub(APART, said)), plain(LABEL.sub(APART, caption))
+    return [(t, shown_as([t], caption)) for t in tokens_of(caption) if t.kind == 'label' and said.label(t)]
+
+
+def listed(words, numbers, kept):
+    """The words and those of the numbered conditions that are `kept`, in order. A word a numbered condition is written
+    with is not listed apart, whether it is kept or not: ph of pH 7, and R-1, which is a word as well."""
+    return sorted(words.difference(*(terms(shown) for _t, shown in numbers)) | {shown for t, shown in numbers if kept(t)},
+                  key=str.lower)
 
 
 class SentenceCheck:
@@ -183,9 +200,18 @@ class SentenceCheck:
             row = table['rows'][r]
             spans.extend((row[0], row[c], *header[c:c + 1]))
         unmatched = terms(said) - terms(' '.join(text[slice(*s)] for s in spans))
-        return [{'table': text[slice(*t['caption'])], 'terms': sorted(words)} for t in tables(text)
-                if t['caption'] and t['caption'] != caption
-                for words in [unmatched & terms(text[slice(*t['caption'])])] if words]
+        others = [(other, numbered(said, other)) for t in tables(text) if t['caption'] and t['caption'] != caption
+                  for other in [text[slice(*t['caption'])]]]
+        theirs = None
+        if any(numbers for _other, numbers in others):
+            # What the table says itself: its caption, each cell, and the cells of the place's row with their heads (pH 7).
+            parts = [*([caption] if caption else []), *header, *(cell for row in table['rows'] for cell in row)]
+            own, sentence = Said(APART.join([text[slice(*s)] for s in parts] + [
+                f'{text[slice(*head)]} {text[slice(*cell)]}' for r, _c in positions
+                for head, cell in zip(header, table['rows'][r])])), Said(said)
+            theirs = lambda token: not own.label(token) and not any(own.label(rival) for rival in sentence.other(token))
+        return [{'table': other, 'terms': words} for other, numbers in others
+                for words in [listed(unmatched & terms(other), numbers, theirs)] if words]
 
     def _named(self, said, text, table):
         """(rows, columns) of a table the sentence names: the numbers in rows (a header named inside a longer one
@@ -221,12 +247,13 @@ class SentenceCheck:
         cells, header, caption = table['rows'][r], table['header'], table['caption']
         at = cells[c][0]
         row, _offset = next((x, o) for x, o in reversed(run) if o <= at)
-        heads = ' '.join(text[slice(*s)] for s in (cells[0], *header[c:c + 1]))
+        heads = APART.join(text[slice(*s)] for s in (cells[0], *header[c:c + 1]))
+        under, own = text[slice(*caption)] if caption else '', Said(heads)
         return {'evidence_id': row['id'], 'artifact_id': material['id'], 'content_hash': material['content_hash'],
                 'page': row['page'], 'table': text[slice(*caption)] if caption else None, 'row': clean(text[slice(*cells[0])]),
                 'column': clean(text[slice(*header[c])]) if c < len(header) else None,
                 'value': clean(text[slice(*cells[c])]),
-                'conditions': sorted(terms(said) & terms(text[slice(*caption)]) - terms(heads)) if caption else []}
+                'conditions': listed(terms(said) & terms(under) - terms(heads), numbered(said, under), lambda t: not own.label(t))}
 
     def _derived(self, said, value, at):
         """The pairs of cells of one table whose difference is the value at its own places of decimals: in two rows the

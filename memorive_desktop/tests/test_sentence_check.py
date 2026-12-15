@@ -227,6 +227,119 @@ def test_a_value_in_a_cell_past_the_last_heading_is_placed_without_a_column(desk
     assert place['row_cells'] == [{'column': 'day 1', 'value': '2.9'}, {'column': None, 'value': '3.2'}]
 
 
+# -- tables told apart by a number, a letter or a charge --
+
+RIVERS = """# Rivers (synthetic sample)
+
+Table 1. DOC and TN of the river samples at pH 7.
+
+| Sample | DOC (mg/L) | TN (mg/L) |
+|---|---|---|
+| River A | 2.45 | 0.39 |
+| River B | 1.92 | 0.31 |
+
+Table 2. DOC and TN of the river samples at pH 4.
+
+| Sample | DOC (mg/L) | TN (mg/L) |
+|---|---|---|
+| River A | 3.87 | 0.45 |
+| River B | 2.76 | 0.36 |
+
+Table 3. DOC of the lake samples by pH.
+
+| Sample | pH | DOC |
+|---|---|---|
+| Lake C | 7 | 5.14 |
+| Lake D | 4 | 6.28 |
+
+Table 4. Formulas (%) of the samples by ESI(−).
+
+| Sample | CHO | CHON |
+|---|---|---|
+| SRNOM | 71.3 | 12.8 |
+
+Table 5. Formulas (%) of the samples by ESI(+).
+
+| Sample | CHO | CHON |
+|---|---|---|
+| SRNOM | 44.7 | 39.1 |
+
+Table 6. COD of the effluent of R-1.
+
+| Parameter | Effluent |
+|---|---|
+| COD | 306.76 |
+
+Table 7. COD of the effluent of R-2.
+
+| Parameter | Effluent |
+|---|---|
+| COD | 374.91 |
+
+表 8 第 1 阶段的膜通量
+
+| 反应器 | 通量 |
+|---|---|
+| AnMBR | 8.25 |
+
+表 9 第 2 阶段的膜通量
+
+| 反应器 | 通量 |
+|---|---|
+| AnMBR | 9.75 |
+"""
+
+
+@pytest.fixture
+def rivers(desk, tmp_path):
+    paper = tmp_path / 'rivers.md'
+    paper.write_text(RIVERS, encoding='utf-8')
+    source = hashlib.sha256(paper.read_bytes()).hexdigest()
+    desk.ws.index.add_library_file('default', path=paper, root=tmp_path, external_id='cleaned:rivers.md', expected_hash=source,
+                                   title='Rivers', document_id='doc_' + source, source_content_hash=source, material_layer='cleaned')
+    return lambda sentence: check(desk, sentence, paper_id=paper_row_id(source.upper()))['values']
+
+
+def test_a_condition_that_differs_in_a_number_is_the_other_table_s(rivers):
+    for sentence in ('The DOC of River A was 3.87 mg/L at pH 7.', 'pH 为 7 时，River A 的 DOC 为 3.87 mg/L。'):
+        (value,) = rivers(sentence)
+        (place,) = value['places']
+        assert (value['status'], place['table'][:8], place['mismatch']) == ('mismatch', 'Table 2.', ['table'])
+        assert [(t['table'][:8], t['terms']) for t in place['other_tables']] == [('Table 1.', ['pH 7'])]
+        # The cell the sentence should have quoted says which condition it stands under.
+        right = [(c['value'], 'pH 7' in c['conditions']) for c in value['named_cells'] if c['table'].startswith('Table 1.')]
+        assert right == [('2.45', True)]
+    (value,) = rivers('By ESI(−), CHO formulas make up 44.7% of SRNOM.')
+    assert (value['status'], [t['terms'] for t in value['places'][0]['other_tables']]) == ('mismatch', [['ESI(-)']])
+    (value,) = rivers('第 1 阶段 AnMBR 的通量为 9.75。')
+    assert (value['status'], [t['terms'] for t in value['places'][0]['other_tables']]) == ('mismatch', [['第 1 阶段']])
+    for sentence in ('The DOC of River A was 2.45 mg/L at pH 7.', 'At pH 4, River A had a DOC of 3.87 mg/L.',
+                     'By ESI(−), CHO formulas make up 71.3% of SRNOM.'):
+        assert [value['status'] for value in rivers(sentence)] == ['matches'], sentence
+
+
+def test_a_sentence_of_both_conditions_is_given_neither_as_the_other_s(rivers):
+    values = rivers('The DOC of River A fell from 3.87 mg/L at pH 4 to 2.45 mg/L at pH 7.')
+    assert [(v['value'], v['status'], v['places'][0]['other_tables']) for v in values] == [('3.87', 'matches', []), ('2.45', 'matches', [])]
+    values = rivers('The effluent COD was 306.76 mg/L in R-1 and 374.91 mg/L in R-2.')
+    assert [(v['value'], v['status']) for v in values] == [('306.76', 'matches'), ('374.91', 'matches')]
+
+
+def test_a_condition_in_the_row_of_the_value_is_its_own(rivers):
+    # Table 1 says pH 7 in its caption; Table 3 gives each sample its pH in a column.
+    (value,) = rivers('The DOC of Lake C was 5.14 mg/L at pH 7.')
+    assert (value['status'], value['places'][0]['other_tables']) == ('matches', [])
+    (value,) = rivers('The DOC of Lake D was 6.28 mg/L at pH 7.')
+    assert (value['status'], [t['terms'] for t in value['places'][0]['other_tables']]) == ('mismatch', [['pH 7']])
+
+
+def test_a_difference_is_not_taken_from_the_table_of_another_number(rivers):
+    # 3.87 - 2.76 = 1.11 in Table 2 (pH 4); Table 1 (pH 7) gives 2.45 - 1.92 = 0.53.
+    for condition, number, status in (('pH 4', '1.11', 'derived'), ('pH 7', '1.11', 'not_found'), ('pH 7', '0.53', 'derived')):
+        (value,) = rivers(f'At {condition}, River A and River B differ by {number} mg/L in DOC.')
+        assert value['status'] == status, (condition, number)
+
+
 # -- what is read --
 
 def test_a_value_the_cleaned_text_dropped_is_read_in_the_original(desk):
