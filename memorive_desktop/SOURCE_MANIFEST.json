@@ -1237,8 +1237,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/design.md",
-      "sha256": "bba2e7e31f8388f372e5b0c4e89154aad742778fa06911aa83950230f8fb9904",
-      "bytes": 98407
+      "sha256": "60f026ccee8cabb58ed4463b614c289b6ed3752e3c67877679ff03d1f675a260",
+      "bytes": 99111
     },
     {
       "path": "product/desktop/help/zh-CN/design.pdf",
@@ -1572,8 +1572,8 @@
     },
     {
       "path": "product/desktop/help/zh-CN/manual.md",
-      "sha256": "6488e3c1c5a1d98612b54de5695994829177253fb11639d7eb03556228cc3b83",
-      "bytes": 119017
+      "sha256": "1fedd30e8110f1b9f61e081e401f73fb49e27347cbc164db961c357662d83f03",
+      "bytes": 119353
     },
     {
       "path": "product/desktop/help/zh-CN/manual.pdf",
