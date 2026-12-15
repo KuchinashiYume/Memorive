@@ -61,6 +61,19 @@ def test_the_places_that_the_pages_name_exist():
     assert known - used == {"toast"} - used
 
 
+def test_the_settings_pages_that_texts_send_the_user_to_are_there():
+    # The plugins, the messages, the research page's errors and the guide for agents name a page of the settings.
+    root = SHARED.parents[2]
+    markup = (SHARED.parent / "routes" / "settings" / "markup.html").read_text(encoding="utf-8")
+    pages = set(re.findall(r'class="desktop-settings-category"[^\n]*?<strong>([^<]+)</strong>', markup))
+    texts = [(root / name).read_text(encoding="utf-8") for name in (
+        "integrations/shared/strings.js", "integrations/obsidian/memorive-companion/main.js",
+        "source/memorive/platform/language/messages.py", "ui/integrated/routes/chat/base.js",
+        "integrations/skills/memo-research/references/using-memorive.md")]
+    named = [re.findall(r"设置 [→›] ([^→›」）)\n]+?)(?= [→›]|[」）)])", text) for text in texts]
+    assert all(named) and set().union(*named) <= pages, set().union(*named) - pages
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is not installed")
 def test_texts_with_parts_and_titles_of_the_user(tmp_path):
     app = (SHARED / "app.js").read_text(encoding="utf-8")

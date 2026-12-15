@@ -1,19 +1,15 @@
-"""Narrow checks on the evidence of a comparison. Never replace the published numbers."""
+"""Narrow checks on the evidence of a comparison: a number from the table of another condition (table_conditions.py), a
+difference its table states that does not come out (_delta), and the paragraph that defines a condition the review did
+not find (definition). Never replace the published numbers."""
 from decimal import Decimal
 import json
 import re
 
 from .problems import Problem
+from .table_conditions import misplaced_numbers, table_cells
 
 _PERCENT = re.compile(r"(?<![\d.])([+−-]?\d+(?:\.\d+)?)\s*%")
-_CONDITION = re.compile(r"\b\d+[- ](?:crop|shot|fold|view)s?\b", re.I)
 _NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?%?(?!\w)")
-
-
-def _cells(text):
-    return [[cell.strip() for cell in line.strip().strip("|").split("|")]
-            for line in text.splitlines() if line.strip().startswith("|")
-            and not re.fullmatch(r"[\s|:-]+", line)]
 
 
 def _delta(cells, groups):
@@ -41,60 +37,17 @@ def _delta(cells, groups):
             return diff, f"{value} − {base[-2]} = {a-b} pp"
 
 
-def _mixed(entry, tables):
-    """A number copied from a different table under the same row and metric, with one global condition."""
-    conditions = _CONDITION.findall(str(entry.get("condition", "")))
-    if len(conditions) != 1:
-        return
-    condition = conditions[0].casefold()
-    claim = str(entry.get("applicability", ""))
-    values = {m[1] for m in _PERCENT.finditer(claim)}
-    if len(values) != 1:
-        return
-    groups = {str(g).strip().casefold() for g in entry.get("groups") or []}
-    bindings = {}
-    for section, cid, caption, heading, cells in tables:
-        if not section or not cells or "%" not in heading:
-            continue
-        for row in cells[1:]:
-            if len(row) != len(cells[0]) or row[0].casefold() not in groups:
-                continue
-            for field, number in zip(cells[0][1:], row[1:]):
-                metric = field.split()[0].casefold() if field else ""
-                if (not metric or not re.search(r"(?<!\w)" + re.escape(metric) + r"(?!\w)", claim, re.I)
-                        or not re.fullmatch(r"\d+(?:\.\d+)?%?", number)):
-                    continue
-                key = section, row[0], field.casefold()
-                matches = condition in _CONDITION.findall(heading.casefold())
-                bindings.setdefault(key, []).append((matches, number.rstrip("%"), cid, caption))
-    for (_section, group, field), pairs in bindings.items():
-        under = [(number, cid, cap) for match, number, cid, cap in pairs if match]
-        elsewhere = [(number, cid, cap) for match, number, cid, cap in pairs if not match and number in values]
-        if len(under) == len(elsewhere) == 1 and Decimal(under[0][0]) != Decimal(elsewhere[0][0]):
-            (a, first, first_cap), (b, second, second_cap) = under[0], elsewhere[0]
-            return (f"{condition} · {b}%", f"{group} · {field} · {condition} · {a}% ({first}) / {b}% ({second})",
-                    [first, first_cap, second, second_cap])
-
-
 def check_tables(entry, subject, rows):
-    """Compare only tables made visible to this subject. A discrepancy is a review flag, never an edit."""
-    tables = []
+    """A discrepancy with the paper's tables is a review flag, never an edit. A stated difference is worked out again
+    in the tables the comparison cites; whose condition a number stands under is asked of every table of the paper."""
     groups = [str(g) for g in entry.get("groups") or []]
     anchors = {a["chunk_id"] for a in entry.get("anchors") or [] if isinstance(a, dict) and "chunk_id" in a}
-    for i, row in enumerate(rows):
+    for row in rows:
         cid = row["chunk_id"]
-        if row.get("block_type") != "table" or cid not in subject.chunk_ids:
-            continue
-        cells = _cells(row.get("text") or "")
-        if cid in anchors and (difference := _delta(cells, groups)):
+        if (row.get("block_type") == "table" and cid in subject.chunk_ids and cid in anchors
+                and (difference := _delta(table_cells(row.get("text") or ""), groups))):
             yield _flag(subject.location, "R3", *difference, [cid])
-        # A caption after the table, as emitted by the PDF converter.
-        if i + 1 < len(rows):
-            caption = rows[i + 1]
-            text = str(caption.get("text") or "")
-            if caption["chunk_id"] in subject.chunk_ids and re.match(r"Table\s+\d+", text, re.I):
-                tables.append((row.get("section_path"), cid, caption["chunk_id"], text, cells))
-    if conflict := _mixed(entry, tables):
+    for conflict in misplaced_numbers(entry, rows):
         yield _flag(subject.location, "R5", *conflict)
 
 

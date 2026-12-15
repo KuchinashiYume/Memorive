@@ -18,6 +18,7 @@ PARAMS = {
     'ai.ready': {'start': str, 'end': str, 'partial': bool},
     'opportunities.ready': {'found': int, 'papers': int, 'partial': bool},
     'research.failed': {'kind': str, 'title': str, 'stage': str},
+    'card_writer.set': {'model': str, 'check_off': bool},
 }
 
 def validate(value):
@@ -94,6 +95,14 @@ def render(value, language):
         title=t('任务需要注意','Task needs attention','タスクの確認が必要です')+' · '+p['title']
         body=t('结果已生成，但投递未完成。请修复投递，无需重新生成。','The result is ready, but delivery is incomplete. Repair delivery without regenerating.','結果は生成済みですが、配信が完了していません。再生成せずに配信を修復してください。') if p['stage']=='PUBLISHING' else t('未生成有效结果。请查看任务及来源配置后重试。','No valid result was produced. Check the task and source configuration before retrying.','有効な結果を生成できませんでした。タスクとソース設定を確認してから再実行してください。')
         body+=' '+t('阶段：','Stage: ','段階：')+p['stage']
+    elif key=='card_writer.set':
+        title=t('Agent 配好了制卡模型','An agent set the card model','Agent がカード作成のモデルを設定しました')
+        body=t('「生成卡片」现在用 Codex 的 {model}，用量算在你的 Codex 账号上。','Generate cards now uses {model} of Codex, on your Codex account.',
+               '「カード生成」は Codex の {model} を使います。利用量は Codex アカウントにかかります。').format(**p)
+        if p['check_off']:
+            body+=t('「核对卡片」还没选模型，已关闭，新卡片不会自动核对。要打开，请在「设置 → 当前流程模型映射」里给它选模型，再启用。',
+                    ' Review cards had no model and was turned off, so new cards are not checked automatically. To turn it on, choose a model for it under Settings → Workflow Model Mapping and enable it.',
+                    '「カード確認」はモデルが未選択のためオフにしました。新しいカードは自動では確認されません。使うには「設定 → 現在のフローモデル割り当て」でモデルを選び、有効にしてください。')
     return dict(title=title[:180],summary=body[:320],body=body[:4000])
 
 def project(record, language):

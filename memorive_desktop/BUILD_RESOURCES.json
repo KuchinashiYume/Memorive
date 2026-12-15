@@ -15,7 +15,7 @@
     {
       "source": "memorive_desktop/product/desktop/bundle_integrated.html",
       "destination": "bundle_integrated.html",
-      "sha256": "a31548e5cb374c460ad00abe9010fd79082cacc54548a15ee6d077fff3906799"
+      "sha256": "2c17c063524ef1508e5bc5ef7986f6a2216afea633d8ed5992808daa2c361cc7"
     },
     {
       "source": "memorive_desktop/product/desktop/PDFJS-LICENSE.txt",
@@ -35,7 +35,7 @@
     {
       "source": "memorive_desktop/product/desktop/release_identity_binding.json",
       "destination": "release_identity_binding.json",
-      "sha256": "9f14de34414861cdd27ed38c0466d832be50573d5e2c9d721c335e38b7f4fa9b"
+      "sha256": "428be88807947d0e32d4da2e3f4bbdccc9e3f3b90313095d2cdf041c9801699c"
     },
     {
       "source": "memorive_desktop/contracts/InboxImportContract.json",
@@ -315,12 +315,12 @@
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.png",
       "destination": "assets/illustrations/memorive-symbol.png",
-      "sha256": "e14b5bae634c8152c438d29ca59afe00a20e4cc3dfb403c462000a7152a5e9d0"
+      "sha256": "85fd9b9edb8be54547a7b99723ab07f6116fcef3d7048a4b68e9708d85438874"
     },
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/memorive-symbol.svg",
       "destination": "assets/illustrations/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7"
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde"
     },
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/neutral.svg",
@@ -335,7 +335,17 @@
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/memorive.ico",
       "destination": "assets/illustrations/memorive.ico",
-      "sha256": "5af8fe1bf7c87c7194886427230437555d7ebe577bc3a34ec39e557f8b61a245"
+      "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/taskbar-dark.ico",
+      "destination": "assets/illustrations/taskbar-dark.ico",
+      "sha256": "7f6bad8ed88688151cbf7ecde60a406474ed81539fb26273d935708ebe638d7d"
+    },
+    {
+      "source": "memorive_desktop/product/desktop/assets/illustrations/taskbar-light.ico",
+      "destination": "assets/illustrations/taskbar-light.ico",
+      "sha256": "72b7ff9f603445f9bb6c37b4e29d9fa3e6ed40fe6a94f9ce3cc54c67537f873d"
     },
     {
       "source": "memorive_desktop/product/desktop/assets/illustrations/shovel.svg",
@@ -1380,7 +1390,7 @@
     {
       "source": "memorive_desktop/product/desktop/help/site/memorive-symbol.svg",
       "destination": "help/site/memorive-symbol.svg",
-      "sha256": "f3d98ade85cbe1b2ae62f21f634790e9cf48049ef653dd08b52ebb965173d2c7"
+      "sha256": "5f6d5a3221bfe2fe811e54c0ba5e10fd9c7fc1eaf090a1b5b5ed68990baa4fde"
     },
     {
       "source": "memorive_desktop/product/desktop/help/site/content/codes.en-US.js",
@@ -1405,7 +1415,7 @@
   ],
   "icon": {
     "path": "memorive_desktop/product/desktop/assets/memorive.ico",
-    "sha256": "5af8fe1bf7c87c7194886427230437555d7ebe577bc3a34ec39e557f8b61a245"
+    "sha256": "826eee3b04fb17cc6cd641017d956485f742871aba776c944629ffb49789c31c"
   },
   "package_id": "v1.01"
 }

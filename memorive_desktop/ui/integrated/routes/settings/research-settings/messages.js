@@ -21,14 +21,15 @@ Memorive.i18n.define({
   'rs.papers.state.interests': ['每次 {papers} 篇 · 每篇 {excerpts} 段 · {preset} · 记录近期问题', '{papers} papers · {excerpts} excerpts each · {preset} · recent questions recorded', '{papers} 本・各 {excerpts} 件の抜粋・{preset}・最近の質問を記録'],
   'rs.papers.limit': ['每次篇数', 'Papers per search', '1 回の論文数'],
   'rs.papers.interests': ['记录近期问题', 'Recent questions recorded', '最近の質問を記録'],
+  'rs.papers.interests.switch': ['记录近期问题', 'Record recent questions', '最近の質問を記録'],
   'rs.papers.excerpts': ['每篇摘录', 'Excerpts per paper', '論文ごとの抜粋'],
   'rs.papers.preset.balanced': ['均衡研究', 'Balanced research', 'バランス重視'],
   'rs.papers.preset.locate': ['原文定位', 'Find source passages', '原文を探す'],
   'rs.papers.preset.compare': ['跨篇比较', 'Compare papers', '論文を比較'],
   'rs.papers.preset.reuse': ['积累复用', 'Reuse research notes', '蓄積を活用'],
   'rs.papers.preset.custom': ['自定义权重', 'Custom weights', 'カスタムの重み'],
-  'rs.papers.preset.own': ['论文检索按「{preset}」，不按下面的权重', 'Paper search uses {preset}, not the weights below', '論文検索は「{preset}」を使い、下の重みは使いません'],
-  'rs.papers.preset.clear': ['改回按权重', 'Use the weights', '重みに戻す'],
+  'rs.papers.preset': ['预设', 'Preset', 'プリセット'],
+  'rs.papers.preset.weights': ['按下面的权重', 'The weights below', '下の重みを使う'],
 
   // Normal mode: sources.
   'rs.sources': ['资料来源', 'Where papers come from', '資料の取り込み元'],

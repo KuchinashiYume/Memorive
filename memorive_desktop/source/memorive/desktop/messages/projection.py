@@ -338,9 +338,16 @@ class MessageProjectionEngine:
         }
 
 
+def post(store: MessageStore, event: Mapping[str, Any]) -> dict[str, Any]:
+    """Adds a message another part of the app wrote in full, as the next one; returns the engine's receipt."""
+    sequence = int(store.load(recover_corruption=False)["state"]["projection"]["cursor"]) + 1
+    return MessageProjectionEngine(store, synthetic_only=False).ingest([{**event, "sequence": sequence}])
+
+
 __all__ = [
     "DEFAULT_TRIGGER_EVENT_TYPES",
     "MessageProjectionEngine",
     "ProjectionIntegrityError",
     "SUPPRESSED_EVENT_TYPES",
+    "post",
 ]
