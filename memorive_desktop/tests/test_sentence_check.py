@@ -287,17 +287,50 @@ Table 7. COD of the effluent of R-2.
 | 反应器 | 通量 |
 |---|---|
 | AnMBR | 9.75 |
+
+Table 10. DOC of the river samples at pH 10.
+
+| Sample | DOC |
+|---|---|
+| River A | 5.05 |
+
+Table 11. TN of the river samples in 2019.
+
+| Sample | TN |
+|---|---|
+| River A | 0.52 |
 """
+
+
+FEED = """# Salt (synthetic sample)
+
+Table 1. COD of the feed at 500 mg/L NaCl.
+
+| Parameter | Feed |
+|---|---|
+| COD | 120 |
+
+Table 2. COD of the feed at 1000 mg/L NaCl.
+
+| Parameter | Feed |
+|---|---|
+| COD | 130 |
+"""
+
+
+def reader(desk, tmp_path, text):
+    """Checks a sentence against a paper of this text: the values it states."""
+    paper = tmp_path / 'paper.md'
+    paper.write_text(text, encoding='utf-8')
+    source = hashlib.sha256(paper.read_bytes()).hexdigest()
+    desk.ws.index.add_library_file('default', path=paper, root=tmp_path, external_id='cleaned:paper.md', expected_hash=source,
+                                   title='Paper', document_id='doc_' + source, source_content_hash=source, material_layer='cleaned')
+    return lambda sentence: check(desk, sentence, paper_id=paper_row_id(source.upper()))['values']
 
 
 @pytest.fixture
 def rivers(desk, tmp_path):
-    paper = tmp_path / 'rivers.md'
-    paper.write_text(RIVERS, encoding='utf-8')
-    source = hashlib.sha256(paper.read_bytes()).hexdigest()
-    desk.ws.index.add_library_file('default', path=paper, root=tmp_path, external_id='cleaned:rivers.md', expected_hash=source,
-                                   title='Rivers', document_id='doc_' + source, source_content_hash=source, material_layer='cleaned')
-    return lambda sentence: check(desk, sentence, paper_id=paper_row_id(source.upper()))['values']
+    return reader(desk, tmp_path, RIVERS)
 
 
 def test_a_condition_that_differs_in_a_number_is_the_other_table_s(rivers):
@@ -323,6 +356,24 @@ def test_a_sentence_of_both_conditions_is_given_neither_as_the_other_s(rivers):
     assert [(v['value'], v['status'], v['places'][0]['other_tables']) for v in values] == [('3.87', 'matches', []), ('2.45', 'matches', [])]
     values = rivers('The effluent COD was 306.76 mg/L in R-1 and 374.91 mg/L in R-2.')
     assert [(v['value'], v['status']) for v in values] == [('306.76', 'matches'), ('374.91', 'matches')]
+
+
+def test_a_range_and_the_year_of_a_citation_are_not_the_other_table_s(rivers):
+    # Table 10 is of pH 10: Table 1 (pH 7) lies between it and Table 2 (pH 4).
+    (value,) = rivers('Between pH 4 and pH 10 River A had a DOC of 2.45 mg/L.')
+    assert (value['status'], value['places'][0]['other_tables']) == ('matches', [])
+    (value,) = rivers('Between pH 8 and pH 10 River A had a DOC of 2.45 mg/L.')
+    assert [t['terms'] for t in value['places'][0]['other_tables']] == [['pH 10']]
+    for cited in ('(Li et al., 2019)', 'as in Li et al. (2019)'):
+        (value,) = rivers(f'River A had a DOC of 2.45 mg/L {cited}.')
+        assert (value['status'], value['places'][0]['other_tables']) == ('matches', []), cited
+    (value,) = rivers('In 2019, River A had a DOC of 2.45 mg/L.')
+    assert [t['terms'] for t in value['places'][0]['other_tables']] == [['2019']]
+
+
+def test_a_condition_and_a_value_of_one_unit_are_no_range(desk, tmp_path):
+    value = reader(desk, tmp_path, FEED)('At 1000 mg/L NaCl the feed COD was 120 mg/L.')[-1]
+    assert (value['value'], [t['terms'] for t in value['places'][0]['other_tables']]) == ('120', [['1000 mg/L']])
 
 
 def test_a_condition_in_the_row_of_the_value_is_its_own(rivers):

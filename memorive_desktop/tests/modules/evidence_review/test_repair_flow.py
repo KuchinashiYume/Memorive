@@ -716,6 +716,13 @@ class ConditionOfAnotherTableTest(unittest.TestCase):
         self.assertEqual(len(self.found(counts, **entry, applicability="River A holds 1.2 × 10^6 cells.")), 1)
         self.assertEqual(self.found(counts, **entry, applicability="River A holds 1.2 × 10^5 cells."), [])
 
+    def test_the_year_of_a_citation_is_no_condition(self):
+        paper = (DOC_AT_PH[0], "Table 2. DOC in 2019", DOC_AT_PH[2], "Table 3. DOC in 2021")
+        entry = dict(groups=["River A"], applicability="River A holds 3.87 mg/L DOC.")
+        for cited in ("DOC, after Li et al. (2019)", "DOC (Li et al., 2019)", "DOC (Li and Wang, 2019; Zhao, 2020)"):
+            self.assertEqual(self.found(paper, **entry, object=cited), [], cited)
+        self.assertEqual(len(self.found(paper, **entry, object="DOC in 2019 (Li et al., 2021)")), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

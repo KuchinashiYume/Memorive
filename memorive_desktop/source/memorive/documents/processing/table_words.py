@@ -114,6 +114,11 @@ NOT = "¬"
 _DENIES = frozenset("without no not non".split())
 _HAN_DENIES = "未不无無"
 _BOTH = re.compile(r"(?:\bwith\s*(?:and|or|/)\s*|有)$", re.I)                  # with and without PAC, 有无PAC
+# A citation, whose year is no condition: (Li et al., 2019; Zhao, 2020), Li et al. (2019), 李等（2019）.
+_YEARS = r"(?:19|20)\d\d[a-z]?(?:\s*,\s*(?:19|20)\d\d[a-z]?)*"
+_NAME = r"[A-ZÀ-Þ][\w'’-]+"
+_AUTHORS = rf"(?:{_NAME}(?:(?:\s*,\s*|\s+(?:and|&)\s+){_NAME})*(?:\s+et\s+al\.?\s*,?|\s*,)|[{HAN}]{{1,4}}等\s*,?)\s*{_YEARS}"
+_CITED = re.compile(rf"\((?:(?:see|cf\.|e\.g\.,?)\s+)?{_AUTHORS}(?:\s*;\s*{_AUTHORS})*\)|(?:\bet\s+al\.?|等)\s*\(\s*{_YEARS}\s*\)")
 _BESIDE = re.compile(r"[\s\-=:~≈(°\"'_]*(?:(?:of|is|was|to|value)\s+|[为是のはが]\s*)?[\s°)]*")
 # What stands between the two ends of a range, with their unit or what they are of: 15 °C to 35 °C, pH 4 and pH 10.
 _TO = re.compile(r"(?s)(?=.{1,12}$)[^\d.,;:|]*?(?:[-~至到和与]|\b(?:to|and|through)\b)[^\d.,;:|]*")
@@ -213,7 +218,7 @@ class Said:
     def __init__(self, text):
         self.text = plain(text)
         self.joined = re.sub(r"\s+", "", self.text)
-        self.tokens = tokens_of(self.text)
+        self.tokens = tokens_of(_CITED.sub(lambda cited: "|" * len(cited[0]), self.text))
 
     def has(self, part, source):
         """Whether it says a part of another text: each label on its own is enough, of words more than half."""

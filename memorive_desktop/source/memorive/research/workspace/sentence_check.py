@@ -20,7 +20,7 @@ the table has (top-1 of 'top-1 err.'), a table when the sentence has its label (
 that the caption of another table on the page has, and the place's own caption, headers and cell do not, is that
 table's condition: 10-crop is Table 3's, not that of Table 4 where 19.38 stands. So is a number, a letter or a charge
 with the word it stands beside (pH 7, River A, ESI(-)), unless the place's table or row says it, or the sentence says
-the place's own too (from pH 4 to pH 7). A value found nowhere may be the
+the place's own too (from pH 4 to pH 7) or a range it lies in. A value found nowhere may be the
 difference of two cells of one table, in two rows or two columns the sentence names: it is given as derived, with both
 cells, the larger first, and their unit.
 """
@@ -209,7 +209,8 @@ class SentenceCheck:
             own, sentence = Said(APART.join([text[slice(*s)] for s in parts] + [
                 f'{text[slice(*head)]} {text[slice(*cell)]}' for r, _c in positions
                 for head, cell in zip(header, table['rows'][r])])), Said(said)
-            theirs = lambda token: not own.label(token) and not any(own.label(rival) for rival in sentence.other(token))
+            theirs = lambda token: not (own.label(token) or any(own.label(rival) for rival in sentence.other(token)) or any(
+                sentence.covers(mine) for mine in own.tokens if mine.beside & token.beside))
         return [{'table': other, 'terms': words} for other, numbers in others
                 for words in [listed(unmatched & terms(other), numbers, theirs)] if words]
 
