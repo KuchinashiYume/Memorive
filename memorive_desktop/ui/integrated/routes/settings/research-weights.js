@@ -62,9 +62,10 @@
  const error=e=>status(messages[e.message]||'操作未完成，请重试',true),
    sync=()=>Memorive.settingsBridge?.syncSaveState();
  const inherited=()=>!!scope&&q('#memo-weight-inherit').checked;
- // A project's paper search (memo.search_preferences): its numbers are changed here in the advanced mode and saved with
- // the weights; a number set back to what the project inherits inherits again. The developer mode shows what is saved,
- // and the normal mode of Research Chat (research-settings/modes.js) the same values as three cards.
+ // A project's paper search (memo.search_preferences): its numbers, its preset and whether its questions are recorded are
+ // changed here in the advanced mode and saved with the weights; a number or the switch set back to what the project
+ // inherits inherits again, and so does the preset by "the weights below". The developer mode shows what is saved, and the
+ // normal mode of Research Chat (research-settings/modes.js) the same values as three cards.
  let papers=null;
  const paperDrafts=new Map(),
    PAPER_FIELDS={paper_limit:'#memo-paper-limit',excerpts_per_paper:'#memo-paper-excerpts'};
@@ -78,8 +79,8 @@
   for(const [field,id] of Object.entries(PAPER_FIELDS))if(document.activeElement!==q(id))q(id).value=values[field].value;
   paperState(q('#memo-paper-state'),values);
   paperState(q('#memo-paper-state-code'),papers.values);
-  q('#memo-paper-preset').hidden=!own;
-  if(own)Memorive.i18n.set(q('#memo-paper-preset span'),'rs.papers.preset.own',{preset:{key:'rs.papers.preset.'+own}});
+  q('#memo-paper-preset').value=own||'';
+  q('#memo-paper-interests').checked=values.use_recent_interests.value;
   q('#memo-paper-code').textContent=JSON.stringify(Object.fromEntries(Object.entries(papers.values).map(([field,shown])=>[field,{value:shown.value,source:shown.source}])),null,2);
  }
  function paperChange(field,value){
@@ -95,7 +96,8 @@
   const number=Number(e.target.value);
   paperChange(field,number===papers.values[field].inherited?null:number);
  });
- q('#memo-paper-preset-clear').onclick=()=>paperChange('preset',null);
+ q('#memo-paper-preset').onchange=e=>paperChange('preset',e.target.value||null);
+ q('#memo-paper-interests').onchange=e=>paperChange('use_recent_interests',e.target.checked===papers.values.use_recent_interests.inherited?null:e.target.checked);
  const valueValid=(c,inherit=false)=>{
   if(!c||Object.keys(c).sort().join()!==Object.keys(entry.defaults).sort().join())return false;
   if(!inherit&&!Memorive.weightControls.valid(c.weights,entry.limits,entry.relevance_limits))return false;

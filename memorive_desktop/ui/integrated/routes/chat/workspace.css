@@ -470,7 +470,7 @@
 /* Numbers: a narrow box on the row of its name. Switches start where the other names start. */
 #desktop-settings-preview #memo-weights-page .memo-weight-number{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 #desktop-settings-preview #memo-weights-page .memo-weight-number>input{width:110px;flex:0 0 110px}
-#desktop-settings-preview #memo-weights-page .memo-settings-disclosure-body>.switch-row{padding-left:0;padding-right:0}
+#desktop-settings-preview #memo-weights-page :is(.memo-settings-disclosure-body,[data-weight-scope])>.switch-row{padding-left:0;padding-right:0}
 /* 检索模型: the three models are rows of its frame. */
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting{margin:0;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
 #desktop-settings-preview #memo-weight-models .desktop-settings-model-setting+.desktop-settings-model-setting{border-top:1px solid var(--border-subtle)}
