@@ -676,6 +676,13 @@ class ConditionOfAnotherTableTest(unittest.TestCase):
                                     applicability="投加PAC后 River A 的 Removal 为61.5%。"), [])
         self.assertEqual(len(self.found(chinese, condition="未投加PAC", groups=["River A"],
                                         applicability="River A 的 Removal 为61.5%。")), 1)
+        # Nitrate, nitric oxide and the number of a reactor deny nothing.
+        for one, other in (("with 5 mM NO3−", "with 5 mM SO4 2−"), ("after NO3 dosing", "after NH4 dosing"), ("without NO3", "with NO3"),
+                           ("under NO exposure", "under O3 exposure"), ("of reactor No 1", "of reactor No 2")):
+            paper = (DOC_AT_PH[0], f"Table 2. DOC {one}", DOC_AT_PH[2], f"Table 3. DOC {other}")
+            for said, marked in (("2.45", 0), ("3.87", 1)):
+                marks = self.found(paper, condition=one, groups=["River A"], applicability=f"River A holds {said} mg/L DOC.")
+                self.assertEqual(len(marks), marked, (one, said))
         # Only one caption says it.
         silent = (DOC_AT_PH[0], "Table 2. DOC of the filtered river samples", DOC_AT_PH[2], "Table 3. DOC of the river samples")
         entry = dict(condition="filtered and unfiltered samples", groups=["River A"])

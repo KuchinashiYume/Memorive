@@ -153,7 +153,8 @@ def tokens_of(text):
         elif kind == "han":
             if word not in _PARTICLES:
                 found.append((NOT if word in _HAN_DENIES else word, "han", m.start(), m.end()))
-        elif word.lower() in _DENIES:
+        # NO of NO3 and nitric oxide, and No of reactor No 1, deny nothing.
+        elif word.lower() in _DENIES and word != "NO" and not re.match(r"\.?\s*\d", text[m.end():m.end() + 9]):
             found.append((NOT, "word", m.start(), m.end()))
         else:
             # A of River A is a label; a of "a river", and A that begins "A river", is not.
