@@ -75,7 +75,7 @@ One example runs through this guide: a project called "Sleep and Memory" with th
 
 ### 2.1 System Requirements and Installation
 
-You need Windows 10 22H2 or Windows 11, x64. The main window requires at least 960 × 640. Make sure your display can fit it at your current scaling. The installer is `Memorive-Setup-<version>-x64.exe`, about 95 MB. Once installed, Memorive takes about 190 MB〔待定：重新打包后核一遍〕. The vector component, needed to search by meaning, is a separate download ([2.2](#22-two-types-of-models)).
+You need Windows 10 22H2 or Windows 11, x64. The main window requires at least 960 × 640. Make sure your display can fit it at your current scaling. The installer is `Memorive-Setup-<version>-x64.exe`, about 95 MB. Once installed, Memorive takes about 190 MB. The vector component, needed to search by meaning, is a separate download ([2.2](#22-two-types-of-models)).
 
 The installer has no Windows code signature. Double-clicking it may show a security prompt. To check its integrity, run the following command in PowerShell, with `<version>` replaced by the version you downloaded, and compare the result with `SHA256SUMS.txt` on the download page.
 
@@ -380,7 +380,7 @@ A paper goes through nine steps, numbered 01 to 09 on the page. There are also t
 | 03 **Generate cards** | Put the paper's key points into a Card. | Chat model | No |
 | 04 **Review cards** | Check the Card against the original, and whether comparisons use the right table. | Chat model | Yes |
 | 05 **Card admission** | Apply rules to decide whether the Card can be used. | Local rules | No |
-| 06 **Prepare analysis materials** | Select passages within the Analysis budget. | Paper text or model from 02 | Follows 07 |
+| 06 **Prepare analysis materials** | Select passages from the paper text. 02 can also help retrieval. | Paper text or model from 02 | Follows 07 |
 | 07 **Analysis** | Write the Analysis report. | Chat model | Yes; off in a new install |
 | 08 **Review analysis** | Check that the Analysis conclusions match the cited passages. | Chat model | Yes; skipped when 07 is off |
 | 09 **Human judgment** | Review the results. | You | No |
@@ -590,7 +590,7 @@ Check six things: who was studied, how many people took part, what the researche
 
 When you ask in Chinese about an English paper, the program checks only the numbers and units. If every one matches, it shows the model's verdict. Otherwise it marks the claim **Needs review** and explains the mismatch in numbers or units. Check the original in that case.
 
-Two related requests work without a model. “Check what evidence is still missing” lists what was found for subjects and conditions, methods and baselines, samples, results, and limitations. “Look again for the sample in the previous answer” searches that aspect again. You can ask about limitations, methods, results, or conditions instead.
+Two related requests work without a model. "What evidence is still missing from the previous answer?" lists what was found for subjects and conditions, methods and baselines, samples, results, and limitations. "Look for samples in the previous answer" searches that aspect again. You can ask for limitations, methods, results, or conditions instead.
 
 A collapsed section labeled **AI background · not checked against your material** contains general knowledge from the model. Do not use it as evidence.
 

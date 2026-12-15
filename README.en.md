@@ -6,7 +6,7 @@ A local research workspace where you can verify findings and pick up where you l
 
 ### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
 
-v3.00〔待定：文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · About 95 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
+v3.00 · Windows 10 22H2 / Windows 11 · x64 · About 95 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
 
 Promotional video: [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　User Guide video: [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -64,7 +64,9 @@ Memorive saves originals, versions, and generated results separately. Search to 
 
 ## 3 Quick Start
 
-〔待定：图 5 换成研究问答的英文截图，等重新出图〕
+![Figure 5　Research Chat in Memorive](docs/images/readme/en-US/chat.jpg)
+
+*Figure 5　Research Chat in Memorive. Projects and conversations are on the left, and an answer with citations is on the right. The papers in the figure are fictional and were created for the demonstration.*
 
 ### 3.1 Download
 

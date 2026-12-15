@@ -6,7 +6,7 @@
 
 ### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
 
-v3.00〔待定：文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+v3.00 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 宣传片：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用指南视频：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 

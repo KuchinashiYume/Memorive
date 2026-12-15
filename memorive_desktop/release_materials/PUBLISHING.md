@@ -8,8 +8,6 @@ Issues: https://github.com/KuchinashiYume/Memorive/issues
 
 ## Assets / 附件 / 添付ファイル
 
-〔待定：重新打包后核对文件名〕
-
 | File | English | 中文 | 日本語 |
 | --- | --- | --- | --- |
 | `Memorive-Setup-3.00-x64.exe` | Installer | 安装包 | インストーラー |

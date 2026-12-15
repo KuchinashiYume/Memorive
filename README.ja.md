@@ -6,7 +6,7 @@
 
 ### [⬇ Windows版Memoriveをダウンロード](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
 
-v3.00〔待定：文件名和大小等重新打包后核〕 · Windows 10 22H2 / Windows 11 · x64 · 約95 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
+v3.00 · Windows 10 22H2 / Windows 11 · x64 · 約95 MB · [ほかのダウンロード](#31-ダウンロード) · [使用ガイド](memorive_desktop/product/desktop/help/ja-JP/manual.md) · [設計文書](memorive_desktop/product/desktop/help/ja-JP/design.md) · [問題の報告](https://github.com/KuchinashiYume/Memorive/issues)
 
 紹介動画：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用ガイド動画：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -64,7 +64,9 @@ Memoriveは、出典の確認と作業の引き継ぎを重視する。カード
 
 ## 3 クイックスタート
 
-〔待定：图 5 换成研究问答的日文截图，等重新出图〕
+![図5　Memoriveの研究チャット](docs/images/readme/ja-JP/chat.jpg)
+
+*図5　Memoriveの研究チャット。左にプロジェクトと会話、右に引用付きの回答がある。図の論文は実演用の架空の論文である。*
 
 ### 3.1 ダウンロード
 

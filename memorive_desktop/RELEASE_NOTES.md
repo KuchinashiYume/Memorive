@@ -1,6 +1,6 @@
 # Memorive v3.00
 
-[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) 〔待定：重新打包后核对文件名〕
+[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt)
 
 ## What's new in v3.00
 
@@ -252,8 +252,6 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 - インストーラーにコード署名はない。Windowsに警告が出る場合がある。
 
 ## Downloads
-
-〔待定：文件名和大小等重新打包后核〕
 
 | File | Use |
 | --- | --- |
