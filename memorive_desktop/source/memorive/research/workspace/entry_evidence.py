@@ -27,6 +27,7 @@ from __future__ import annotations
 import re
 
 from memorive.documents.processing.chinese_structure import HAN
+from memorive.documents.processing.table_words import own_captions
 from memorive.research.workspace.evidence import checking_each_file_once
 
 # The text an anchor is looked for in, in this order: the cleaned text says it as the passages do.
@@ -327,9 +328,7 @@ def _table_of(text, at):
 def _tables(text, lines):
     """The markdown tables of a page's text, in order: {first, last, caption}, the numbers of its first and last row
     line and of its caption line or None. A caption is the first line above or below a table that is not blank, when
-    it begins as a caption does. A page puts its captions on one side of its tables: the side of the first caption
-    only one table can have (one between two tables could be either's), above when there is none. A table without a
-    caption on that side takes one on the other side that no other table can have."""
+    it begins as a caption does; which of the two is the table's own_captions says."""
     blocks, n = [], 0
     while n < len(lines):
         if _is_row(text, lines[n]):
@@ -345,12 +344,7 @@ def _tables(text, lines):
         return at if 0 <= at < len(lines) and CAPTION.match(text[slice(*lines[at])]) else None
 
     sides = [(caption(first - 1, -1), caption(last + 1, 1)) for first, last in blocks]
-    shared = {above for above, _below in sides} & {below for _above, below in sides} - {None}
-    side = next((n for pair in sides for n, line in enumerate(pair) if line is not None and line not in shared), 0)
-    return [{'first': first, 'last': last,
-             'caption': pair[side] if pair[side] is not None else
-             pair[1 - side] if pair[1 - side] not in shared else None}
-            for (first, last), pair in zip(blocks, sides)]
+    return [{'first': first, 'last': last, 'caption': own} for (first, last), own in zip(blocks, own_captions(sides))]
 
 
 def _in_table(text, at, table):

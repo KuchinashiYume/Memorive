@@ -1,8 +1,9 @@
 """The document pipeline: a source file becomes RawMD, CleanMD, chunks and vectors. pipeline.py
 (run_document_processing, embed_from_chunks) chains convert (engines/), clean, chunk, embed and
 ingest for the workflow; research recommendations also call the steps directly. chunk_vectors.py
-keeps the vectors for research Q&A's search, registration.py the paper id registry, and
-document_structure/ reads sections (structure.* methods).
+keeps the vectors for research Q&A's search, registration.py the paper id registry,
+document_structure/ reads sections (structure.* methods), and table_words.py reads the words that name a
+table, its rows and columns, for the card review and the research workspace's check of a sentence.
 The app's own code does not reach python -m memorive.documents.processing.document_conversion.cli
 (probe, verify-structure, convert); tests call ocr_qualification/, vector_generation.py (a separate
 Chroma collection) and evidence_package.py.

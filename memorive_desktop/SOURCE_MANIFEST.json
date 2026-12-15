@@ -2477,8 +2477,8 @@
     },
     {
       "path": "source/memorive/documents/card_review/comparison_checks.py",
-      "sha256": "dde5d310f51a7f0c538fcdd5fd98cb9844a8e9c536a7db737f5740f15166abb4",
-      "bytes": 6687
+      "sha256": "2ab863ac21c38386bf8136de68ee4695801ce4507c50e18688b4c0df2920c3a8",
+      "bytes": 4340
     },
     {
       "path": "source/memorive/documents/card_review/contracts/card_review_atomic_v2.json",
@@ -2674,6 +2674,11 @@
       "path": "source/memorive/documents/card_review/source_units.py",
       "sha256": "da7c8bee6dedcef3e48f45800d400700e5d5e388af5e02b27f63374cde7e451b",
       "bytes": 8332
+    },
+    {
+      "path": "source/memorive/documents/card_review/table_conditions.py",
+      "sha256": "039d7cf73f7e6dfd633ef381cd615ac42a64e89a17ea543d65ee192f76815b13",
+      "bytes": 25177
     },
     {
       "path": "source/memorive/documents/card_review/transcription.py",
@@ -2887,8 +2892,8 @@
     },
     {
       "path": "source/memorive/documents/processing/__init__.py",
-      "sha256": "56b73581c3b80a772076f5e10709bff58147f347bf3797228ffffa8a69138ea5",
-      "bytes": 1758
+      "sha256": "820920d1c871898faaf8839a2fc784032837e44381761ed0d70444308be53ac7",
+      "bytes": 1901
     },
     {
       "path": "source/memorive/documents/processing/chinese_structure.py",
@@ -3204,6 +3209,11 @@
       "path": "source/memorive/documents/processing/schemas/page_recognition_page_subject_input_v1.schema.json",
       "sha256": "a89ead72e121e30469f58fbe32b5594cf0f0becc7ec541c52becc85fd45d755f",
       "bytes": 7242
+    },
+    {
+      "path": "source/memorive/documents/processing/table_words.py",
+      "sha256": "6c75538bf4e0f78f2a4b3de47d31bced1146f92712b36e533a54638d421ef154",
+      "bytes": 17865
     },
     {
       "path": "source/memorive/documents/processing/types.py",
@@ -6607,8 +6617,8 @@
     },
     {
       "path": "source/memorive/research/workspace/entry_evidence.py",
-      "sha256": "d927359070f7df79d9d20a48b53b9632119f47e56f5cf295152620043c2c9cbe",
-      "bytes": 23431
+      "sha256": "9cdb9bea43eb3353380c23cd73a750ab63ea269c0b297d0d76049f8ec5bc7f90",
+      "bytes": 22932
     },
     {
       "path": "source/memorive/research/workspace/entry_notes.py",
@@ -6742,8 +6752,8 @@
     },
     {
       "path": "source/memorive/research/workspace/sentence_check.py",
-      "sha256": "fc729af29f98de75bf54af382e4fbf10bf34f6cd1cfee5d09113aaca8acc765e",
-      "bytes": 21560
+      "sha256": "019090b60cdf068dc166e86d7abe786610483cb996279b1830903735aeeeab01",
+      "bytes": 19971
     },
     {
       "path": "source/memorive/research/workspace/service.py",
