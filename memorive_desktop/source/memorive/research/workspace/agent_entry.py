@@ -44,9 +44,10 @@ def main(*, own_profile=None):
         if profile is None:
             raise ValueError('MEMO_WORKSPACE_NOT_INITIALIZED')
         result=setup(build_settings_controller(profile))
+        # The Agent has its answer first: the settings are saved whether or not the message can be written.
+        print(json.dumps(result,ensure_ascii=False),flush=True)
         if result['status']=='configured':
             announce(profile.parent,result)
-        print(json.dumps(result,ensure_ascii=False))
         return 1 if result['status']=='unavailable' else 0
     # A misspelled workspace must not silently create an empty alternate knowledge base.
     if not (args.workspace/'research_workspace_v1.sqlite3').is_file():
