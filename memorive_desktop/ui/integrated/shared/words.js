@@ -21,6 +21,8 @@ Memorive.words = (() => {
     'SD、SE 取值范围': ['SD and SE range', 'SD・SE の範囲'],
     '写明的 SE = SD/√n': ['Written SE = SD/√n', '明記された SE = SD/√n'],
     '保存后用于新派发任务；本篇数值和原文在收件箱绑定。': ['Used by tasks started after saving; the values and quotes of one paper are bound in the Inbox.', '保存後に開始するタスクに使います。論文ごとの数値と原文は受信箱で指定します。'],
+    '新接入的权限': ['Permission of a new connection', '新しい接続の権限'],
+    '新接入的 Agent 默认是「制卡」权限：能读全部项目、导入文献，还能用你配好的模型制卡和分析，会产生模型用量。只让它读：切到高级配置，点它那一行的「权限」，选「只读」后保存。': ['A newly connected agent gets the Make cards permission: it reads every project, imports papers, and makes cards and analyses with the models you configured, which uses their quota. To let it only read: switch to Advanced Configuration, click Permissions in its row, choose Read only and save.', '新しく接続した Agent の既定の権限は「カード作成」です。すべてのプロジェクトを読み、文献を取り込み、設定済みのモデルでカードと分析を作成します（モデルの利用量が発生します）。読み取りだけにするには、詳細設定に切り替え、その行の「権限」で「読み取りのみ」を選んで保存します。'],
     '1–200 项；本篇人工规则先占合计 200 项的额度': ['1–200; rules bound to the paper come first within the total of 200', '1–200 件。論文に指定したルールが合計 200 件の枠を先に使います'],
     '原文写出的加减乘除，如 2 + 3 = 5': ['A sum, difference, product or quotient written out, such as 2 + 3 = 5', '原文に書かれた四則演算（2 + 3 = 5 など）'],
     '未加权计数、分母、百分比三列，或 n/N (%) 单元格': ['Unweighted count, denominator and percent columns, or n/N (%) cells', '重みなし度数・分母・百分率の列、または n/N (%) のセル'],

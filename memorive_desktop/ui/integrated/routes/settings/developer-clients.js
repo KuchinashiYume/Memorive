@@ -443,6 +443,8 @@
  function init(){
   // A save puts every button of the page back to what it was before.
   Memorive.settingsBridge.registerSaveParticipant('developer-access',{isDirty:dirty,validate:valid,save,discard,afterUnlock:()=>{if(data)render();}});
+  // What an agent switched on here may do from the start (developer_api.CARD_ACCESS), and where to make it less.
+  Memorive.settingsControls?.help(q('#memo-aa-found').parentElement,'新接入的权限','新接入的 Agent 默认是「制卡」权限：能读全部项目、导入文献，还能用你配好的模型制卡和分析，会产生模型用量。只让它读：切到高级配置，点它那一行的「权限」，选「只读」后保存。');
   q('#memo-aa-detect').onclick=()=>Memorive.controls.busy(q('#memo-aa-detect'),find);
   q('#memo-aa-add').onclick=()=>Memorive.controls.busy(q('#memo-aa-add'),add);
   q('#memo-aa-add-name').addEventListener('keydown',e=>{
