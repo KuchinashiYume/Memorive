@@ -57,7 +57,7 @@ Both plugins are now 2.1.0:
 
 v2.10 was not released on its own. Its changes come with v3.00.
 
-- **New installations make cards only.** Analysis (07) is off in a new installation, so processing stops at the card and goes to your review (09). A paper processed this way shows **Base card** in **Current Tasks**, the Inbox, and the Library.
+- **New installations make cards only.** Analysis (07) is off in a new installation, so processing stops at the card and goes to your review (09). A paper processed this way shows **Base card** in **Current Tasks** and the Library.
 - **Ask an analysis of a card later.** A paper without analysis has **Ask an analysis** below **Card** in its details. Write a question in **Ask the card one question**. It runs 06 to 08 as a new task. Each question makes an analysis version with its own Analysis.md, which you confirm on its own.
 - **Keep a chat attachment in the Library.** Under an attachment in the materials panel on the right, click **Add to library**. It gets a card like a paper from the Inbox and stays in the conversation. Without a model to make the card it shows **No card yet**, and the original can still be read.
 - **Choose which numbers are checked automatically.** In **Workflow Model Mapping**, select D. Under **Automatic checks**, turn off the kinds you do not want and set **Automatic checks per paper at most** (1 to 200).
@@ -140,7 +140,7 @@ v3.00 让 Agent 用上你在 Memorive 里的资料。Claude Code、Codex 这样�
 
 v2.10 没有单独发布，它的改动随 v3.00 一起来。
 
-- **新装只做卡片。** 新装时分析（07）是关的，处理做到卡片就交人工判断（09）。这样处理的论文，在「当前任务」、收件箱和资料库里写着「基础卡」。
+- **新装只做卡片。** 新装时分析（07）是关的，处理做到卡片就交人工判断（09）。这样处理的论文，在「当前任务」和资料库里写着「基础卡」。
 - **以后再给卡片补分析。** 没做分析的论文，点开后「卡片」下面有「补分析」一节，在「一句话问这张卡」里写一个问题。它作为新任务跑 06 到 08，每问一次出一个分析版本，各有自己的 Analysis.md，各自确认。
 - **研究问答里的附件可以收进资料库。** 在右边资料栏附件下面点「收进资料库」，它像收件箱里的论文一样做卡片，附件仍留在对话里。没有制卡模型时写着「未制卡」，原文照样可查。
 - **自己定自动核查哪些数值。** 在「当前流程模型映射」点 D，在「自动核查」里关掉不要的几种，设「每篇最多自动核查」（1 到 200 项）。
@@ -223,7 +223,7 @@ v2.01から更新し、ベクトル検索を使っている場合は、先に「
 
 v2.10は単独では公開していない。その変更はv3.00に含まれる。
 
-- **新規インストールではカードだけを作る。** 新規インストールでは分析（07）がオフで、処理はカードまで進んで人の確認（09）に回る。こうして処理した論文は、「現在のタスク」、受信箱、資料ライブラリで「基本カード」と表示される。
+- **新規インストールではカードだけを作る。** 新規インストールでは分析（07）がオフで、処理はカードまで進んで人の確認（09）に回る。こうして処理した論文は、「現在のタスク」と資料ライブラリで「基本カード」と表示される。
 - **カードに後から分析を加える。** 分析をしなかった論文は、詳細の「カード」の下に「追加分析」の欄がある。「このカードに一つ質問する」に質問を書くと、新しいタスクとして06〜08が実行される。質問ごとに分析の版ができ、それぞれのAnalysis.mdを別々に確認する。
 - **研究チャットの添付を資料ライブラリに入れる。** 右の資料欄で添付の下にある「ライブラリに追加」をクリックする。受信箱の論文と同じようにカードができ、添付は会話に残る。カードを作るモデルがなければ「カード未作成」と出て、原文は読める。
 - **自動で確認する数値を選ぶ。** 「現在のフローモデル割り当て」でDを選び、「自動確認」で不要な種類をオフにし、「1 本あたりの自動確認の上限」を設定する（1〜200項目）。

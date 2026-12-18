@@ -398,8 +398,8 @@ When a paper's result differs from the workflow in Settings, a short word appear
 
 | It says | Meaning | Where it appears |
 |---|---|---|
-| **Base card** | No analysis by setting; there is only the Card. | **Current Tasks**, the Inbox's **Processed** list, the paper's row in the Library |
-| **Review skipped** | 04 or 08 was skipped by setting. | **Current Tasks**, the Inbox's **Processed** list, the paper's row in the Library |
+| **Base card** | No analysis by setting; there is only the Card. | **Current Tasks**, the paper's row in the Library |
+| **Review skipped** | 04 or 08 was skipped by setting. | **Current Tasks**, the paper's row in the Library |
 | **Missing files: n** | n of the files this run should have produced are missing. Point to it to see which. | **Current Tasks**, the paper's row in the Library |
 | **Delivery failed** | All steps finished, but handing the files to the Library failed. | **Current Tasks** |
 | **Unreachable** | The location of the finished files cannot be reached now ([11.2](#112-where-your-data-lives)). | **Current Tasks** |

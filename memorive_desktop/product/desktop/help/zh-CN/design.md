@@ -115,7 +115,7 @@ v3.00 · 2026 年 12 月
 
 第一次派发成功时，计划随工作流定义、模型快照、提示词版本冻结进任务；重启、续跑、重试、回退都用冻结的这份，之后改设置不影响它。开工前的就绪检查只查这份计划用得到的节点，没配好的模型这次用不到就不挡。运行中只能对还没开始的节点做本次覆盖（`TaskControlStore`）。没有计划的旧定义按形状读：九个节点或多数值核查的十个，读成版本 0 的卡片加分析，能续跑，前缀编号不变；v1.01 以前开发版的八节点任务只读，续跑、重试报 `CORE_WORKFLOW_TOPOLOGY_UNSUPPORTED`；不认识的计划版本拒绝（`CORE_PROCESSING_PLAN_VERSION_UNSUPPORTED`）。一篇论文同时只跑一个任务；不同论文的不同节点在各自的队里并行，总容量 9。
 
-**一篇的结果**由 `documents/workflow/outcome.py` 按任务读一次，「当前任务」、收件箱、资料库都用这一份。交付记录 `worker_result.json` 的 `metrics` 记计划的版本和种类、04 和 08 的结果、卡片引用 `card_ref`、分析版本 `analysis_versions[]`。结果和设置的流程不同，有四种：
+**一篇的结果**由 `documents/workflow/outcome.py` 按任务读一次，「当前任务」和资料库都用这一份。交付记录 `worker_result.json` 的 `metrics` 记计划的版本和种类、04 和 08 的结果、卡片引用 `card_ref`、分析版本 `analysis_versions[]`。结果和设置的流程不同，有四种：
 
 | 状态 | 记法 | 页面写 |
 |---|---|---|
