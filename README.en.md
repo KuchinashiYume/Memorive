@@ -4,9 +4,9 @@ A local research workspace where you can verify findings and pick up where you l
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
+### [⬇ Download Memorive for Windows](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Setup-3.01-x64.exe)
 
-v3.00 · Windows 10 22H2 / Windows 11 · x64 · About 95 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
+v3.01 · Windows 10 22H2 / Windows 11 · x64 · About 95 MB · [Other downloads](#31-download) · [User Guide](memorive_desktop/product/desktop/help/en-US/manual.md) · [Design Document](memorive_desktop/product/desktop/help/en-US/design.md) · [Report an issue](https://github.com/KuchinashiYume/Memorive/issues)
 
 Promotional video: [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　User Guide video: [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -74,26 +74,26 @@ For your first installation, download the installer. Pick other files as needed.
 
 | Purpose | Download |
 | --- | --- |
-| Install Memorive (recommended) | [Memorive-Setup-3.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) |
-| Run without installing | [Full portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip). Extract the whole folder, then run the app. |
-| Vector component (optional) | [Memorive-3.00-vectors.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-vectors.zip), about 36 MB. Needed only for vector search. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. It must be the same version as Memorive |
-| Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) |
+| Install Memorive (recommended) | [Memorive-Setup-3.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Setup-3.01-x64.exe) |
+| Run without installing | [Full portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Portable-3.01-x64.zip). Extract the whole folder, then run the app. |
+| Vector component (optional) | [Memorive-3.01-vectors.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-vectors.zip), about 36 MB. Needed only for vector search. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. It must be the same version as Memorive |
+| Documentation | [PDF, Markdown, and web documentation in Simplified Chinese, English, and Japanese](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-Documentation.zip) |
 | Promotional video | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html) (one file. Open it in a browser to play.) |
 | User Guide video | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
+| Author's expression pack (optional) | [Download](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-Expression-Pack.zip) and unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder. The artwork is not under the MIT License. See `ASSET_NOTICE.md` in the pack. The built-in kaomoji pack Ciallo～(∠・ω< )⌒☆ needs no download |
 | Browser extension | Included with Memorive. Connect the browser in **Settings** → **Conversation Refinement** → **Web recording**. |
-| Obsidian / Zotero plugins (2.1.0) | Included with Memorive. Install them in **Settings** → **Research Chat** → **Where papers come from**. Separate downloads: [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Obsidian-Companion-2.1.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Zotero-Companion-2.1.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
-| Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Research-Skill-3.00.zip) |
-| Papers in old fonts (optional) | Memorive-PDF, on the [v3.00 Release page](https://github.com/KuchinashiYume/Memorive/releases/tag/v3.00). A few papers set in old fonts, and some damaged PDFs, need it to be read in full. Ordinary papers do not. Licensed under AGPL-3.0 |
-| Source code | [v3.00 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
-| Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) |
+| Obsidian / Zotero plugins (2.1.0) | Included with Memorive. Install them in **Settings** → **Research Chat** → **Where papers come from**. Separate downloads: [Obsidian plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Obsidian-Companion-2.1.0.zip) · [Zotero plugin](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Zotero-Companion-2.1.0.xpi) · [Installation instructions](memorive_desktop/integrations/README.en.md) |
+| Research Skill (standalone) | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Research-Skill-3.01.zip) |
+| Papers in old fonts (optional) | Memorive-PDF, on the [v3.01 Release page](https://github.com/KuchinashiYume/Memorive/releases/tag/v3.01). A few papers set in old fonts, and some damaged PDFs, need it to be read in full. Ordinary papers do not. Licensed under AGPL-3.0 |
+| Source code | [v3.01 desktop source](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-desktop-source.zip) (includes the research Skill) · [Third-party dependency source](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) (about 592 MB) |
+| Checksums | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/SHA256SUMS.txt) |
 
 Find older versions on the [Releases page](https://github.com/KuchinashiYume/Memorive/releases). GitHub's automatic Source code archives contain only source. To install, use the installer in the table.
 
 ### 3.2 Install
 
 1. You need Windows 10 22H2 or later, or Windows 11 (x64).
-2. Run the installer. It has no Windows code signature, so you may see a security prompt. To verify the file, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.00-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
+2. Run the installer. It has no Windows code signature, so you may see a security prompt. To verify the file, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.01-x64.exe` in PowerShell and compare the result with `SHA256SUMS.txt`.
 3. The installer's **System check** lists missing components (.NET Framework 4.8, WebView2 Runtime, and Visual C++ v14 x64). Follow the prompts to install them. Python is included.
 4. Choose a folder for the program and data, or choose separate folders. After the first start, check where your data is stored under **Settings** → **Documents & External Viewing**.
 
@@ -159,6 +159,7 @@ Send usage questions, bug reports, and feature requests to [GitHub Issues](https
 
 ## Version History
 
+- **v3.01**: Removed the Processed list that v3.00 added to the Inbox. A paper handed to a task is followed in Current Tasks as before and moves to Task history once it is finished. Install it over v3.00; the data is used as it is.
 - **v3.00**: Agents can read each entry of a card, open the original, check a sentence, make cards, and hand cards back. One switch in Settings connects an Agent, desktop versions included. The Library opens on the card, where you can write notes and switch back to earlier cards. Several papers can be processed at once. New installations make cards only. The vector component is now a separate download, and the installer is 40% smaller. Home, Model Rankings, research opportunities, and cost displays are gone.
 - **[v2.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)**: Fixed the two known issues of v2.00, removed the Chinese text left in the English and Japanese interface, improved Analysis, and added a settings entry for connecting a research project to a folder of your own. It uses a v2.00 data folder as it is.
 - **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**: Data is now stored as ordinary files in the data folder. Obsidian and Zotero plugins and conversation refinement were rebuilt. The browser extension now records conversations. Added expression packs, storage on other drives, and the ability for an Agent to continue earlier work (beta). Model Rankings uses Epoch AI and LMArena. The project now uses the MIT License. Back up your materials and settings before upgrading.

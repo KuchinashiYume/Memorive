@@ -1,6 +1,45 @@
-# Memorive v3.00
+# Memorive v3.01
 
-[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt)
+[Windows installer](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Setup-3.01-x64.exe) · [Portable package](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Portable-3.01-x64.zip) · [Documentation](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-Documentation.zip) · [Checksums](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/SHA256SUMS.txt)
+
+## What's new in v3.01
+
+v3.01 fixes one page of v3.00: the Inbox no longer has a Processed list.
+
+### Fixed
+
+- v3.00 added a **Processed** list below the Inbox. It repeated the results and errors that **Current Tasks** and **Task history** already show. It is gone: a paper handed to a task is followed in **Current Tasks** as before, and moves to **Task history** once it is finished.
+
+### Before Upgrading
+
+- Install v3.01 over v3.00. It uses the v3.00 data folder as it is.
+- If you upgrade from v2.01, install v3.01 over v2.01 and read **Before Upgrading** of v3.00 below first. Everything there applies to v3.01. The vector component of this release is `Memorive-3.01-vectors.zip`.
+
+## v3.01 新内容
+
+v3.01 改正了 v3.00 的一处页面：收件箱里不再有「已处理」列表。
+
+### 已修复
+
+- v3.00 在收件箱下面加了一个「已处理」列表，和「当前任务」「历史任务」里的结果和报错重复。现在去掉了：交出去的论文照原来在「当前任务」看，完成后进「历史任务」。
+
+### 升级前请看
+
+- v3.01 直接装在 v3.00 上，资料照用。
+- 从 v2.01 升级的，直接装在 v2.01 上，先看下面 v3.00 的「升级前请看」，那些都适用于 v3.01。这一版的向量组件是 `Memorive-3.01-vectors.zip`。
+
+## v3.01の新機能
+
+v3.01では、v3.00の画面を1か所直した。受信箱に「処理済み」の一覧はもうない。
+
+### 修正した問題
+
+- v3.00では受信箱の下に「処理済み」の一覧が加わり、「現在のタスク」と「タスク履歴」に出る結果やエラーと重なっていた。この一覧を外した。渡した論文はこれまでどおり「現在のタスク」で見て、終わると「タスク履歴」に移る。
+
+### アップグレード前に確認する
+
+- v3.01はv3.00の上にそのままインストールする。データはそのまま使える。
+- v2.01からアップグレードする場合は、v2.01の上にインストールし、先に下のv3.00の「アップグレード前に確認する」を読む。そこに書いたことはすべてv3.01にも当てはまる。この版のベクトル機能は`Memorive-3.01-vectors.zip`である。
 
 ## What's new in v3.00
 
@@ -64,7 +103,7 @@ v2.10 was not released on its own. Its changes come with v3.00.
 
 ### Before Upgrading
 
-- **If you use vector search, install the vector component after upgrading.** The installer no longer includes it and is now about 95 MB instead of about 160 MB. Download `Memorive-3.00-vectors.zip` (about 36 MB) below. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. Without it, newly processed papers are searched by text. Vectors already computed and the models you chose are kept. If you do not use vector search, you do not need it.
+- **If you use vector search, install the vector component after upgrading.** The installer no longer includes it and is now about 95 MB instead of about 160 MB. Download `Memorive-3.01-vectors.zip` (about 36 MB) below. Extract it into the folder of `Memorive.exe`, so that the `Memorive-vectors` folder stands beside `Memorive.exe`, and restart. Without it, newly processed papers are searched by text. Vectors already computed and the models you chose are kept. If you do not use vector search, you do not need it.
 - **Copy your data before upgrading.** Exit Memorive and make a copy of the whole data folder. We tried the upgrade with four real papers processed by v2.00, in Chinese, English, and Japanese. All cards are there, the originals and processed files are unchanged, and an Agent reads them as before. A larger library has not been tried.
 - Install v3.00 over v2.01, without uninstalling first. It uses the existing data folder and adds to it:
   - **Card versions are registered.** At the first normal start, Memorive registers the cards you already have as versions, once, in the background, without calling a model. Cards made before v3.00 are not matched to other cards, so all their entries get new IDs. A card in a storage location that is not connected is registered when you connect that location again and refresh the **Library**.
@@ -147,7 +186,7 @@ v2.10 没有单独发布，它的改动随 v3.00 一起来。
 
 ### 升级前请看
 
-- **在用向量检索的，升级后要另外装向量组件。** 安装包不再带它，体积从约 160 MB 降到约 95 MB。在下面下载 `Memorive-3.00-vectors.zip`（约 36 MB），解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启就生效。没装时，新处理的论文按文字检索；已经算好的向量和选好的模型都留着。不用向量检索的，不用装。
+- **在用向量检索的，升级后要另外装向量组件。** 安装包不再带它，体积从约 160 MB 降到约 95 MB。在下面下载 `Memorive-3.01-vectors.zip`（约 36 MB），解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启就生效。没装时，新处理的论文按文字检索；已经算好的向量和选好的模型都留着。不用向量检索的，不用装。
 - **升级前先留一份资料。** 退出 Memorive，把整个资料文件夹复制一份。升级用 v2.00 处理过的 4 篇真实论文试过，中文、英文、日文的都有：卡片都在，原件和处理好的文件没有变，Agent 照常读得到。更大的资料库还没试过。
 - 直接用 v3.00 覆盖安装 v2.01，不用先卸载。它照用原来的资料目录，在里面添这些东西：
   - **登记卡片版本。** 第一次正常启动时，Memorive 在后台把已有的卡登记成版本，只做一次，不调用模型。v3.00 以前做的卡不和别的卡对应，条目编号都是新的。放在没连上的存储位置里的卡，等你重新连上那个位置、刷新「资料库」时再登记。
@@ -230,7 +269,7 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 
 ### アップグレード前に確認する
 
-- **ベクトル検索を使っている場合は、更新後にベクトル機能を別に入れる。** インストーラーには含まれなくなり、サイズは約160 MBから約95 MBになった。下の`Memorive-3.00-vectors.zip`（約36 MB）をダウンロードし、`Memorive.exe`のあるフォルダーに展開する。`Memorive-vectors`フォルダーが`Memorive.exe`と並ぶようにして、再起動すると有効になる。入れないときは、新しく処理した論文をテキストで検索する。計算済みのベクトルと選んだモデルは残る。ベクトル検索を使わなければ要らない。
+- **ベクトル検索を使っている場合は、更新後にベクトル機能を別に入れる。** インストーラーには含まれなくなり、サイズは約160 MBから約95 MBになった。下の`Memorive-3.01-vectors.zip`（約36 MB）をダウンロードし、`Memorive.exe`のあるフォルダーに展開する。`Memorive-vectors`フォルダーが`Memorive.exe`と並ぶようにして、再起動すると有効になる。入れないときは、新しく処理した論文をテキストで検索する。計算済みのベクトルと選んだモデルは残る。ベクトル検索を使わなければ要らない。
 - **更新前にデータをコピーしておく。** Memoriveを終了し、データフォルダー全体をコピーする。v2.00で処理した実際の論文4本（中国語、英語、日本語）で更新を試した。カードはすべて残り、原本と処理済みのファイルは変わらず、Agentもこれまでどおり読めた。それより大きなライブラリではまだ試していない。
 - v2.01の上にv3.00をそのままインストールする。先にアンインストールする必要はない。既存のデータフォルダーをそのまま使い、次のものを加える。
   - **カードの版を登録する。** 最初に通常起動したとき、Memoriveが既存のカードをバックグラウンドで版として登録する。一度だけで、モデルは呼ばない。v3.00より前のカードはほかのカードと対応付けず、項目のIDはすべて新しくなる。接続されていない保存場所のカードは、その場所を接続し直して「資料ライブラリ」を更新したときに登録する。
@@ -255,25 +294,25 @@ v2.10は単独では公開していない。その変更はv3.00に含まれる�
 
 | File | Use |
 | --- | --- |
-| `Memorive-Setup-3.00-x64.exe` (about 95 MB) | Installer, recommended |
-| `Memorive-Portable-3.00-x64.zip` (about 93 MB) | Portable package. Extract the whole folder, then run it |
-| `Memorive-3.00-vectors.zip` (about 36 MB) | Optional, for vector search only. Extract it into the folder of `Memorive.exe`, so that `Memorive-vectors` stands beside `Memorive.exe`, and restart. It must be of the same version as Memorive |
-| `Memorive-3.00-Documentation.zip` | User Guide and design document in Simplified Chinese, English, and Japanese, as PDF, Markdown, and web pages |
-| `Memorive-3.00-Expression-Pack.zip` | The author's expression pack, optional. Unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder |
+| `Memorive-Setup-3.01-x64.exe` (about 95 MB) | Installer, recommended |
+| `Memorive-Portable-3.01-x64.zip` (about 93 MB) | Portable package. Extract the whole folder, then run it |
+| `Memorive-3.01-vectors.zip` (about 36 MB) | Optional, for vector search only. Extract it into the folder of `Memorive.exe`, so that `Memorive-vectors` stands beside `Memorive.exe`, and restart. It must be of the same version as Memorive |
+| `Memorive-3.01-Documentation.zip` | User Guide and design document in Simplified Chinese, English, and Japanese, as PDF, Markdown, and web pages |
+| `Memorive-3.01-Expression-Pack.zip` | The author's expression pack, optional. Unzip it, then under **Settings** → **Appearance & Accessibility** → **Expression packs** choose **Install a pack from a folder** and pick the `memorive-classic` folder |
 | `Memorive-Obsidian-Companion-2.1.0.zip`, `Memorive-Zotero-Companion-2.1.0.xpi` | Obsidian and Zotero plugins 2.1.0. Install them from **Connections & sync** |
-| `Memorive-Research-Skill-3.00.zip` | The memo-research Skill on its own. Memorive already includes it |
-| `Memorive-3.00-desktop-source.zip` | Desktop source code, including the research Skill. Third-party dependency source is the same as in v1.02: [Memorive-1.02-third-party-sources.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) |
-| `Memorive-PDF-3.00-x64.zip` (about 91 MB) | Optional. See Memorive-PDF below |
-| `Memorive-PDF-3.00-source.zip` (about 194 MB) | Source code of Memorive-PDF |
-| `SHA256SUMS.txt` | Checksums. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.00-x64.exe` and compare the result with this file |
+| `Memorive-Research-Skill-3.01.zip` | The memo-research Skill on its own. Memorive already includes it |
+| `Memorive-3.01-desktop-source.zip` | Desktop source code, including the research Skill. Third-party dependency source is the same as in v1.02: [Memorive-1.02-third-party-sources.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip) |
+| `Memorive-PDF-3.01-x64.zip` (about 91 MB) | Optional. See Memorive-PDF below |
+| `Memorive-PDF-3.01-source.zip` (about 194 MB) | Source code of Memorive-PDF |
+| `SHA256SUMS.txt` | Checksums. In PowerShell, run `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.01-x64.exe` and compare the result with this file |
 
 ## Memorive-PDF (optional)
 
-> A few papers set in old fonts, and some damaged PDFs, are more than Memorive can read by itself. If you meet one, download `Memorive-PDF-3.00-x64.zip`, unpack it anywhere, and open `Memorive-PDF.exe` once. From then on, Memorive uses it for such PDFs. It is a separate program that uses PyMuPDF and is licensed under AGPL-3.0. Its source is `Memorive-PDF-3.00-source.zip`. It is unsigned, so Windows asks once when you first open it. Ordinary papers do not need it.
+> A few papers set in old fonts, and some damaged PDFs, are more than Memorive can read by itself. If you meet one, download `Memorive-PDF-3.01-x64.zip`, unpack it anywhere, and open `Memorive-PDF.exe` once. From then on, Memorive uses it for such PDFs. It is a separate program that uses PyMuPDF and is licensed under AGPL-3.0. Its source is `Memorive-PDF-3.01-source.zip`. It is unsigned, so Windows asks once when you first open it. Ordinary papers do not need it.
 
-> 少数用旧字体排的论文，和个别损坏的 PDF，Memorive 自己读不全。遇到了再下载 `Memorive-PDF-3.00-x64.zip`，解压到任意位置，打开一次 `Memorive-PDF.exe`，以后 Memorive 会用它转换这样的 PDF。它是单独的程序，使用 PyMuPDF，按 AGPL-3.0 授权，源码在 `Memorive-PDF-3.00-source.zip`。没有签名，第一次打开时 Windows 会问一次。平常的论文用不到它。
+> 少数用旧字体排的论文，和个别损坏的 PDF，Memorive 自己读不全。遇到了再下载 `Memorive-PDF-3.01-x64.zip`，解压到任意位置，打开一次 `Memorive-PDF.exe`，以后 Memorive 会用它转换这样的 PDF。它是单独的程序，使用 PyMuPDF，按 AGPL-3.0 授权，源码在 `Memorive-PDF-3.01-source.zip`。没有签名，第一次打开时 Windows 会问一次。平常的论文用不到它。
 
-> 古いフォントで組まれた一部の論文や、壊れたPDFの中には、Memorive だけでは読み切れないものがある。必要になったら`Memorive-PDF-3.00-x64.zip`をダウンロードし、好きな場所に展開して`Memorive-PDF.exe`を一度開く。以後、そうしたPDFの変換に使われる。PyMuPDFを使う別のプログラムで、ライセンスはAGPL-3.0、ソースは`Memorive-PDF-3.00-source.zip`にある。署名がないため、最初に開くときにWindowsが一度確認する。普段の論文には必要ない。
+> 古いフォントで組まれた一部の論文や、壊れたPDFの中には、Memorive だけでは読み切れないものがある。必要になったら`Memorive-PDF-3.01-x64.zip`をダウンロードし、好きな場所に展開して`Memorive-PDF.exe`を一度開く。以後、そうしたPDFの変換に使われる。PyMuPDFを使う別のプログラムで、ライセンスはAGPL-3.0、ソースは`Memorive-PDF-3.01-source.zip`にある。署名がないため、最初に開くときにWindowsが一度確認する。普段の論文には必要ない。
 
 ## License
 

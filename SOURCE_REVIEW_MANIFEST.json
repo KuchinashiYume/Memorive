@@ -506,7 +506,7 @@
     },
     {
       "path": "memorive_desktop/BUILDING.md",
-      "sha256": "5348edfd33c9c62080c2c7e7c338a91238f91bbf3315e2cd044ca7f32a84a263",
+      "sha256": "0d4b0efeaf4454a8b5e7f02699df1e68589133cf3e9da32a68bfc02a77651165",
       "bytes": 8669
     },
     {
@@ -1216,8 +1216,8 @@
     },
     {
       "path": "memorive_desktop/PUBLISHING.md",
-      "sha256": "35916b1418a5b2ca0bf16947bc728f712de0777241f58b884da1c039831ad93f",
-      "bytes": 6337
+      "sha256": "c2bc55e39aef3a7c731c3535229281c80771a6fa6385c823eab16485c73e8066",
+      "bytes": 6378
     },
     {
       "path": "memorive_desktop/README_PUBLIC.en.md",
@@ -1251,7 +1251,7 @@
     },
     {
       "path": "memorive_desktop/release_materials/BUILDING.md",
-      "sha256": "bc00e8f9a2b564325c6296034b0a44709fcbf074dddd58044b55a47b5c0ad544",
+      "sha256": "0370e65129cf68b94b0ea1bc794d28cebcf1ac09cb097a960dfa713d6b6c8573",
       "bytes": 4734
     },
     {
@@ -2116,8 +2116,8 @@
     },
     {
       "path": "memorive_desktop/release_materials/PUBLISHING.md",
-      "sha256": "35916b1418a5b2ca0bf16947bc728f712de0777241f58b884da1c039831ad93f",
-      "bytes": 6337
+      "sha256": "c2bc55e39aef3a7c731c3535229281c80771a6fa6385c823eab16485c73e8066",
+      "bytes": 6378
     },
     {
       "path": "memorive_desktop/release_materials/README_PUBLIC.en.md",
@@ -2141,12 +2141,12 @@
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_NOTES.md",
-      "sha256": "180bc476c60aa9f90ef7a3692647578fe660c749edc06b3492d5319d8a0ff1b4",
-      "bytes": 41159
+      "sha256": "f1d452e5eed72a80797ff674d6ca11ceefbce0c5dfd4e4da1961a0231c2b2d31",
+      "bytes": 43425
     },
     {
       "path": "memorive_desktop/release_materials/RELEASE_PREPARATION.md",
-      "sha256": "9600cbbe19779e710c2394b4c610b7f213b5a460e44d9a637eeb0f338f8991dc",
+      "sha256": "73e06752436a2c73eeace65ee0c4b2e7eb86a0dd3f9ab082324394c356209c47",
       "bytes": 279
     },
     {
@@ -2196,12 +2196,12 @@
     },
     {
       "path": "memorive_desktop/RELEASE_NOTES.md",
-      "sha256": "180bc476c60aa9f90ef7a3692647578fe660c749edc06b3492d5319d8a0ff1b4",
-      "bytes": 41159
+      "sha256": "f1d452e5eed72a80797ff674d6ca11ceefbce0c5dfd4e4da1961a0231c2b2d31",
+      "bytes": 43425
     },
     {
       "path": "memorive_desktop/RELEASE_PREPARATION.md",
-      "sha256": "9600cbbe19779e710c2394b4c610b7f213b5a460e44d9a637eeb0f338f8991dc",
+      "sha256": "73e06752436a2c73eeace65ee0c4b2e7eb86a0dd3f9ab082324394c356209c47",
       "bytes": 279
     },
     {
@@ -2326,28 +2326,28 @@
     },
     {
       "path": "PUBLIC_RELEASE.md",
-      "sha256": "180bc476c60aa9f90ef7a3692647578fe660c749edc06b3492d5319d8a0ff1b4",
-      "bytes": 41159
+      "sha256": "f1d452e5eed72a80797ff674d6ca11ceefbce0c5dfd4e4da1961a0231c2b2d31",
+      "bytes": 43425
     },
     {
       "path": "README.en.md",
-      "sha256": "8930d0f69ba6c9d367922a7f2b237737994a9e8719b13569fe274764d895444d",
-      "bytes": 22133
+      "sha256": "d4e612f03eb24cf89a7da4eee878a985b26719e5609e57a8357c46922ee654fa",
+      "bytes": 22366
     },
     {
       "path": "README.ja.md",
-      "sha256": "e44c06ee3f963bfa8f85a57c968169cf4be8f027c3630b56b7f1479405599c87",
-      "bytes": 25617
+      "sha256": "f969186f17c80738a2884437b924a494ed05dc5616331ad2bd5ed68b40ef18c3",
+      "bytes": 25916
     },
     {
       "path": "README.md",
-      "sha256": "8930d0f69ba6c9d367922a7f2b237737994a9e8719b13569fe274764d895444d",
-      "bytes": 22133
+      "sha256": "d4e612f03eb24cf89a7da4eee878a985b26719e5609e57a8357c46922ee654fa",
+      "bytes": 22366
     },
     {
       "path": "README.zh-CN.md",
-      "sha256": "2b1c8a60aee0da92205c57b4fee06575ffa0e64e538d9adc81d5dd06497bf97c",
-      "bytes": 19773
+      "sha256": "070f14800c77c060fcec97e4e4c279e3e5880f026d01b2d8483c6ff9c7b19011",
+      "bytes": 19977
     },
     {
       "path": "SOURCE_VERSION.json",

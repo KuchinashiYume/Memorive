@@ -4,9 +4,9 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe)
+### [⬇ 下载 Memorive Windows 版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Setup-3.01-x64.exe)
 
-v3.00 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
+v3.01 · Windows 10 22H2 / Windows 11 · x64 · 约 95 MB · [其他下载](#31-下载) · [使用指南](memorive_desktop/product/desktop/help/zh-CN/manual.md) · [设计文档](memorive_desktop/product/desktop/help/zh-CN/design.md) · [问题反馈](https://github.com/KuchinashiYume/Memorive/issues)
 
 宣传片：[YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/)　使用指南视频：[YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2)
 
@@ -74,26 +74,26 @@ Memorive 围绕两件事设计：查证和接续。查证，是卡片、分析�
 
 | 用途 | 下载 |
 | --- | --- |
-| 安装 Memorive（推荐） | [Memorive-Setup-3.00-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Setup-3.00-x64.exe) |
-| 免安装使用 | [完整便携包](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Portable-3.00-x64.zip)，解压整个文件夹后运行 |
-| 向量组件（可选） | [Memorive-3.00-vectors.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-vectors.zip)，约 36 MB。用向量检索才要装：解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启生效。要和 Memorive 同一个版本 |
-| 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Documentation.zip) |
+| 安装 Memorive（推荐） | [Memorive-Setup-3.01-x64.exe](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Setup-3.01-x64.exe) |
+| 免安装使用 | [完整便携包](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Portable-3.01-x64.zip)，解压整个文件夹后运行 |
+| 向量组件（可选） | [Memorive-3.01-vectors.zip](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-vectors.zip)，约 36 MB。用向量检索才要装：解压到 `Memorive.exe` 所在的文件夹，让 `Memorive-vectors` 文件夹和 `Memorive.exe` 并排，重启生效。要和 Memorive 同一个版本 |
+| 使用文档 | [简体中文、英文、日文的 PDF、Markdown 与网页版](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-Documentation.zip) |
 | 宣传片 | [YouTube](https://www.youtube.com/watch?v=4xAiyLU-H48) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/) · [HTML](https://github.com/KuchinashiYume/Memorive/releases/download/v2.00/Memorive-2.00-Promo.html)（单个文件，用浏览器打开即可播放） |
 | 使用指南视频 | [YouTube](https://www.youtube.com/watch?v=k6wvgojGXss) · [bilibili](https://www.bilibili.com/video/BV1oEkpz2E1x/?p=2) |
-| 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
+| 作者附带的表情包（可选） | [下载](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-Expression-Pack.zip)，解压后在“设置 → 外观与辅助功能 → 表情包 → 从文件夹安装表情包”里选 `memorive-classic` 文件夹。素材不适用 MIT 许可，见包内的 `ASSET_NOTICE.md`。程序自带的颜文字表情 Ciallo～(∠・ω< )⌒☆ 不用下载 |
 | 浏览器插件 | 随 Memorive 安装，在“设置 → 对话精炼设置 → 网页录入”里连接浏览器 |
-| Obsidian / Zotero 插件（2.1.0） | 随 Memorive 安装，在“设置 → 研究问答 → 资料来源”里装。也可以单独下载：[Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Obsidian-Companion-2.1.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Zotero-Companion-2.1.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
-| 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-Research-Skill-3.00.zip) |
-| 老字体论文（可选） | Memorive-PDF，在 [v3.00 发布页](https://github.com/KuchinashiYume/Memorive/releases/tag/v3.00)下载。少数用旧字体排的论文和个别损坏的 PDF 要它才能读全，平常的论文用不到。按 AGPL-3.0 授权 |
-| 源码 | [v3.00 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/Memorive-3.00-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
-| 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v3.00/SHA256SUMS.txt) |
+| Obsidian / Zotero 插件（2.1.0） | 随 Memorive 安装，在“设置 → 研究问答 → 资料来源”里装。也可以单独下载：[Obsidian 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Obsidian-Companion-2.1.0.zip) · [Zotero 插件](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Zotero-Companion-2.1.0.xpi) · [安装说明](memorive_desktop/integrations/README.md) |
+| 研究 Skill（单独使用） | [memo-research Skill](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-Research-Skill-3.01.zip) |
+| 老字体论文（可选） | Memorive-PDF，在 [v3.01 发布页](https://github.com/KuchinashiYume/Memorive/releases/tag/v3.01)下载。少数用旧字体排的论文和个别损坏的 PDF 要它才能读全，平常的论文用不到。按 AGPL-3.0 授权 |
+| 源码 | [v3.01 桌面源码](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/Memorive-3.01-desktop-source.zip)（含研究 Skill） · [第三方依赖源码](https://github.com/KuchinashiYume/Memorive/releases/download/v1.02/Memorive-1.02-third-party-sources.zip)（约 592 MB） |
+| 校验文件 | [SHA256SUMS.txt](https://github.com/KuchinashiYume/Memorive/releases/download/v3.01/SHA256SUMS.txt) |
 
 旧版本在 [Releases 页面](https://github.com/KuchinashiYume/Memorive/releases)。GitHub 自动附带的 Source code 压缩包只有源码，安装请用上表的安装包。
 
 ### 3.2 安装
 
 1. 系统需要 Windows 10 22H2 及以上，或 Windows 11（x64）。
-2. 运行安装包。安装包没有 Windows 代码签名，可能弹出安全提示。要确认文件完好，在 PowerShell 里运行 `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.00-x64.exe`，和 `SHA256SUMS.txt` 里的值对比。
+2. 运行安装包。安装包没有 Windows 代码签名，可能弹出安全提示。要确认文件完好，在 PowerShell 里运行 `Get-FileHash -Algorithm SHA256 .\Memorive-Setup-3.01-x64.exe`，和 `SHA256SUMS.txt` 里的值对比。
 3. 安装向导的“系统检查”会列出缺少的组件（.NET Framework 4.8、WebView2 Runtime、Visual C++ v14 x64），按提示装好。Python 已经内置。
 4. 选一个文件夹，程序和资料都放在里面，也可以分开放。第一次启动后，到“设置 → 文档与外部查看”确认资料的存放位置。
 
@@ -159,6 +159,7 @@ Memorive 的架构设计是作者和 Claude 讨论出来的，发展方向是作
 
 ## 版本历史
 
+- **v3.01**：去掉 v3.00 在收件箱里多出的「已处理」列表，交出去的论文照原来在「当前任务」看，完成后进「历史任务」。直接装在 v3.00 上，资料照用。
 - **v3.00**：Agent 能读卡片的每一条、点开原文、核对一句话、做卡片和交回卡片；设置里一个开关接上 Agent，桌面版也能接；资料库先看卡片，能写取舍、换回旧卡片；一次处理多篇；新装默认只做卡片；向量组件改成单独下载，安装包小了四成；拿掉首页、排行榜、研究机会和费用显示。
 - **[v2.01](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.01)**：修好 v2.00 的两个已知问题；英文、日文界面不再夹中文；改进文献分析；设置里加了把研究项目接到自己文件夹的入口。直接用 v2.00 的资料目录。
 - **[v2.00](https://github.com/KuchinashiYume/Memorive/releases/tag/v2.00)**：资料成了资料文件夹里的普通文件；Obsidian 和 Zotero 插件、会话精炼重做；浏览器插件改成录制；表情包；资料可以放到别的盘；Agent 能接着做上次的事（测试版）；模型排行榜改用 Epoch AI 和 LMArena；改用 MIT 许可。升级前请先备份资料和设置。

@@ -61,7 +61,7 @@ The installer checks missing Microsoft prerequisites in System Check, including 
 
 ## Revision and verification
 
-This source targets **v3.00**. Build receipts identify the exact source, resources and output bytes. A successful build does not by itself establish acceptance on every Windows machine or byte-for-byte reproducibility.
+This source targets **v3.01**. Build receipts identify the exact source, resources and output bytes. A successful build does not by itself establish acceptance on every Windows machine or byte-for-byte reproducibility.
 
 Public names use functional responsibilities, grouped by area under `source/memorive/`, such as `memorive.documents.processing`, `memorive.models.gateway`, `memorive.research.retrieval`, `memorive.documents.card_review` and `memorive.research.workspace`. Original third-party implementation bytes and licenses are preserved. Configurations store opaque credential references; new bindings use the Memorive namespace.
 
@@ -71,7 +71,7 @@ Public names use functional responsibilities, grouped by area under `source/memo
 
 `tools/export_source_candidate.py --output <new directory outside the repository>` produces a source review candidate from the declared inputs. Review the exact file set before upload. `SOURCE_REVIEW_MANIFEST.json` describes the current reviewed checkout; a Git commit and source archive identify a particular source version.
 
-Follow PUBLISHING.md and RELEASE_CHECKS.md before publication. v3.00 publishes no update index or signature. Do not substitute test trust for production trust, alter an existing installation or library, or remove retained test files as part of a build.
+Follow PUBLISHING.md and RELEASE_CHECKS.md before publication. v3.01 publishes no update index or signature. Do not substitute test trust for production trust, alter an existing installation or library, or remove retained test files as part of a build.
 
 ## Companion packages
 
