@@ -1567,7 +1567,6 @@ class InboxController:
             "queued_count": sum(1 for item in visible if item['state'] == 'QUEUED' or (item['state'] == 'PROCESSING' and item.get('execution_waiting'))),
             "visible_count": len(cards),
             "cards": cards,
-            "processed": self._processed(),
             "history": history,
             "global_capability_block_changes_file_state": False,
         }
@@ -1580,21 +1579,9 @@ class InboxController:
             return None
         try:
             return provider(job_id, look_for_files=look_for_files)
-        except Exception as error:  # noqa: BLE001 - the list only shows; the task page reports the error
+        except Exception as error:  # noqa: BLE001 - the details only show; the task page reports the error
             _LOG.warning("inbox: outcome of a handed-off task unreadable (%s)", type(error).__name__)
             return None
-
-    def _processed(self, limit: int = 100) -> list[dict[str, Any]]:
-        """Files handed to a document task, newest first: the 已处理 list. Their products are looked for only when
-        one is opened (item_detail)."""
-        handed = [item for item in self.store.list_items()
-                  if item["state"] == "HANDED_OFF" and item.get("job_id") and item.get("item_kind", "FILE") == "FILE"
-                  and (self.include_sample_projection or item.get("source_kind") != "sample")]
-        handed.sort(key=lambda item: (str(item.get("updated_at") or ""), item["item_id"]), reverse=True)
-        return [{"item_id": item["item_id"], "name": item["source_name"], "job_id": item["job_id"],
-                 "terminal_state": item.get("terminal_state"), "updated_at": item.get("updated_at"),
-                 "outcome": self._outcome(item["job_id"], look_for_files=False)}
-                for item in handed[:limit]]
 
     def item_detail(self, item_id: str) -> dict[str, Any]:
         item = self.store.read_item(item_id)

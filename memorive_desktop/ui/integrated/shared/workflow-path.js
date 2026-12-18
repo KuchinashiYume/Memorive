@@ -148,7 +148,7 @@
       config:text('expected', {mode:expected}), summary:details.join(' ')};
   }
   // One badge for what became of a document task: the task outcome (documents/workflow/outcome.py) on the
-  // task page, the inbox's processed list and the library's paper rows. showOutcome(badge, outcome) fills a
+  // task page and the library's paper rows. showOutcome(badge, outcome) fills a
   // .badge with one keyed span per part (so it follows the interface language) and hides it when there is
   // nothing to say beyond the steps themselves (a full plan that ran as set).
   function outcomeParts(value) {

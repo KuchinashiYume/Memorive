@@ -377,8 +377,8 @@
     },
     {
       "path": "product/desktop/bundle_integrated.html",
-      "sha256": "2c17c063524ef1508e5bc5ef7986f6a2216afea633d8ed5992808daa2c361cc7",
-      "bytes": 2822648
+      "sha256": "b66d7f8dae1f6155a46163a5589c021ecea77b9372828a4b410d0e89eb59a3d2",
+      "bytes": 2819005
     },
     {
       "path": "product/desktop/console_expressions.py",
@@ -2102,8 +2102,8 @@
     },
     {
       "path": "source/memorive/desktop/service/service_main.py",
-      "sha256": "717b63e6e9809fa3c705280c20ab35561dced8d7395fb4ee769650b81c1a7b09",
-      "bytes": 30444
+      "sha256": "a6abab6e85893961962b2e54482b235c96fe5f34461ade40a5f5958a6f33ebfb",
+      "bytes": 30402
     },
     {
       "path": "source/memorive/desktop/service/single_instance.py",
@@ -2797,8 +2797,8 @@
     },
     {
       "path": "source/memorive/documents/inbox/controller.py",
-      "sha256": "4bd5b36a04f0de031b6144337bea53669454eb36945fc3db6ae4990ed5aa6c6e",
-      "bytes": 85340
+      "sha256": "c9b582f128c12769887aae5af90ae647068ace99e7a125ffe894cebd727c7366",
+      "bytes": 84355
     },
     {
       "path": "source/memorive/documents/inbox/import_binding.py",

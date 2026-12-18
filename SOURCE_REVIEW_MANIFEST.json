@@ -1011,8 +1011,8 @@
     },
     {
       "path": "memorive_desktop/product/desktop/bundle_integrated.html",
-      "sha256": "2c17c063524ef1508e5bc5ef7986f6a2216afea633d8ed5992808daa2c361cc7",
-      "bytes": 2822648
+      "sha256": "b66d7f8dae1f6155a46163a5589c021ecea77b9372828a4b410d0e89eb59a3d2",
+      "bytes": 2819005
     },
     {
       "path": "memorive_desktop/product/desktop/console_expressions.py",
@@ -2356,12 +2356,12 @@
     },
     {
       "path": "memorive_desktop/BUILD_RESOURCES.json",
-      "sha256": "28d7daf7f96a92a92d3ecee1aafe5d9af3e27eeff1ffbae4d9ddb05ef5f54680",
+      "sha256": "42985bbbc30c003306d66695e9564f7014618d3cd2f2f7dffcc50399013b1a83",
       "bytes": 68936
     },
     {
       "path": "memorive_desktop/SOURCE_MANIFEST.json",
-      "sha256": "997831bef6fb4f7a1095bd41cd0a62ff90ab5029a5e5f190c4cccd55e07a9260",
+      "sha256": "c6301f868388176a436b7d149c9d507dfbdcc7167c9e9d343f497aaaff5d78a8",
       "bytes": 273254
     },
     {
@@ -2986,13 +2986,13 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/bridge.js",
-      "sha256": "bbb4c22771bb1a37ba44c7974cefd6573a1a4a030f0c1b8d8113e39a5e735ca2",
-      "bytes": 50811
+      "sha256": "43eb1a797d07847fa11fe795ec055bed465af1c46223b110563a447dc7dd89ee",
+      "bytes": 48578
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/markup.html",
-      "sha256": "c2ff06cb917ac6075fe1d23b7abd81548f5997752f9617bd4adc3b1418014e96",
-      "bytes": 10707
+      "sha256": "4448302ad4a2e11eb93f2940582742e4f66649e621f99f2aee03f8970eed5afa",
+      "bytes": 10421
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/research-home.css",
@@ -3016,8 +3016,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/inbox/messages.js",
-      "sha256": "855f11f9cf7fd52f39e3502b76dff88dd777f65049ce02fc41cdaf156463ea2f",
-      "bytes": 2596
+      "sha256": "09640ed1b7601155e3d78e82f504e566bd45a6638d5d7236bfb5e3e1d095f3b7",
+      "bytes": 2142
     },
     {
       "path": "memorive_desktop/ui/integrated/routes/library/bridge.js",
@@ -3371,8 +3371,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/route-base.css",
-      "sha256": "59339c77312197ed63fbb56043254ffbc4a98d410760e2588d6aaecf406cf588",
-      "bytes": 258748
+      "sha256": "1f23de098c7118c63b58931d92b83366624af0e4b7eba2cbd6ad9eee7064d4c9",
+      "bytes": 258113
     },
     {
       "path": "memorive_desktop/examples/research_qa.py",
@@ -5426,8 +5426,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/controller.py",
-      "sha256": "4bd5b36a04f0de031b6144337bea53669454eb36945fc3db6ae4990ed5aa6c6e",
-      "bytes": 85340
+      "sha256": "c9b582f128c12769887aae5af90ae647068ace99e7a125ffe894cebd727c7366",
+      "bytes": 84355
     },
     {
       "path": "memorive_desktop/source/memorive/documents/inbox/path_policy.py",
@@ -7771,8 +7771,8 @@
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/service_main.py",
-      "sha256": "717b63e6e9809fa3c705280c20ab35561dced8d7395fb4ee769650b81c1a7b09",
-      "bytes": 30444
+      "sha256": "a6abab6e85893961962b2e54482b235c96fe5f34461ade40a5f5958a6f33ebfb",
+      "bytes": 30402
     },
     {
       "path": "memorive_desktop/source/memorive/desktop/service/single_instance.py",
@@ -9241,8 +9241,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/workflow-path.js",
-      "sha256": "2d2058c49811b399504b174a1f4ddd615f892e93691bd48b2812f45a6dcc9247",
-      "bytes": 11847
+      "sha256": "46cfe8be7715020c6323f8ac5e1813eb84986358552cc3d04310678a3a5a6f21",
+      "bytes": 11819
     },
     {
       "path": "memorive_desktop/requirements-build.lock",
@@ -10706,8 +10706,8 @@
     },
     {
       "path": "memorive_desktop/ui/integrated/shared/workflow/messages.js",
-      "sha256": "748b4c9882895d36d0cd5498e2e307847fccdf643fdb8fbf4af6be68447ab307",
-      "bytes": 10203
+      "sha256": "ee56e0b2ba6875af2cc57280487eb4cd777f3a8e96db62de4e7392b30ce017cb",
+      "bytes": 10196
     },
     {
       "path": "memorive_desktop/ui/COLOURS.md",

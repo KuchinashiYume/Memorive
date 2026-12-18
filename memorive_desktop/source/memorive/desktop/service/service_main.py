@@ -540,7 +540,7 @@ async def run(
     reviews=ReviewService(core_worker,settings_controller.model_validation_runner)
     reviews.structure=structure_controller
     core_worker.review_service=reviews
-    # What became of a document task, for the inbox's processed list (look_for_files False) and details.
+    # What became of a document task, for the inbox's details.
     from memorive.documents.workflow.outcome import job_outcome
     inbox_controller.task_outcome_provider = lambda job_id, *, look_for_files=False: job_outcome(
         facade.get_job(job_id), core_worker.places, overrides=core_task_controls.overrides(job_id),
