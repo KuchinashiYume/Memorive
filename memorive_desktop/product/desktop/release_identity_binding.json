@@ -4,8 +4,8 @@
   "profile_revision": "1.1",
   "profile_sha256": "16071afd077c213d49a13ef104d2b8d3d2986045a686cd8b60e844d8d3751a71",
   "canonical_profile": "brand_profile.json",
-  "package_id": "Memorive-3.00-release001",
-  "release_version": "3.00",
+  "package_id": "Memorive-3.01-release001",
+  "release_version": "3.01",
   "channel": "SANDBOX_TEST_ONLY_UNSIGNED",
   "arch": "x64",
   "main_executable": "Memorive.exe",
@@ -30,10 +30,10 @@
   },
   "release_authorized": false,
   "acceptance_verdict": "NOT_ASSESSED",
-  "display_version": "v3.00",
+  "display_version": "v3.01",
   "windows_fixed_version": [
     3,
-    0,
+    1,
     0,
     0
   ]

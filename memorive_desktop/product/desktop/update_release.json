@@ -1,19 +1,19 @@
 {
   "schema_version": "MemoriveUpdateRelease-v1",
-  "release_version": "3.00",
-  "display_version": "v3.00",
+  "release_version": "3.01",
+  "display_version": "v3.01",
   "version_tuple": [
     3,
-    0,
+    1,
     0,
     0
   ],
-  "package_id": "Memorive-3.00-release001",
-  "source_commit": "SOURCE_ARCHIVE_v3.00_release001",
+  "package_id": "Memorive-3.01-release001",
+  "source_commit": "SOURCE_ARCHIVE_v3.01_release001",
   "release_authorized": false,
   "notes": {
-    "zh-CN": "Agent 成为读论文的主入口：在「设置 → Agent 接入」打开开关，Claude Code、Codex 等就能找到论文，读卡片里的一条，再回到原文核对。新装只做卡片，分析可以以后再补。安装包约 95 MB；向量检索改成单独下载的组件，从 v2.01 升级又在用向量的，请一起下载。模型排行榜、找新文献、研究机会、首页和费用显示已拿掉。v3.00 直接用 v2.01 的资料目录。Obsidian 和 Zotero 插件请换成 2.1.0。测试控制台不随本版提供。",
-    "en-US": "Agents are now the main way to read papers: turn on an Agent in Settings, Agent Access, and Claude Code, Codex and others can find a paper, read one entry of its card and check it in the original. New installations make cards only; an analysis can be asked for later. The installer is about 95 MB. Vector search is now a separate download: if you upgrade from v2.01 and use it, download it as well. Model rankings, finding new literature, research opportunities, the home page and cost figures are gone. v3.00 uses a v2.01 data folder as it is. Update the Obsidian and Zotero plugins to 2.1.0. The test console is not included in this release.",
-    "ja-JP": "論文を読む主な入口がAgentになった。「設定 › Agent 接続」でスイッチを入れると、Claude CodeやCodexなどが論文を探し、カードの項目を読み、原文で確かめられる。新規インストールではカードだけを作り、分析は後から加えられる。インストーラーは約95 MB。ベクトル検索は別にダウンロードするコンポーネントになった。v2.01からアップグレードしてベクトル検索を使う場合は、あわせてダウンロードする。モデルランキング、新しい文献の検索、研究の機会、ホーム画面、費用の表示はなくなった。v3.00はv2.01のデータフォルダーをそのまま使う。ObsidianとZoteroのプラグインは2.1.0に更新する。この版にテストコンソールは含まれない。"
+    "zh-CN": "v3.01 去掉了 v3.00 收件箱里多出的「已处理」列表：交出去的论文照原来在「当前任务」看，完成后进「历史任务」。Agent 成为读论文的主入口：在「设置 → Agent 接入」打开开关，Claude Code、Codex 等就能找到论文，读卡片里的一条，再回到原文核对。新装只做卡片，分析可以以后再补。安装包约 95 MB；向量检索改成单独下载的组件，从 v2.01 升级又在用向量的，请一起下载。模型排行榜、找新文献、研究机会、首页和费用显示已拿掉。v3.01 直接用 v2.01、v3.00 的资料目录。Obsidian 和 Zotero 插件请换成 2.1.0。测试控制台不随本版提供。",
+    "en-US": "v3.01 removes the Processed list that v3.00 added to the Inbox: a paper handed to a task is followed in Current Tasks as before, and moves to Task history once finished. Agents are now the main way to read papers: turn on an Agent in Settings, Agent Access, and Claude Code, Codex and others can find a paper, read one entry of its card and check it in the original. New installations make cards only; an analysis can be asked for later. The installer is about 95 MB. Vector search is now a separate download: if you upgrade from v2.01 and use it, download it as well. Model rankings, finding new literature, research opportunities, the home page and cost figures are gone. v3.01 uses a v2.01 or v3.00 data folder as it is. Update the Obsidian and Zotero plugins to 2.1.0. The test console is not included in this release.",
+    "ja-JP": "v3.01では、v3.00で受信箱に加わった「処理済み」の一覧を外した。渡した論文はこれまでどおり「現在のタスク」で見て、終わると「タスク履歴」に移る。論文を読む主な入口がAgentになった。「設定 › Agent 接続」でスイッチを入れると、Claude CodeやCodexなどが論文を探し、カードの項目を読み、原文で確かめられる。新規インストールではカードだけを作り、分析は後から加えられる。インストーラーは約95 MB。ベクトル検索は別にダウンロードするコンポーネントになった。v2.01からアップグレードしてベクトル検索を使う場合は、あわせてダウンロードする。モデルランキング、新しい文献の検索、研究の機会、ホーム画面、費用の表示はなくなった。v3.01はv2.01とv3.00のデータフォルダーをそのまま使う。ObsidianとZoteroのプラグインは2.1.0に更新する。この版にテストコンソールは含まれない。"
   }
 }

@@ -11,5 +11,5 @@ memorive_pdf/LICENSE.
 Memorive's side is memorive_desktop/source/memorive/documents/processing/engines/pdf_component.py. Neither imports
 the other.
 """
-VERSION = "3.00"     # Memorive's version
+VERSION = "3.01"     # Memorive's version
 FORMAT = 1           # of the request and the answer; Memorive uses a program of its own format only

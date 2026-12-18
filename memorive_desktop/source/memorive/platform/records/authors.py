@@ -6,7 +6,7 @@
 Agents name themselves in the records they write (work memory: client id and name).
 """
 
-VERSION = "3.00"  # Memorive's version, as SOURCE_VERSION.json at the repository root has it (a test compares them)
+VERSION = "3.01"  # Memorive's version, as SOURCE_VERSION.json at the repository root has it (a test compares them)
 USER = {"as": "user", "who": "user"}
 
 
